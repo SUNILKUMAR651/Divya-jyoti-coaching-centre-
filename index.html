@@ -1,301 +1,1143 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Educational Platform</title>
-    <link rel="stylesheet" href="index.css">
+    <meta name="description" content="दिव्य ज्योति कोचिंग सेंटर - पारसौनी खिरोधर, सीतामढ़ी। कक्षा 6 से 12 तक की संपूर्ण तैयारी, BSEB हिंदी माध्यम डिजिटल नोट्स, अनुभवी शिक्षक और 400+ अंक की गारंटी।">
+    <meta name="keywords" content="Divya Jyoti Coaching Centre, Parsauni Khirodhar, Sitamarhi Coaching, BSEB Notes Class 10, BSEB 12th Arts Notes, Sharma Sir, Bhola Sir">
+    <meta name="author" content="Sunil Rajak">
+    <title>Divya Jyoti Coaching Centre | दिव्य ज्योति कोचिंग सेंटर - पारसौनी खिरोधर</title>
+
+    <!-- Google Fonts: Outfit, Poppins & Noto Sans Devanagari -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 Pro Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Enterprise Custom Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-    <nav id="navbar">
-        <a href="#home">Home</a>
-        <a href="#teachers">Teachers</a>
-        <a href="#notes">Notes</a>
-        <a href="#about">About Us</a>
-        <a href="#chat">Chat Boat</a>
-        <a href="#contact">Contact</a>
-        <!-- <a href="login.html">Login</a> -->
+
+    <!-- ==========================================
+         1. Top Announcement Header Bar
+         ========================================== -->
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <div class="top-bar-left">
+                <span class="badge-pulse"><i class="fas fa-bullhorn"></i> New Batch</span>
+                <span>सत्र 2025-26 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>
+            </div>
+            <div class="top-bar-right">
+                <a href="tel:9931922883"><i class="fas fa-phone-alt"></i> 9931922883</a>
+                <a href="https://chat.whatsapp.com/CsTZAghEfgQ5LmTQoqDaZi" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Group</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         2. Sticky Navigation Bar
+         ========================================== -->
+    <nav class="navbar" id="navbar">
+        <div class="container nav-container">
+            <a href="#home" class="nav-brand">
+                <img src="images/edu.png" alt="Divya Jyoti Coaching Logo">
+                <div class="brand-text">
+                    <h1>दिव्य ज्योति कोचिंग</h1>
+                    <span>EXCELLENCE IN EDUCATION</span>
+                </div>
+            </a>
+
+            <!-- Mobile Hamburger Toggle -->
+            <button class="hamburger" id="hamburger" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <!-- Navigation Links -->
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="#home" class="nav-link active"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="#about" class="nav-link"><i class="fas fa-university"></i> About Us</a></li>
+                <li><a href="#courses" class="nav-link"><i class="fas fa-layer-group"></i> Batches</a></li>
+                <li><a href="#notes-hub" class="nav-link"><i class="fas fa-book-reader"></i> Notes (6-12)</a></li>
+                <li><a href="#faculty" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Faculty</a></li>
+                <li><a href="#gallery" class="nav-link"><i class="fas fa-trophy"></i> Results</a></li>
+                <li><a href="#admission" class="nav-btn-call"><i class="fas fa-user-plus"></i> Admission Open</a></li>
+            </ul>
+        </div>
     </nav>
-    <header>
-        📚 Divya Jyoti Coaching Centre 📚
+
+    <!-- ==========================================
+         3. Dynamic 4-Second Hero Slider Showcase
+         ========================================== -->
+    <header class="hero-slider-section" id="home">
+        <div class="hero-slider-container">
+            <div class="hero-slider">
+                <!-- Slide 1: 2025 Board Results -->
+                <div class="hero-slide active">
+                    <div class="hero-slide-bg" style="background-image: url('images/2025 10th and 12th result.jpeg');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="container hero-slide-content">
+                        <span class="hero-tag"><i class="fas fa-award"></i> 2025 Board Toppers Milestone</span>
+                        <h2 class="hero-title">सफलता की नई पहचान, <span>दिव्य ज्योति कोचिंग</span></h2>
+                        <p class="hero-desc">10वीं एवं 12वीं (Arts) बोर्ड परीक्षा में 400+ अंक लाने वाले टॉपर छात्रों का मार्गदर्शन करने वाला क्षेत्र का अग्रणी संस्थान।</p>
+                        <div class="hero-actions">
+                            <a href="#notes-hub" class="btn btn-primary"><i class="fas fa-download"></i> फ्री नोट्स डाउनलोड करें</a>
+                            <a href="#admission" class="btn btn-secondary"><i class="fas fa-paper-plane"></i> नामांकन पूछताछ</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2: Kalyani Topper Spotlight -->
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('images/kalyani.png');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="container hero-slide-content">
+                        <span class="hero-tag"><i class="fas fa-star"></i> Student Spotlight</span>
+                        <h2 class="hero-title">कल्याणी कुमारी - <span>शानदार सफलता</span></h2>
+                        <p class="hero-desc">कठिन परिश्रम और सही मार्गदर्शन से हर छात्र बन सकता है टॉपर। आप भी अपनी सफलता की कहानी लिखें।</p>
+                        <div class="hero-actions">
+                            <a href="#gallery" class="btn btn-primary"><i class="fas fa-trophy"></i> टॉपर गैलरी देखें</a>
+                            <a href="tel:9931922883" class="btn btn-secondary"><i class="fas fa-phone-alt"></i> संपर्क करें</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 3: 2024 12th Arts Batch -->
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('images/2024 12th.jpeg');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="container hero-slide-content">
+                        <span class="hero-tag"><i class="fas fa-graduation-cap"></i> 12th Arts Special Batch</span>
+                        <h2 class="hero-title">12वीं आर्ट्स में <span>400+ अंक</span> का लक्ष्य</h2>
+                        <p class="hero-desc">इतिहास, भूगोल, राजनीति शास्त्र, अर्थशास्त्र एवं हिंदी की विशेष डिजिटल कक्षाएं और मॉडल पेपर प्रैक्टिस।</p>
+                        <div class="hero-actions">
+                            <a href="#courses" class="btn btn-primary"><i class="fas fa-book-open"></i> बैच विवरण देखें</a>
+                            <a href="#notes-hub" class="btn btn-secondary"><i class="fas fa-file-pdf"></i> 12th नोट्स डाउनलोड</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 4: Annual Celebration -->
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('images/2024.jpeg');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="container hero-slide-content">
+                        <span class="hero-tag"><i class="fas fa-sparkles"></i> 10+ Years of Trust</span>
+                        <h2 class="hero-title">अनुभवी शिक्षक, <span>उत्कृष्ट परिणाम</span></h2>
+                        <p class="hero-desc">पर्सौनी खिरोधर में पिछले एक दशक से गुणवत्तापूर्ण शिक्षा और छात्रों के समग्र व्यक्तित्व विकास के लिए समर्पित।</p>
+                        <div class="hero-actions">
+                            <a href="#faculty" class="btn btn-primary"><i class="fas fa-users"></i> हमारे शिक्षक मिलें</a>
+                            <a href="#about" class="btn btn-secondary"><i class="fas fa-info-circle"></i> हमारे बारे में</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 5: Cultural & Saraswati Puja -->
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('images/sarsti.jpeg');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="container hero-slide-content">
+                        <span class="hero-tag"><i class="fas fa-hands-praying"></i> संस्कार और संस्कृति</span>
+                        <h2 class="hero-title">शिक्षा के साथ <span>संस्कार भी</span></h2>
+                        <p class="hero-desc">हम केवल परीक्षा के लिए नहीं, बल्कि जीवन में सफलता और सकारात्मक सोच के लिए छात्रों को तैयार करते हैं।</p>
+                        <div class="hero-actions">
+                            <a href="#admission" class="btn btn-primary"><i class="fas fa-user-plus"></i> अभी जुड़े</a>
+                            <a href="#contact" class="btn btn-secondary"><i class="fas fa-map-marker-alt"></i> लोकेशन देखें</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slider Navigation Arrows -->
+            <button class="hero-slider-nav prev" aria-label="Previous Slide">&#10094;</button>
+            <button class="hero-slider-nav next" aria-label="Next Slide">&#10095;</button>
+
+            <!-- Bottom Progress Bar (4-Second Visual Timer) & Dots -->
+            <div class="hero-slider-bottom">
+                <div class="slide-progress-container">
+                    <div class="slide-progress-bar"></div>
+                </div>
+                <div class="hero-dots"></div>
+            </div>
+        </div>
     </header>
-    <div class="slider-container">
 
-        <div class="slider">
-            
-            <div class="slide"><img src="2025 10th and 12th result.jpeg" alt="2025 Batch"></div>
-            <div class="slide"><img src="2017.jpeg" alt="2017 Batch"></div>
-            <div class="slide"><img src="2019, 20.jpeg" alt="2019 & 2020 Batch"></div>
-            <div class="slide"><img src="2022.jpeg" alt="2022 Batch"></div>
-            <div class="slide"><img src="kalyani.png" alt="Kalyani 2025"></div>
-            <div class="slide"><img src="2024.jpeg" alt="2022 Batch"></div>
-            <div class="slide"><img src="20241.jpeg" alt="2024 10th Batch"></div>
-            <div class="slide"><img src="2024 12th.jpeg" alt="2024 12th Batch"></div>
-            <div class="slide"><img src="sarsti.jpeg" alt="Kalyani 2025"></div>
-             <div class="slide"><img src="2025 10th and 12th result.jpeg" alt="2025Batch"></div>
+    <!-- ==========================================
+         4. Live Animated Statistics Counter
+         ========================================== -->
+    <section class="stats-section">
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+                    <div class="stat-info">
+                        <h3 class="stat-number" data-count="500">0</h3>
+                        <p>टॉपर छात्र (400+ अंक)</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+                    <div class="stat-info">
+                        <h3 class="stat-number" data-count="10">0</h3>
+                        <p>वर्षों का अटूट विश्वास</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <div class="stat-info">
+                        <h3 class="stat-number" data-count="12">0</h3>
+                        <p>अनुभवी विषय विशेषज्ञ शिक्षक</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+                    <div class="stat-info">
+                        <h3 class="stat-number" data-count="99">0</h3>
+                        <p>% बोर्ड परीक्षा सफलता दर</p>
+                    </div>
+                </div>
+            </div>
         </div>
-        <button class="btn prev" onclick="prevSlide()">&#10094;</button>
-        <button class="btn next" onclick="nextSlide()">&#10095;</button>
+    </section>
+
+    <!-- ==========================================
+         5. About Us & Director's Leadership Spotlight
+         ========================================== -->
+    <section class="section about-section" id="about">
+        <div class="container">
+            <div class="about-grid">
+                <div class="about-text">
+                    <span class="section-badge"><i class="fas fa-gem"></i> About Our Institution</span>
+                    <h2 class="section-title">सफलता की राह पर आपका <span>भरोसेमंद साथी</span></h2>
+                    <p>
+                        <strong>दिव्य ज्योति कोचिंग सेंटर</strong>, पारसौनी खिरोधर (सीतामढ़ी) में स्थित एक प्रतिष्ठित शिक्षण संस्थान है। हमारा उद्देश्य ग्रामीण और अर्ध-शहरी क्षेत्र के प्रतिभावान छात्रों को महानगरों जैसी आधुनिक एवं उच्च गुणवत्ता वाली शिक्षा प्रदान करना है।
+                    </p>
+                    <p>
+                        कक्षा 1 से 12वीं तक के प्रत्येक छात्र पर व्यक्तिगत ध्यान, नियमित डाउट क्लीयरिंग सेशन, डिजिटल बोर्ड के माध्यम से आसान व्याख्या और साप्ताहिक टेस्ट सीरीज हमारी कोचिंग की मुख्य पहचान हैं।
+                    </p>
+
+                    <div class="about-pillars">
+                        <div class="pillar-item">
+                            <i class="fas fa-tv"></i>
+                            <div>
+                                <h4>डिजिटल स्मार्ट क्लास</h4>
+                                <p>विजुअल लर्निंग और एनिमेशन से कठिन कॉन्सेप्ट्स की आसान समझ।</p>
+                            </div>
+                        </div>
+                        <div class="pillar-item">
+                            <i class="fas fa-chart-line"></i>
+                            <div>
+                                <h4>साप्ताहिक टेस्ट व रैंकिंग</h4>
+                                <p>OMR शीट आधारित मॉक टेस्ट और छात्रों का नियमित प्रोग्रेस एनालिसिस।</p>
+                            </div>
+                        </div>
+                        <div class="pillar-item">
+                            <i class="fas fa-file-alt"></i>
+                            <div>
+                                <h4>अपडेटेड स्टडी मटेरियल</h4>
+                                <p>BSEB पैटर्न पर आधारित चैप्टरवाइज हस्तलिखित व डिजिटल PDF नोट्स।</p>
+                            </div>
+                        </div>
+                        <div class="pillar-item">
+                            <i class="fas fa-hands-holding-circle"></i>
+                            <div>
+                                <h4>व्यक्तिगत मार्गदर्शन</h4>
+                                <p>कमजोर छात्रों के लिए विशेष रीविजन क्लास व मोटिवेशनल सेशन।</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Directors Leadership Spotlight Cards -->
+                <div class="directors-wrapper">
+                    <div class="director-card">
+                        <div class="director-avatar">
+                            <img src="images/Shamr ji.jpg" alt="Sharma Sir - Director">
+                        </div>
+                        <div class="director-info">
+                            <h4>Sharma Jee</h4>
+                            <span class="director-badge">Founder & Director</span>
+                            <p>"हमारा संकल्प है कि प्रत्येक छात्र अपनी पूरी क्षमता को पहचाने और बोर्ड परीक्षा में ऐतिहासिक अंक प्राप्त करे।"</p>
+                        </div>
+                    </div>
+
+                    <div class="director-card">
+                        <div class="director-avatar">
+                            <img src="images/bhola.jpg" alt="Bhola Sir - Co-Director">
+                        </div>
+                        <div class="director-info">
+                            <h4>Bhola Jee</h4>
+                            <span class="director-badge">Co-Director & Head Mentor</span>
+                            <p>"निरंतर अभ्यास, सही रणनीति और लगन ही सफलता की कुंजी है। हम छात्रों के हर कदम पर साथ खड़े हैं।"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         6. Courses & Target Batches Section
+         ========================================== -->
+    <section class="section courses-section" id="courses">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge"><i class="fas fa-graduation-cap"></i> Our Academic Programs</span>
+                <h2 class="section-title">सत्र 2025-26 के लिए <span>विशेष बैचेस</span></h2>
+                <p class="section-subtitle">प्रत्येक कक्षा के पाठ्यक्रम और बोर्ड परीक्षा पैटर्न को ध्यान में रखकर तैयार किए गए लक्षित बैच।</p>
+            </div>
+
+            <div class="courses-grid">
+                <!-- Course 1: 10th Board Topper -->
+                <div class="course-card featured">
+                    <div class="course-ribbon">Most Popular</div>
+                    <div class="course-header">
+                        <div class="course-icon"><i class="fas fa-trophy"></i></div>
+                        <h3>कक्षा 10वीं बोर्ड टॉपर बैच</h3>
+                        <span class="course-target">Target 450+ Marks (BSEB 2026)</span>
+                    </div>
+                    <ul class="course-features">
+                        <li><i class="fas fa-check-circle"></i> गणित, विज्ञान, सामाजिक विज्ञान, हिंदी व संस्कृत</li>
+                        <li><i class="fas fa-check-circle"></i> पिछले 10 वर्षों के PYQ का संपूर्ण हल</li>
+                        <li><i class="fas fa-check-circle"></i> हर रविवार OMR आधारित स्पेशल टेस्ट</li>
+                        <li><i class="fas fa-check-circle"></i> फ्री क्रैश कोर्स & फॉर्मूला बुकलेट</li>
+                    </ul>
+                    <div class="course-footer">
+                        <span class="course-timing"><i class="far fa-clock"></i> सुबह 6:00 - 9:00 AM</span>
+                        <a href="#admission" class="btn-enroll">नामांकन लें</a>
+                    </div>
+                </div>
+
+                <!-- Course 2: 12th Arts -->
+                <div class="course-card featured">
+                    <div class="course-ribbon">Top Results</div>
+                    <div class="course-header">
+                        <div class="course-icon"><i class="fas fa-landmark"></i></div>
+                        <h3>12वीं आर्ट्स एक्सीलेंस बैच</h3>
+                        <span class="course-target">Class 12th Arts Specialization</span>
+                    </div>
+                    <ul class="course-features">
+                        <li><i class="fas fa-check-circle"></i> इतिहास, भूगोल, राजनीति शास्त्र, अर्थशास्त्र, हिंदी</li>
+                        <li><i class="fas fa-check-circle"></i> विस्तृत दीर्घ उत्तरीय व वस्तुनिष्ठ प्रश्नों की तैयारी</li>
+                        <li><i class="fas fa-check-circle"></i> आंसर राइटिंग और टाइम मैनेजमेंट तकनीक</li>
+                        <li><i class="fas fa-check-circle"></i> बोर्ड मॉडल पेपर और गेस पेपर्स का अभ्यास</li>
+                    </ul>
+                    <div class="course-footer">
+                        <span class="course-timing"><i class="far fa-clock"></i> दोपहर 2:00 - 5:00 PM</span>
+                        <a href="#admission" class="btn-enroll">नामांकन लें</a>
+                    </div>
+                </div>
+
+                <!-- Course 3: Class 6-9 Foundation -->
+                <div class="course-card">
+                    <div class="course-header">
+                        <div class="course-icon"><i class="fas fa-shapes"></i></div>
+                        <h3>कक्षा 6 से 9 फाउंडेशन बैच</h3>
+                        <span class="course-target">Strong Basic Concepts</span>
+                    </div>
+                    <ul class="course-features">
+                        <li><i class="fas fa-check-circle"></i> गणित और विज्ञान के बेसिक कॉन्सेप्ट्स मजबूत करना</li>
+                        <li><i class="fas fa-check-circle"></i> हिंदी, अंग्रेजी व्याकरण और राइटिंग स्किल्स</li>
+                        <li><i class="fas fa-check-circle"></i> स्कूल परीक्षाओं में 90%+ स्कोर की गारंटी</li>
+                        <li><i class="fas fa-check-circle"></i> मानसिक योग्यता और तर्कशक्ति विकास</li>
+                    </ul>
+                    <div class="course-footer">
+                        <span class="course-timing"><i class="far fa-clock"></i> शाम 3:00 - 6:00 PM</span>
+                        <a href="#admission" class="btn-enroll">नामांकन लें</a>
+                    </div>
+                </div>
+
+                <!-- Course 4: Navodaya & Competitive Prep -->
+                <div class="course-card">
+                    <div class="course-header">
+                        <div class="course-icon"><i class="fas fa-award"></i></div>
+                        <h3>नवोदय व प्रतियोगी प्रवेश बैच</h3>
+                        <span class="course-target">Class 5 & 8 Entrance Prep</span>
+                    </div>
+                    <ul class="course-features">
+                        <li><i class="fas fa-check-circle"></i> जवाहर नवोदय विद्यालय प्रवेश परीक्षा स्पेशल</li>
+                        <li><i class="fas fa-check-circle"></i> सिमुल्तला व सैनिक स्कूल गाइडेंस</li>
+                        <li><i class="fas fa-check-circle"></i> मेंटल एबिलिटी और स्पीड मैथ ट्रिक्स</li>
+                        <li><i class="fas fa-check-circle"></i> 50+ फुल लेंथ मॉडल टेस्ट पेपर्स</li>
+                    </ul>
+                    <div class="course-footer">
+                        <span class="course-timing"><i class="far fa-clock"></i> सुबह 7:00 - 9:00 AM</span>
+                        <a href="#admission" class="btn-enroll">नामांकन लें</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         7. Comprehensive Study Notes Hub (Classes 6 to 12)
+         ========================================== -->
+    <section class="section notes-hub-section" id="notes-hub">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge"><i class="fas fa-cloud-arrow-down"></i> Free Study Materials</span>
+                <h2 class="section-title">कक्षा 6 से 12 तक के <span>मुफ्त डिजिटल नोट्स</span></h2>
+                <p class="section-subtitle">अपनी कक्षा चुनें और विषयवार हस्तलिखित नोट्स, महत्वपूर्ण प्रश्न एवं मॉडल पेपर्स Google Drive से एक क्लिक में डाउनलोड करें।</p>
+            </div>
+
+            <!-- Class Filter Tabs -->
+            <div class="class-tabs-wrapper">
+                <button class="class-tab-btn active" data-class="10"><i class="fas fa-star"></i> कक्षा 10 (10th Board)</button>
+                <button class="class-tab-btn" data-class="12"><i class="fas fa-graduation-cap"></i> कक्षा 12 (12th Arts)</button>
+                <button class="class-tab-btn" data-class="9"><i class="fas fa-book"></i> कक्षा 9 (9th)</button>
+                <button class="class-tab-btn" data-class="8"><i class="fas fa-pencil-alt"></i> कक्षा 8 (8th)</button>
+                <button class="class-tab-btn" data-class="7"><i class="fas fa-bookmark"></i> कक्षा 7 (7th)</button>
+                <button class="class-tab-btn" data-class="6"><i class="fas fa-child"></i> कक्षा 6 (6th)</button>
+            </div>
+
+            <!-- TAB 1: Class 10 Notes -->
+            <div class="notes-tab-content active" id="notes-10">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">विज्ञान (Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>10वीं भौतिकी - प्रकाश का परावर्तन व अपवर्तन</h4>
+                        <p>चित्र सहित संपूर्ण सूत्र, परिभाषाएं और बोर्ड परीक्षा में पूछे जाने वाले वीवीआई न्यूमेरिकल प्रश्न।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> 2025 Edition</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">गणित (Math)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>10वीं गणित - दो चर वाले रैखिक समीकरण & त्रिकोणमिति</h4>
+                        <p>महत्वपूर्ण सूत्र, शॉर्टकट ट्रिक्स और एनसीईआरटी के सभी मुख्य प्रश्नों का सरल समाधान।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Handwritten</span>
+                            <a href="https://docs.google.com/document/d/10iJg0lMrrsjo7BU7Jc59B-nwQyIlAYJE/edit?usp=drive_link&ouid=117011407711635490183&rtpof=true&sd=true" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">सामाजिक अध्ययन (SST)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>10वीं इतिहास - यूरोप व भारत में राष्ट्रवाद</h4>
+                        <p>घटनाक्रमों की टाइमलाइन, मानचित्र कार्य और वस्तुनिष्ठ 100+ महत्वपूर्ण प्रश्न उत्तर।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> VVI Board 2026</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">हिंदी (Hindi)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>10वीं गोधूलि & वर्णिका - संपूर्ण सारांश</h4>
+                        <p>कविता और गद्य खण्ड के अर्थ, लेखक परिचय, महत्वपूर्ण वस्तुनिष्ठ एवं सब्जेक्टिव नोट्स।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Full Course</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Class 12 Notes -->
+            <div class="notes-tab-content" id="notes-12">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">इतिहास (History)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>12वीं इतिहास - ईंटें, मनके तथा अस्थियां (हड़प्पा सभ्यता)</h4>
+                        <p>प्राचीन एवं आधुनिक भारत का संपूर्ण विश्लेषण, बोर्ड मॉडल प्रश्न एवं 100% सटीक नोट्स।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> 12th Arts Special</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">राजनीति शास्त्र (Pol Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>12वीं राजनीति शास्त्र - समकालीन विश्व राजनीति</h4>
+                        <p>शीत युद्ध का दौर, दो ध्रुवीयता का अंत, अंतरराष्ट्रीय संगठन एवं भारत की विदेश नीति नोट्स।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Board 2026</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">भूगोल (Geography)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>12वीं भूगोल - मानव भूगोल के मूल सिद्धांत</h4>
+                        <p>जनसंख्या वितरण, प्रवास, मानव विकास, कृषि एवं खनिज संसाधन के मानचित्र व प्रश्न।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Complete Unit</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">100 Marks हिंदी</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>12वीं दिगंत भाग 2 - पद्य व गद्य संपूर्ण नोट्स</h4>
+                        <p>बातचीत, उसने कहा था, संपूर्ण क्रांति, कड़बक, पद आदि का आसान भावार्थ एवं वस्तुनिष्ठ प्रश्न।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> 100 Marks BSEB</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Class 9 Notes -->
+            <div class="notes-tab-content" id="notes-9">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">विज्ञान (Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>9वीं विज्ञान - गति एवं बल तथा गति के नियम</h4>
+                        <p>दूरी, विस्थापन, वेग, त्वरण, न्यूटन के नियम और उदाहरण सहित संख्यात्मक प्रश्न हल।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> NCERT BSEB</span>
+                            <a href="https://docs.google.com/spreadsheets/d/1vi8w1wNDy-yH_i-87wL2q7hZ2ZTiuUnM2klXKLMAY_0/edit?usp=drive_link" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">गणित (Math)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>9वीं गणित - संख्या पद्धति एवं बहुपद</h4>
+                        <p>परिमेय व अपरिमेय संख्याएं, करणी नियम, बहुपद के गुणनखण्ड एवं सरल अभ्यास।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Foundation Math</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">सामाजिक विज्ञान (SST)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>9वीं सामाजिक विज्ञान - फ्रांसीसी क्रांति व भूगोल</h4>
+                        <p>फ्रांसीसी क्रांति के कारण व परिणाम, भारत का आकार और स्थिति विस्तृत नोट्स।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Easy Language</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Class 8 Notes -->
+            <div class="notes-tab-content" id="notes-8">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">विज्ञान (Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>8वीं विज्ञान - दहन और ज्वाला & कोशिका</h4>
+                        <p>दहन के प्रकार, मोमबत्ती की ज्वाला संरचना, पादप व जंतु कोशिका के मुख्य अंतर।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Class 8th Special</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">गणित (Math)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>8वीं गणित - परिमेय संख्याएं, वर्ग और वर्गमूल</h4>
+                        <p>शॉर्टकट वर्गमूल निकालने की विधियां, घन एवं घनमूल तथा घातांक के आवश्यक नियम।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Basic Math</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: Class 7 Notes -->
+            <div class="notes-tab-content" id="notes-7">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">विज्ञान (Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>7वीं विज्ञान - पादपों में पोषण एवं अम्ल, क्षारक</h4>
+                        <p>प्रकाश संश्लेषण प्रक्रिया, स्वपोषण, विषमपोषण और सूचक की पहचान आसान भाषा में।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Class 7th</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">गणित (Math)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>7वीं गणित - पूर्णांक एवं भिन्न व दशमलव</h4>
+                        <p>पूर्णांकों के जोड़, घटाव, गुणा, भाग और भिन्न संख्याओं के आसान अभ्यास प्रश्न।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Step by Step</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: Class 6 Notes -->
+            <div class="notes-tab-content" id="notes-6">
+                <div class="notes-grid">
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">विज्ञान (Science)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>6वीं विज्ञान - भोजन के घटक & पौधों को जानिए</h4>
+                        <p>कार्बोहाइड्रेट, प्रोटीन, वसा, विटामिन और पौधों के विभिन्न भागों का सचित्र वर्णन।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Foundation Notes</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+
+                    <div class="note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">गणित (Math)</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> PDF File</span>
+                        </div>
+                        <h4>6वीं गणित - अपनी संख्याओं की जानकारी & पूर्ण संख्याएं</h4>
+                        <p>स्थानीय मान, रोमन संख्या पद्धति, ल.स. और म.स. निकालने की सरल एवं तेज विधि।</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-eye"></i> Class 6th</span>
+                            <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing" target="_blank" class="btn-drive-dl"><i class="fab fa-google-drive"></i> Download PDF</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         8. Faculty & Mentors Team
+         ========================================== -->
+    <section class="section faculty-section" id="faculty">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge"><i class="fas fa-chalkboard-user"></i> Dedicated Faculty</span>
+                <h2 class="section-title">हमारे अनुभवी <span>शिक्षक परिवार</span></h2>
+                <p class="section-subtitle">प्रत्येक विषय के अनुभवी विशेषज्ञ अध्यापक जो छात्रों को सफलता के शिखर तक पहुंचाने के लिए प्रतिबद्ध हैं।</p>
+            </div>
+
+            <div class="faculty-grid">
+                <!-- 1. Sharma Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/Shamr ji.jpg" alt="Sharma Jee">
+                    </div>
+                    <h3>Sharma Jee</h3>
+                    <span class="faculty-designation">Director</span>
+                    <p class="faculty-subject">वरिष्ठ गणित एवं विज्ञान विशेषज्ञ</p>
+                </div>
+
+                <!-- 2. Bhola Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/bhola.jpg" alt="Bhola Jee">
+                    </div>
+                    <h3>Bhola Jee</h3>
+                    <span class="faculty-designation">Co-Director</span>
+                    <p class="faculty-subject">सामाजिक अध्ययन एवं बोर्ड गाइडेंस</p>
+                </div>
+
+                <!-- 3. Rohit Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/rohit.jpg" alt="Rohit Sir">
+                    </div>
+                    <h3>Rohit Sir</h3>
+                    <span class="faculty-designation">Senior Faculty</span>
+                    <p class="faculty-subject">गणित एवं तार्किक क्षमता</p>
+                </div>
+
+                <!-- 4. Sushil Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/sushil.jpg" alt="Sushil Sir">
+                    </div>
+                    <h3>Sushil Sir</h3>
+                    <span class="faculty-designation">Senior Faculty</span>
+                    <p class="faculty-subject">विज्ञान एवं भौतिकी व्याख्याता</p>
+                </div>
+
+                <!-- 5. Raushan Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/raushan.jpg" alt="Raushan Sir">
+                    </div>
+                    <h3>Raushan Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">हिंदी व्याकरण एवं साहित्य</p>
+                </div>
+
+                <!-- 6. Adarsh Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/Adarsh.jpg" alt="Adarsh Sir">
+                    </div>
+                    <h3>Adarsh Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">अंग्रेजी एवं भाषा ज्ञान</p>
+                </div>
+
+                <!-- 7. Deepak Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/deepak.jpg" alt="Deepak Sir">
+                    </div>
+                    <h3>Deepak Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">इतिहास एवं नागरिक शास्त्र</p>
+                </div>
+
+                <!-- 8. Kanhaye Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/kanhaye.jpg" alt="Kanhaye Sir">
+                    </div>
+                    <h3>Kanhaye Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">भूगोल एवं पर्यावरण अध्ययन</p>
+                </div>
+
+                <!-- 9. Anil Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/anil.jpg" alt="Anil Sir">
+                    </div>
+                    <h3>Anil Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">रसायन शास्त्र एवं जीवविज्ञान</p>
+                </div>
+
+                <!-- 10. Mukesh Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/mukesh.jpg" alt="Mukesh Sir">
+                    </div>
+                    <h3>Mukesh Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">संस्कृत व्याकरण एवं साहित्य</p>
+                </div>
+
+                <!-- 11. Guddu Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/gussdu.jpg" alt="Guddu Sir">
+                    </div>
+                    <h3>Guddu Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">प्राथमिक एवं जूनियर गणित</p>
+                </div>
+
+                <!-- 12. Ranjeet Sir -->
+                <div class="faculty-card">
+                    <div class="faculty-avatar-wrapper">
+                        <img src="images/ranjeet.jpg" alt="Ranjeet Sir">
+                    </div>
+                    <h3>Ranjeet Sir</h3>
+                    <span class="faculty-designation">Faculty Member</span>
+                    <p class="faculty-subject">फाउंडेशन सामान्य ज्ञान</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         9. Results & Hall of Fame Showcase Gallery
+         ========================================== -->
+    <section class="section gallery-section" id="gallery">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge"><i class="fas fa-trophy"></i> Hall of Fame</span>
+                <h2 class="section-title">हमारे टॉपर एवं <span>संस्थान की उपलब्धियां</span></h2>
+                <p class="section-subtitle">हर वर्ष की तरह दिव्य ज्योति कोचिंग सेंटर के छात्रों ने बोर्ड परीक्षाओं में शानदार प्रदर्शन कर नया इतिहास रचा है।</p>
+            </div>
+
+            <div class="gallery-grid">
+                <div class="gallery-item">
+                    <img src="images/2025 10th and 12th result.jpeg" alt="2025 Board Results">
+                    <div class="gallery-overlay">
+                        <h4>2025 बोर्ड रिजल्ट टॉपर्स</h4>
+                        <span>10वीं एवं 12वीं में 400+ अंक लाने वाले सितारे</span>
+                    </div>
+                </div>
+
+                <div class="gallery-item">
+                    <img src="images/kalyani.png" alt="Kalyani Kumari Topper">
+                    <div class="gallery-overlay">
+                        <h4>कल्याणी कुमारी - टॉपर स्टार</h4>
+                        <span>उत्कृष्ट अंक प्राप्त कर क्षेत्र का नाम रोशन किया</span>
+                    </div>
+                </div>
+
+                <div class="gallery-item">
+                    <img src="images/2024 12th.jpeg" alt="2024 12th Arts Felicitation">
+                    <div class="gallery-overlay">
+                        <h4>2024 12वीं आर्ट्स बैच</h4>
+                        <span>टॉपर छात्रों का भव्य सम्मान समारोह</span>
+                    </div>
+                </div>
+
+                <div class="gallery-item">
+                    <img src="images/20241.jpeg" alt="2024 10th Batch">
+                    <div class="gallery-overlay">
+                        <h4>2024 10वीं बोर्ड बैच</h4>
+                        <span>वार्षिक परीक्षा परिणाम उत्सव</span>
+                    </div>
+                </div>
+
+                <div class="gallery-item">
+                    <img src="images/2022.jpeg" alt="2022 Felicitation">
+                    <div class="gallery-overlay">
+                        <h4>2022 बैच सम्मान</h4>
+                        <span>लगातार श्रेष्ठ परिणामों की अटूट परंपरा</span>
+                    </div>
+                </div>
+
+                <div class="gallery-item">
+                    <img src="images/sarsti.jpeg" alt="Saraswati Puja Celebration">
+                    <div class="gallery-overlay">
+                        <h4>सरस्वती पूजा एवं सांस्कृतिक कार्यक्रम</h4>
+                        <span>ज्ञान और संस्कारों का पावन संगम</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         10. Testimonials & FAQ Accordion Section
+         ========================================== -->
+    <section class="section testimonials-faq-section">
+        <div class="container">
+            <div class="tf-grid">
+                <!-- Column 1: Testimonials -->
+                <div class="tf-column">
+                    <h3><i class="fas fa-quote-left"></i> छात्र एवं अभिभावक समीक्षा</h3>
+                    <div class="reviews-list">
+                        <div class="review-card">
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p>"शर्मा सर और भोला सर के मार्गदर्शन में मैंने 10वीं बोर्ड परीक्षा में 448 अंक प्राप्त किए। यहाँ के वीकली टेस्ट और पीडीएफ नोट्स ने मेरी बहुत मदद की।"</p>
+                            <div class="reviewer-meta">
+                                <h5>कल्याणी कुमारी</h5>
+                                <span>10th Board (448/500)</span>
+                            </div>
+                        </div>
+
+                        <div class="review-card">
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p>"12वीं आर्ट्स में इतिहास और भूगोल की इतनी बेहतरीन तैयारी सीतामढ़ी में कहीं और नहीं मिलती। शिक्षकों का समझाने का तरीका बहुत सरल और प्रभावी है।"</p>
+                            <div class="reviewer-meta">
+                                <h5>अमित कुमार</h5>
+                                <span>12th Arts (425/500)</span>
+                            </div>
+                        </div>
+
+                        <div class="review-card">
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p>"अनुशासन, समय की पाबंदी और कमजोर छात्रों पर विशेष ध्यान देने की वजह से मेरे दोनों बच्चे इसी कोचिंग में पढ़ते हैं और उनका रिजल्ट बहुत अच्छा है।"</p>
+                            <div class="reviewer-meta">
+                                <h5>राजेश प्रसाद</h5>
+                                <span>अभिभावक</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: FAQ Accordion -->
+                <div class="tf-column">
+                    <h3><i class="fas fa-circle-question"></i> अक्सर पूछे जाने वाले प्रश्न (FAQ)</h3>
+                    <div class="faq-list">
+                        <div class="faq-item active">
+                            <div class="faq-question">
+                                <span>नया नामांकन कब से शुरू होता है?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                नए सत्र 2025-26 के लिए सभी कक्षाओं (6वीं से 12वीं) में नामांकन प्रारंभ हो चुका है। आप सीधे कोचिंग सेंटर आकर या वेबसाइट पर दिए गए फॉर्म के माध्यम से ऑनलाइन जानकारी प्राप्त कर सकते हैं।
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <div class="faq-question">
+                                <span>क्या क्लास के नोट्स फ्री में मिलते हैं?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                जी हाँ! हमारी वेबसाइट के 'Notes' सेक्शन से सभी छात्र कक्षा 6 से 12 तक के मुख्य विषयों के PDF नोट्स Google Drive के माध्यम से बिलकुल मुफ्त में डाउनलोड कर सकते हैं।
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <div class="faq-question">
+                                <span>साप्ताहिक टेस्ट की व्यवस्था कैसी है?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                हर रविवार को बोर्ड पैटर्न के अनुसार 100 अंकों का टेस्ट आयोजित किया जाता है। OMR शीट पर परीक्षा ली जाती है और रिपोर्ट कार्ड सीधे अभिभावकों के साथ साझा किया जाता है।
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <div class="faq-question">
+                                <span>कोचिंग का पता और संपर्क समय क्या है?</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="faq-answer">
+                                कोचिंग सेंटर पारसौनी खिरोधर (सीतामढ़ी, बिहार - 843325) में स्थित है। आप प्रतिदिन प्रातः 6:00 बजे से सायं 6:00 बजे तक मोबाइल नंबर 9931922883 पर संपर्क कर सकते हैं।
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         11. Direct Admission Inquiry & Contact
+         ========================================== -->
+    <section class="section contact-section" id="admission">
+        <div class="container">
+            <div class="contact-grid">
+                <!-- Location & Contact Info -->
+                <div class="contact-info-card">
+                    <span class="section-badge" style="background: rgba(255,107,0,0.25); color:#fed7aa;"><i class="fas fa-address-book"></i> Connect With Us</span>
+                    <h3>दिव्य ज्योति कोचिंग सेंटर से जुड़ें</h3>
+                    <p>
+                        यदि आप अपने बच्चे के उज्ज्वल भविष्य और बोर्ड परीक्षाओं में 400+ अंकों का लक्ष्य रखते हैं, तो आज ही हमसे संपर्क करें या कोचिंग सेंटर पधारें।
+                    </p>
+
+                    <div class="contact-details">
+                        <div class="contact-detail-item">
+                            <div class="contact-detail-icon"><i class="fas fa-map-marked-alt"></i></div>
+                            <div class="contact-detail-text">
+                                <h4>हमारा पता</h4>
+                                <p>पारसौनी खिरोधर, जिला: सीतामढ़ी, पिन कोड: 843325, बिहार</p>
+                            </div>
+                        </div>
+
+                        <div class="contact-detail-item">
+                            <div class="contact-detail-icon"><i class="fas fa-phone-volume"></i></div>
+                            <div class="contact-detail-text">
+                                <h4>कॉल / संपर्क सूत्र</h4>
+                                <p><a href="tel:9931922883">+91 9931922883</a> / <a href="tel:9508008724">+91 9508008724</a></p>
+                            </div>
+                        </div>
+
+                        <div class="contact-detail-item">
+                            <div class="contact-detail-icon"><i class="fab fa-whatsapp"></i></div>
+                            <div class="contact-detail-text">
+                                <h4>व्हाट्सएप सपोर्ट</h4>
+                                <p><a href="https://wa.me/919931922883" target="_blank">+91 9931922883 (Direct Chat)</a></p>
+                            </div>
+                        </div>
+
+                        <div class="contact-detail-item">
+                            <div class="contact-detail-icon"><i class="fas fa-clock"></i></div>
+                            <div class="contact-detail-text">
+                                <h4>क्लास समय</h4>
+                                <p>सोमवार से शनिवार: सुबह 6:00 AM - शाम 6:00 PM</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instant WhatsApp Admission Form -->
+                <div class="admission-form-wrapper">
+                    <h3>ऑनलाइन नामांकन पूछताछ फॉर्म</h3>
+                    <p>नीचे दिया गया फॉर्म भरें, हमारी टीम आपसे तुरंत संपर्क करेगी।</p>
+
+                    <form id="admission-form">
+                        <div class="form-group">
+                            <label for="student-name"><i class="fas fa-user"></i> छात्र/छात्रा का पूरा नाम *</label>
+                            <input type="text" id="student-name" class="form-control" placeholder="उदा. राहुल कुमार" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="student-class"><i class="fas fa-layer-group"></i> किस कक्षा के लिए नामांकन चाहिए? *</label>
+                            <select id="student-class" class="form-control" required>
+                                <option value="कक्षा 10वीं (10th Board)">कक्षा 10वीं (10th Board)</option>
+                                <option value="कक्षा 12वीं आर्ट्स (12th Arts)">कक्षा 12वीं आर्ट्स (12th Arts)</option>
+                                <option value="कक्षा 9वीं (Class 9)">कक्षा 9वीं (Class 9)</option>
+                                <option value="कक्षा 8वीं (Class 8)">कक्षा 8वीं (Class 8)</option>
+                                <option value="कक्षा 6th या 7th">कक्षा 6th या 7th</option>
+                                <option value="नवोदय / अन्य प्रवेश परीक्षा">नवोदय / अन्य प्रवेश परीक्षा</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="student-phone"><i class="fas fa-phone"></i> मोबाइल नंबर (WhatsApp) *</label>
+                            <input type="tel" id="student-phone" class="form-control" placeholder="उदा. 9931922883" pattern="[0-9]{10}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="student-message"><i class="fas fa-comment-dots"></i> अतिरिक्त संदेश / सवाल (वैकल्पिक)</label>
+                            <textarea id="student-message" class="form-control" rows="3" placeholder="उदा. मुझे बैच टाइमिंग और फीस की जानकारी चाहिए..."></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-submit-inquiry">
+                            <i class="fab fa-whatsapp"></i> व्हाट्सएप पर पूछताछ भेजें (1-Click)
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         12. Floating Gemini AI Study Chatbot
+         ========================================== -->
+    <div class="chat-widget">
+        <button class="chat-toggle" id="chat-toggle" title="Ask AI Study Assistant">
+            <img src="images/bot.jpg" alt="Divya Jyoti AI Assistant">
+        </button>
+
+        <div class="chat-container" id="chat-container">
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <img src="images/bot.jpg" alt="Gemini Bot">
+                    <div>
+                        <h4>Divya Jyoti AI Assistant</h4>
+                        <span class="chat-status">24/7 Study Help (Gemini AI)</span>
+                    </div>
+                </div>
+                <button class="chat-close" id="chat-close" aria-label="Close Chat">&times;</button>
+            </div>
+
+            <div class="chat-messages" id="chat-messages"></div>
+
+            <!-- Quick Suggestion Chips -->
+            <div class="chat-suggestions">
+                <span class="chat-suggestion-chip">10th Science Important</span>
+                <span class="chat-suggestion-chip">12th Arts Notes</span>
+                <span class="chat-suggestion-chip">Admission Process</span>
+                <span class="chat-suggestion-chip">Class Timings</span>
+            </div>
+
+            <div class="chat-input-container">
+                <input type="text" id="user-input" placeholder="पूछें कोई भी सवाल (Hindi/English)..." />
+                <button id="send-button"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
     </div>
-    <H2 style="text-align: center;">Our Teachers Members: </H2>
-    <section id="teachers" class="teachers">
-        <div class="teacher-card"><img src="Shamr ji.jpg" alt="Sharma Sir">
-            <h3>Dir: Sharma Jee</h3>
-        </div>
-        <div class="teacher-card"><img src="bhola.jpg" alt="Bhola Sir">
-            <h3>Co-Dir: Bhola Jee</h3>
-        </div>
-        <div class="teacher-card"><img src="rohit.jpg" alt="Rohit Sir">
-            <h3>Rohit Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="sushil.jpg" alt="Sushil Sir">
-            <h3>Sushil Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="raushan.jpg" alt="Raushan Sir">
-            <h3>Raushan Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="Adarsh.jpg" alt="Adarsh Sir">
-            <h3>Adarsh Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="deepak.jpg" alt="Deepak Sir">
-            <h3>Deepak Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="#" alt="#">
-            <h3>............</h3>
-        </div>
-        <div class="teacher-card"><img src="anil.jpg" alt="Anil Sir">
-            <h3>Anil Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="mukesh.jpg" alt="Mukesh Sir">
-            <h3>Mukesh Sir</h3>
-        </div>
-        <div class="teacher-card"><img src="gussdu.jpg" alt="GUDDU  Sir">
-            <h3>Guddu Sir </h3>
-        </div>
-        <div class="teacher-card"><img src="ranjeet.jpg" alt="ranjeet sIR ">
-            <h3>Ranjeet Sir</h3>
-        </div>
-    </section>
-    <section id="home" class="section">
+
+    <!-- ==========================================
+         13. Modern Enterprise Footer
+         ========================================== -->
+    <footer class="footer">
         <div class="container">
-            <h2>सफलता की ओर एक सुनहरा कदम</h2>
-            <div class="about">
-                <p>
-                    दिव्य ज्योति कोचिंग सेंटर, पर्सौनी खिरोधर में स्थित, एक प्रतिष्ठित शिक्षण संस्थान है, जहाँ कक्षा <strong>1 से 12</strong> तक के छात्रों को उत्कृष्ट शिक्षा प्रदान की जाती है। विशेष रूप से <strong>10वीं  & 12वीं(आर्ट्स)</strong> के छात्रों
-                    को <strong>400+ अंक</strong> लाने के लिए मार्गदर्शन दिया जाता है।
-                </p>
-            </div>
-            <h2>हमारी विशेषताएँ</h2>
-            <div class="features">
-                <p>
-                    ✅ अनुभवी और योग्य शिक्षक <br> ✅ विषयों की गहराई से समझ <br> ✅ नियमित टेस्ट एवं प्रैक्टिस सेट <br> ✅ व्यक्तिगत मार्गदर्शन <br> ✅ स्मार्ट क्लास एवं डिजिटल लर्निंग सुविधा <br> ✅ छात्र-छात्राओं की प्रगति पर विशेष ध्यान <br> ✅ पाठ्यक्रम
-                    के अनुसार अपडेटेड अध्ययन सामग्री <br>
-                </p>
-            </div>
-            <h2>हमारा विजन</h2>
-            <div class="vision">
-                <p>
-                    हमारा उद्देश्य न केवल छात्रों को परीक्षा में अच्छे अंक दिलाना है, बल्कि उन्हें आत्मनिर्भर और आत्मविश्वासी बनाना भी है। हम छात्रों में तार्किक सोच, विश्लेषणात्मक क्षमता और व्यावहारिक ज्ञान को बढ़ावा देते हैं।
-                </p>
-            </div>
-            <div class="contact">
-                📍 स्थान: पर्सौनी खिरोधर, Dis: Sitammrhi , 843325 ,Bihar <br> 📞 संपर्क करें: <a href="tel:9931922883">9931922883</a>
-            </div>
-        </div>
-    </section class="Notes">
-    <section id="notes" class="section">
-        <h2>Download Notes</h2>
-        <div class="container">
+            <div class="footer-grid">
+                <!-- Brand Info -->
+                <div class="footer-brand">
+                    <h3>📚 दिव्य ज्योति कोचिंग सेंटर</h3>
+                    <p>
+                        पारसौनी खिरोधर का नंबर 1 शैक्षणिक संस्थान, जहाँ अनुभवी शिक्षकों द्वारा कक्षा 1 से 12 तक के छात्रों को संस्कारयुक्त और उत्कृष्ट शिक्षा दी जाती है।
+                    </p>
+                    <div class="social-icons">
+                        <a href="https://www.youtube.com" target="_blank" class="social-icon" title="YouTube"><i class="fab fa-youtube"></i></a>
+                        <a href="https://chat.whatsapp.com/CsTZAghEfgQ5LmTQoqDaZi" target="_blank" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://t.me/smartbytes431" target="_blank" class="social-icon" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
+                        <a href="https://www.instagram.com" target="_blank" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://www.facebook.com" target="_blank" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    </div>
+                </div>
 
-            <h2>शैक्षिक नोट्स (BSEB - हिंदी माध्यम) </h2>
-            <!-- कक्षा 9 का बॉक्स -->
-            <div class="box">
-                <h3>कक्षा 9</h3>
-                <div class="subject">
-                    <h4>हिंदी</h4>
-                    <h5>यूनिट 1: कविता</h5>
-                    <a href="https://drive.google.com/file/d/1jcz5bkyYjRCC4WPJ_ArPPHD9LiwT2UON/view?usp=sharing.pdf" class="download-btn" download>कविता नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: निबंध</h5>
-                    <a href="path_to_notes/9th_hindi_essay.pdf" class="download-btn" download>निबंध नोट्स डाउनलोड करें</a>
+                <!-- Quick Links -->
+                <div class="footer-links">
+                    <h4>क्विक लिंक्स</h4>
+                    <ul>
+                        <li><a href="#home"><i class="fas fa-angle-right"></i> मुख्य पृष्ठ (Home)</a></li>
+                        <li><a href="#about"><i class="fas fa-angle-right"></i> हमारे बारे में (About)</a></li>
+                        <li><a href="#courses"><i class="fas fa-angle-right"></i> शैक्षणिक बैच (Batches)</a></li>
+                        <li><a href="#faculty"><i class="fas fa-angle-right"></i> शिक्षक टीम (Faculty)</a></li>
+                        <li><a href="#gallery"><i class="fas fa-angle-right"></i> टॉपर गैलरी (Results)</a></li>
+                    </ul>
                 </div>
-                <div class="subject">
-                    <h4>सामाजिक अध्ययन (SST)</h4>
-                    <h5>यूनिट 1: इतिहास</h5>
-                    <a href="path_to_notes/9th_history.pdf" class="download-btn" download>इतिहास नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: भूगोल</h5>
-                    <a href="path_to_notes/9th_geography.pdf" class="download-btn" download>भूगोल नोट्स डाउनलोड करें</a>
+
+                <!-- Notes Links -->
+                <div class="footer-classes">
+                    <h4>स्टडी नोट्स</h4>
+                    <ul>
+                        <li><a href="#notes-hub"><i class="fas fa-angle-right"></i> कक्षा 10वीं बोर्ड नोट्स</a></li>
+                        <li><a href="#notes-hub"><i class="fas fa-angle-right"></i> कक्षा 12वीं आर्ट्स नोट्स</a></li>
+                        <li><a href="#notes-hub"><i class="fas fa-angle-right"></i> कक्षा 9वीं विज्ञान व गणित</a></li>
+                        <li><a href="#notes-hub"><i class="fas fa-angle-right"></i> कक्षा 6-8 फाउंडेशन नोट्स</a></li>
+                        <li><a href="#notes-hub"><i class="fas fa-angle-right"></i> मॉडल पेपर & PYQ</a></li>
+                    </ul>
                 </div>
-                <div class="subject">
-                    <h4>विज्ञान</h4>
-                    <h5>यूनिट 1: गति</h5>
-                    <a href="https://docs.google.com/spreadsheets/d/1vi8w1wNDy-yH_i-87wL2q7hZ2ZTiuUnM2klXKLMAY_0/edit?usp=drive_link" class="download-btn" download>गति नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: पदार्थ</h5>
-                    <a href="path_to_notes/9th_matter.pdf" class="download-btn" download>पदार्थ नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>गणित</h4>
-                    <h5>यूनिट 1: रैखिक समीकरण</h5>
-                    <a href="path_to_notes/9th_linear_equations.pdf" class="download-btn" download>रैखिक समीकरण नोट्स डाउनलोड करें</a>
+
+                <!-- Location & Contact -->
+                <div class="footer-contact">
+                    <h4>संपर्क जानकारी</h4>
+                    <p style="color: #94a3b8; font-size: 0.88rem; margin-bottom: 10px;">
+                        <i class="fas fa-map-marker-alt text-primary"></i> पारसौनी खिरोधर, सीतामढ़ी - 843325 (बिहार)
+                    </p>
+                    <p style="color: #94a3b8; font-size: 0.88rem; margin-bottom: 10px;">
+                        <i class="fas fa-phone-alt text-primary"></i> <a href="tel:9931922883" style="color: #ff9e42;">9931922883</a>
+                    </p>
+                    <p style="color: #94a3b8; font-size: 0.88rem;">
+                        <i class="fas fa-envelope text-primary"></i> contact@divyajyoti.edu
+                    </p>
                 </div>
             </div>
 
-            <!-- कक्षा 10 का बॉक्स -->
-            <div class="box">
-                <h3>कक्षा 10</h3>
-                <div class="subject">
-                    <h4>हिंदी</h4>
-                    <h5>यूनिट 1: कविता</h5>
-                    <a href="path_to_notes/10th_hindi_poetry.pdf" class="download-btn" download>कविता नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: निबंध</h5>
-                    <a href="path_to_notes/10th_hindi_essay.pdf" class="download-btn" download>निबंध नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>सामाजिक अध्ययन (SST)</h4>
-                    <h5>यूनिट 1: इतिहास</h5>
-                    <a href="path_to_notes/10th_history.pdf" class="download-btn" download>इतिहास नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: भूगोल</h5>
-                    <a href="path_to_notes/10th_geography.pdf" class="download-btn" download>भूगोल नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>विज्ञान</h4>
-                    <h5>यूनिट 1: रसायन शास्त्र</h5>
-                    <a href="path_to_notes/10th_chemistry.pdf" class="download-btn" download>रसायन शास्त्र नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: जीवविज्ञान</h5>
-                    <a href="path_to_notes/10th_biology.pdf" class="download-btn" download>जीवविज्ञान नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>गणित</h4>
-                    <h5>यूनिट 1: रैखिक समीकरण</h5>
-                    <a href="https://docs.google.com/document/d/10iJg0lMrrsjo7BU7Jc59B-nwQyIlAYJE/edit?usp=drive_link&ouid=117011407711635490183&rtpof=true&sd=true.pdf" class="download-btn" download>रैखिक समीकरण नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: ज्यामिति</h5>
-                    <a href="path_to_notes/10th_geometry.pdf" class="download-btn" download>ज्यामिति नोट्स डाउनलोड करें</a>
-                </div>
-            </div>
-
-            <!-- कक्षा 12 का बॉक्स -->
-            <div class="box">
-                <h3>कक्षा 12</h3>
-                <div class="subject">
-                    <h4>हिंदी</h4>
-                    <h5>यूनिट 1: कविता</h5>
-                    <a href="path_to_notes/12th_hindi_poetry.pdf" class="download-btn" download>कविता नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: निबंध</h5>
-                    <a href="path_to_notes/12th_hindi_essay.pdf" class="download-btn" download>निबंध नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>सामाजिक अध्ययन (SST)</h4>
-                    <h5>यूनिट 1: इतिहास</h5>
-                    <a href="path_to_notes/12th_history.pdf" class="download-btn" download>इतिहास नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: भूगोल</h5>
-                    <a href="path_to_notes/12th_geography.pdf" class="download-btn" download>भूगोल नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>विज्ञान</h4>
-                    <h5>यूनिट 1: रसायन शास्त्र</h5>
-                    <a href="path_to_notes/12th_chemistry.pdf" class="download-btn" download>रसायन शास्त्र नोट्स डाउनलोड करें</a>
-                    <h5>यूनिट 2: जीवविज्ञान</h5>
-                    <a href="path_to_notes/12th_biology.pdf" class="download-btn" download>जीवविज्ञान नोट्स डाउनलोड करें</a>
-                </div>
-                <div class="subject">
-                    <h4>गणित</h4>
-                    <h5>यूनिट 1: रैखिक समीकरण</h5>
-                    <a href="path_to_notes/12th_linear_equations.pdf" class="download-btn" download>रैखिक समीकरण नोट्स डाउनलोड करें</a>
-                </div>
-            </div>
-
-        </div>
-        <a href="notes.html"><button>Download Notes</button></a>
-    </section>
-    <section id="about" class="section">
-        <!-- <h2>About Us</h2> -->
-        <div class="container">
-            <div class="container">
-                <h1>दिव्य ज्योति कोचिंग सेंटर</h1>
-                <p>दिव्य ज्योति कोचिंग सेंटर, पारसौनी खिरोघर में आपका स्वागत है! यह एक प्रतिष्ठित संस्थान है जो कक्षा 1 से 12 तक के छात्रों को बेहतरीन शिक्षा और मार्गदर्शन प्रदान करता है। हमारा लक्ष्य प्रत्येक छात्र को उसकी पूरी क्षमता तक पहुँचने में सहायता
-                    करना है।</p>
-
-                <h2>हम क्यों सबसे बेहतर हैं?</h2>
-                <ul>
-                    <li>✅ अनुभवी शिक्षक – हमारे अनुभवी शिक्षक, शर्मा सर (डायरेक्टर) और भोला सर (को-डायरेक्टर), छात्रों की सफलता के लिए समर्पित हैं।</li>
-                    <li>✅ शानदार रिजल्ट – हमारे कक्षा 10th and 12वीं आर्ट्स के छात्र 400+ अंक प्राप्त कर रहे हैं।</li>
-                    <li>✅ संपूर्ण अध्ययन सामग्री – छात्रों को PYQs, वस्तुनिष्ठ और वर्णनात्मक प्रश्न उपलब्ध कराए जाते हैं।</li>
-                    <li>✅ स्मार्ट लर्निंग तकनीक – हमारी कोचिंग में डिजिटल बोर्ड का उपयोग किया जाता है।</li>
-                    <li>✅ प्रतियोगी परीक्षा की तैयारी – हम नवोदय और अन्य प्रतियोगी परीक्षाओं के लिए मार्गदर्शन देते हैं।</li>
-                </ul>
-
-                <h2>हमारी वेबसाइट पर क्या मिलेगा?</h2>
-                <ul>
-                    <li>📘 PDF नोट्स</li>
-                    <li>🤖 Deep Seek AI के साथ कोई भी सवाल पूछें</li>
-                    <li>📝 मॉडल पेपर</li>
-                    <li>📢 सभी नवीनतम अपडेट</li>
-                </ul>
-
-                <!-- <div class="contact">
-                    <p>📍 <b>स्थान:</b> पारसौनी खिरोघर</p>
-                    <p>📞 <b>संपर्क करें:</b> 9508008724</p>
-                    <p>📧 <b>ईमेल:</b> <a href="mailto:sunilkumar9508008@gmail.com">sunilkumar9508008@gmail.com</a></p>
-                </div> -->
+            <div class="footer-bottom">
+                <p>&copy; 2025-2026 Divya Jyoti Coaching Centre. All Rights Reserved.</p>
+                <p style="margin-top: 6px;">Developed with ❤️ by: <b>Sunil Rajak</b></p>
             </div>
         </div>
-        </div>
-    </section id="chat">
-    <!-- <div class="home"> -->
-    <!-- Chat Toggle Button (Icon) -->
-    <button class="chat-toggle" id="chat-toggle">
-        <img src="bot.jpg" alt="Chat Icon"/>
-      </button>
+    </footer>
 
-    <!-- Hidden Chat Container -->
-    <div class="chat-container" id="chat-container">
-        <div class="chat-header">
-            <h1>Gemini Chatbot</h1>
-        </div>
-        <div class="chat-messages" id="chat-messages"></div>
-        <div class="chat-input-container">
-            <input type="text" id="user-input" placeholder="Type your message..." />
-            <button id="send-button">Send</button>
-        </div>
-    </div>
-    </section>
-
-    <section id="contact" class="section">
-
-        <footer style="color: white; padding: 20px 0; text-align: center; ">
-            <div>
-                <a href="https://www.youtube.com " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-youtube "></i> YouTube
-                </a>
-                <a href="https://www.instagram.com " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-instagram "></i> Instagram
-                </a>
-                <a href="https://www.facebook.com " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-facebook "></i> Facebook
-                </a>
-                <a href="https://www.twitter.com " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-x-twitter "></i> Twitter
-                </a>
-                <a href="https://chat.whatsapp.com/CsTZAghEfgQ5LmTQoqDaZi " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-whatsapp "></i> WhatsApp
-                </a>
-                <a href="https://t.me/smartbytes431 " target="_blank " style="color: white; margin: 0 10px; font-size: 24px; text-decoration: none; ">
-                    <i class="fab fa-telegram "></i> Telegram
-                </a>
-            </div>
-            <p style="margin-top: 10px; font-size: 14px; text-align: center; ">&copy; 2025 Divya Jyoti Coaching Centre. All Rights Reserved :
-                <p style="text-align: center; "><b style="color:#007bff ">Develop By: Sunil Rajak</b></p> .</p>
-        </footer>
-
-        <!-- Font Awesome CDN -->
-        <link rel="stylesheet " href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css ">
-    </section>
-
-    <script src="index.js "></script>
+    <!-- Interactive Scripts -->
+    <script src="js/script.js"></script>
 </body>
 
 </html>
-
-
-
