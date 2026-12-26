@@ -729,7 +729,11 @@
                     return local;
                 }
 
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+                } catch (storageErr) {
+                    console.warn('localStorage write skipped:', storageErr);
+                }
                 dispatchSyncStatus('synced', 'Cloud Synced');
                 window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
                 return cloudData;
@@ -746,7 +750,11 @@
     }
 
     function saveData(data, options) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (storageErr) {
+            console.warn('localStorage write skipped:', storageErr);
+        }
         const skipCloud = options && options.skipCloud;
         if (!skipCloud) {
             pushToCloud(data);

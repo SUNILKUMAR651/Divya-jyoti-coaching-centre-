@@ -255,14 +255,23 @@ document.addEventListener("DOMContentLoaded", async function () {
         qScroll.style.fontSize = `${fontSizePx}px`;
     });
 
-    // Fullscreen Toggle
-    document.getElementById("btn-fullscreen").addEventListener("click", () => {
-        if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen?.().catch(() => {});
-        } else {
-            document.exitFullscreen?.().catch(() => {});
-        }
-    });
+    // Fullscreen Toggle (ES-compatible for older Digital Board / Smart TV browsers)
+    var fsBtn = document.getElementById("btn-fullscreen");
+    if (fsBtn) {
+        fsBtn.addEventListener("click", function () {
+            try {
+                if (!document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        var p = document.documentElement.requestFullscreen();
+                        if (p && p.catch) p.catch(function () {});
+                    }
+                } else if (document.exitFullscreen) {
+                    var p2 = document.exitFullscreen();
+                    if (p2 && p2.catch) p2.catch(function () {});
+                }
+            } catch (e) {}
+        });
+    }
 
     // Mobile Palette Drawer
     const palettePane = document.getElementById("cbt-palette-pane");
