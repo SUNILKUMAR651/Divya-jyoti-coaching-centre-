@@ -311,9 +311,44 @@ document.addEventListener("DOMContentLoaded", function () {
                     <td>${esc(path)}</td>
                     <td>${esc(labels.unitName)}</td>
                     <td>${esc(item.createdAt || "-")}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn-chip edit recent-edit-btn" data-kind="${item._kind}" data-id="${esc(item.id)}"><i class="fas fa-pen"></i> Edit</button>
+                            <button type="button" class="btn-chip delete recent-delete-btn" data-kind="${item._kind}" data-id="${esc(item.id)}"><i class="fas fa-trash"></i> Delete</button>
+                        </div>
+                    </td>
                 </tr>
             `;
-        }).join("") : `<tr><td colspan="5" style="text-align:center;color:#64748b;">अभी कोई अपलोड नहीं है।</td></tr>`;
+        }).join("") : `<tr><td colspan="6" style="text-align:center;color:#64748b;">अभी कोई अपलोड नहीं है।</td></tr>`;
+
+        recentBody.querySelectorAll(".recent-edit-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                if (btn.dataset.kind === "note") {
+                    switchTab("notes");
+                    const target = document.querySelector(`.edit-note-btn[data-id="${CSS.escape(btn.dataset.id)}"]`);
+                    if (target) target.click();
+                } else {
+                    switchTab("quizzes");
+                    const target = document.querySelector(`.edit-quiz-btn[data-id="${CSS.escape(btn.dataset.id)}"]`);
+                    if (target) target.click();
+                }
+            });
+        });
+
+        recentBody.querySelectorAll(".recent-delete-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const isNote = btn.dataset.kind === "note";
+                if (!confirm(`क्या आप इस ${isNote ? "Note" : "Quiz"} को हटाना चाहते हैं?`)) return;
+                if (isNote) data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
+                else data.quizzes = data.quizzes.filter(q => q.id !== btn.dataset.id);
+                if (persist()) {
+                    renderDashboard();
+                    renderNotesList();
+                    renderQuizzesList();
+                    showToast(`${isNote ? "Note" : "Quiz"} deleted!`);
+                }
+            });
+        });
     }
 
     // =========================================================================
@@ -1138,6 +1173,56 @@ document.addEventListener("DOMContentLoaded", function () {
         renderNotesList();
         renderQuizzesList();
         renderStructureTree();
+    }
+
+    // Clear attached PDF/link buttons (Fast Undo if wrong file attached)
+    const noteClearFileBtn = document.getElementById("note-clear-file-btn");
+    if (noteClearFileBtn) {
+        noteClearFileBtn.addEventListener("click", () => {
+            document.getElementById("note-file-input").value = "";
+            document.getElementById("note-url").value = "";
+            noteFileStatus.textContent = "Cleared! नया PDF या Google Drive लिंक चुनें।";
+            showToast("Attached Note PDF / Link removed.");
+        });
+    }
+
+    const quizClearFileBtn = document.getElementById("quiz-clear-file-btn");
+    if (quizClearFileBtn) {
+        quizClearFileBtn.addEventListener("click", () => {
+            document.getElementById("quiz-file-input").value = "";
+            document.getElementById("quiz-url").value = "";
+            quizFileStatus.textContent = "Cleared! नया PDF या Google Drive लिंक चुनें।";
+            showToast("Attached Quiz PDF / Link removed.");
+        });
+    }
+
+    // Delete All Notes / Quizzes buttons
+    const deleteAllNotesBtn = document.getElementById("delete-all-notes-btn");
+    if (deleteAllNotesBtn) {
+        deleteAllNotesBtn.addEventListener("click", () => {
+            if (!data.notes.length) { showToast("No notes to delete."); return; }
+            if (!confirm(`क्या आप वाकई सभी ${data.notes.length} Notes को हमेशा के लिए हटाना चाहते हैं?`)) return;
+            data.notes = [];
+            if (persist()) {
+                renderNotesList();
+                renderDashboard();
+                showToast("All notes deleted!");
+            }
+        });
+    }
+
+    const deleteAllQuizzesBtn = document.getElementById("delete-all-quizzes-btn");
+    if (deleteAllQuizzesBtn) {
+        deleteAllQuizzesBtn.addEventListener("click", () => {
+            if (!data.quizzes.length) { showToast("No quizzes to delete."); return; }
+            if (!confirm(`क्या आप वाकई सभी ${data.quizzes.length} Quizzes को हमेशा के लिए हटाना चाहते हैं?`)) return;
+            data.quizzes = [];
+            if (persist()) {
+                renderQuizzesList();
+                renderDashboard();
+                showToast("All quizzes deleted!");
+            }
+        });
     }
 
     // Toggle Unit dropdown enabled state based on Test Category

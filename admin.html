@@ -139,6 +139,7 @@
                                         <th>Class / Subject / Branch</th>
                                         <th>Unit</th>
                                         <th>Date</th>
+                                        <th>Quick Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="recent-uploads-tbody"></tbody>
@@ -228,7 +229,12 @@
                                 </div>
                                 <div class="form-field">
                                     <label for="note-file-input">या छोटा PDF / Image फ़ाइल चुनें (Max 2MB, Optional)</label>
-                                    <input type="file" id="note-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <div class="input-with-btn">
+                                        <input type="file" id="note-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                        <button type="button" class="btn btn-danger btn-sm" id="note-clear-file-btn" title="Remove attached PDF/Link" style="white-space:nowrap;">
+                                            <i class="fas fa-xmark"></i> Clear
+                                        </button>
+                                    </div>
                                     <small class="field-help" id="note-file-status">Browser localStorage limit ~5MB total.</small>
                                 </div>
                             </div>
@@ -256,6 +262,9 @@
                                     <option value="all">All Classes</option>
                                 </select>
                                 <input type="search" id="filter-notes-search" placeholder="Search notes...">
+                                <button type="button" class="btn btn-danger btn-sm" id="delete-all-notes-btn">
+                                    <i class="fas fa-trash"></i> Delete All
+                                </button>
                             </div>
                         </div>
                         <div class="table-wrap">
@@ -431,7 +440,12 @@
                                 </div>
                                 <div class="form-field">
                                     <label for="quiz-file-input">या छोटा PDF / Image फ़ाइल चुनें (Max 2MB, Optional)</label>
-                                    <input type="file" id="quiz-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <div class="input-with-btn">
+                                        <input type="file" id="quiz-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                        <button type="button" class="btn btn-danger btn-sm" id="quiz-clear-file-btn" title="Remove attached PDF/Link" style="white-space:nowrap;">
+                                            <i class="fas fa-xmark"></i> Clear
+                                        </button>
+                                    </div>
                                     <small class="field-help" id="quiz-file-status">Browser localStorage limit ~5MB total.</small>
                                 </div>
                             </div>
@@ -453,6 +467,9 @@
                                     <option value="all">All Classes</option>
                                 </select>
                                 <input type="search" id="filter-quizzes-search" placeholder="Search quizzes...">
+                                <button type="button" class="btn btn-danger btn-sm" id="delete-all-quizzes-btn">
+                                    <i class="fas fa-trash"></i> Delete All
+                                </button>
                             </div>
                         </div>
                         <div class="table-wrap">
