@@ -1058,15 +1058,19 @@ document.addEventListener("DOMContentLoaded", function () {
         if (doneBtn) doneBtn.addEventListener("click", closeQuizModal);
     }
 
-    // Initial render
+    // Initial render (instant from cache, then live refresh from Supabase Cloud!)
     renderStudyHub();
+    if (window.DJCCData && typeof window.DJCCData.syncFromCloud === "function") {
+        window.DJCCData.syncFromCloud().then(() => renderStudyHub());
+    }
 
-    // Auto-refresh hub if admin updates data in another tab
+    // Auto-refresh hub if admin updates data in another tab or cloud sync finishes
     window.addEventListener("storage", (e) => {
         if (window.DJCCData && e.key === window.DJCCData.STORAGE_KEY) {
             renderStudyHub();
         }
     });
+    window.addEventListener("djcc:data-updated", () => renderStudyHub());
 
     // =========================================================================
     // 4. Animated Stats Counter

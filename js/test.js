@@ -9,14 +9,20 @@
  * - Submit Summary Modal & Filterable Solutions Analysis
  */
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
     const esc = (s) => window.DJCCData.escapeHtml(s);
     const fmtSci = (s) => window.DJCCData.formatScienceText ? window.DJCCData.formatScienceText(s) : esc(s);
     const params = new URLSearchParams(window.location.search);
     const quizId = params.get("id");
 
-    const data = window.DJCCData.loadData();
-    const quiz = data.quizzes.find(q => q.id === quizId);
+    let data = window.DJCCData.loadData();
+    let quiz = data.quizzes.find(q => q.id === quizId);
+
+    // If not in local cache (e.g. student opened link on another phone), fetch live from Supabase!
+    if (!quiz && typeof window.DJCCData.syncFromCloud === "function") {
+        data = await window.DJCCData.syncFromCloud();
+        quiz = data.quizzes.find(q => q.id === quizId);
+    }
 
     const instructionsScreen = document.getElementById("instructions-screen");
     const cbtScreen = document.getElementById("cbt-screen");

@@ -1235,6 +1235,9 @@ document.addEventListener("DOMContentLoaded", function () {
         renderNotesList();
         renderQuizzesList();
         renderStructureTree();
+        if (window.DJCCData && typeof window.DJCCData.syncFromCloud === "function") {
+            window.DJCCData.syncFromCloud();
+        }
     }
 
     // Clear attached PDF/link buttons (Fast Undo if wrong file attached)
@@ -1306,6 +1309,40 @@ document.addEventListener("DOMContentLoaded", function () {
         quizCategoryEl.addEventListener("change", syncQuizUnitRequirement);
         syncQuizUnitRequirement();
     }
+
+    // Live Cloud Sync status badge in topbar
+    const storageBadge = document.querySelector(".storage-badge");
+    window.addEventListener("djcc:sync", (e) => {
+        if (!storageBadge || !e.detail) return;
+        const { state, message } = e.detail;
+        if (state === "saving") {
+            storageBadge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${esc(message || "Syncing...")}`;
+            storageBadge.style.background = "#fef3c7";
+            storageBadge.style.color = "#b45309";
+        } else if (state === "synced") {
+            storageBadge.innerHTML = `<i class="fas fa-cloud"></i> ${esc(message || "Cloud Synced")}`;
+            storageBadge.style.background = "#dcfce7";
+            storageBadge.style.color = "#15803d";
+        } else {
+            storageBadge.innerHTML = `<i class="fas fa-triangle-exclamation"></i> ${esc(message || "Local Only")}`;
+            storageBadge.style.background = "#fee2e2";
+            storageBadge.style.color = "#b91c1c";
+        }
+    });
+
+    window.addEventListener("djcc:data-updated", (e) => {
+        if (e.detail && Array.isArray(e.detail.classes)) {
+            data = e.detail;
+            populateCascadeClasses("note");
+            populateCascadeClasses("quiz");
+            populateCascadeClasses("unit");
+            populateClassFilters();
+            renderDashboard();
+            renderNotesList();
+            renderQuizzesList();
+            renderStructureTree();
+        }
+    });
 
     // Auto-login ONLY after all variables, helpers, and listeners are initialized
     if (sessionStorage.getItem(SESSION_KEY) === "1") {

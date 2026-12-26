@@ -13,6 +13,12 @@
     const ADMIN_KEY_STORAGE = 'djcc_admin_password_v1';
     const DEFAULT_ADMIN_PASSWORD = 'admin123';
 
+    // Supabase Cloud Sync Config (supabasenew2)
+    const SUPABASE_URL = 'https://sryflxsgucmwnwzcltem.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeWZseHNndWNtd253emNsdGVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDU5NzEsImV4cCI6MjExMzQyMTk3MX0.InVVDB2KorBCQ-3QW7HnaXlQbf_Q0EdV-3vmYvX1ayU';
+    const SUPABASE_TABLE = 'djcc_store';
+    const CLOUD_DOC_ID = 'main';
+
     const DEFAULT_DATA = {
         classes: [
             // =================================================================
@@ -656,8 +662,86 @@
         }
     }
 
-    function saveData(data) {
+    function dispatchSyncStatus(state, message) {
+        try {
+            window.dispatchEvent(new CustomEvent('djcc:sync', { detail: { state, message } }));
+        } catch {
+            // ignore in non-browser environments
+        }
+    }
+
+    async function pushToCloud(data) {
+        if (typeof fetch !== 'function') return false;
+        dispatchSyncStatus('saving', 'Syncing to Supabase...');
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
+                method: 'POST',
+                headers: {
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${SUPABASE_KEY}`,
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                },
+                body: JSON.stringify({
+                    id: CLOUD_DOC_ID,
+                    payload: data,
+                    updated_at: new Date().toISOString()
+                })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            dispatchSyncStatus('synced', 'Cloud Synced');
+            return true;
+        } catch (err) {
+            console.warn('Supabase push failed (saved locally):', err);
+            dispatchSyncStatus('error', 'Local Only (Offline)');
+            return false;
+        }
+    }
+
+    async function syncFromCloud() {
+        if (typeof fetch !== 'function') return loadData();
+        dispatchSyncStatus('saving', 'Loading from Cloud...');
+        try {
+            const res = await fetch(
+                `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(CLOUD_DOC_ID)}&select=payload,updated_at`,
+                {
+                    method: 'GET',
+                    headers: {
+                        apikey: SUPABASE_KEY,
+                        Authorization: `Bearer ${SUPABASE_KEY}`,
+                        Accept: 'application/json'
+                    },
+                    cache: 'no-store'
+                }
+            );
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const rows = await res.json();
+            const local = loadData();
+
+            if (Array.isArray(rows) && rows.length > 0 && rows[0].payload && Array.isArray(rows[0].payload.classes)) {
+                const cloudData = rows[0].payload;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+                dispatchSyncStatus('synced', 'Cloud Synced');
+                window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
+                return cloudData;
+            } else {
+                // Cloud is empty on first run -> migrate current local data up to Supabase!
+                await pushToCloud(local);
+                return local;
+            }
+        } catch (err) {
+            console.warn('Supabase fetch failed (using local cache):', err);
+            dispatchSyncStatus('error', 'Local Only (Offline)');
+            return loadData();
+        }
+    }
+
+    function saveData(data, options) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        const skipCloud = options && options.skipCloud;
+        if (!skipCloud) {
+            pushToCloud(data);
+        }
     }
 
     function resetData() {
@@ -778,6 +862,8 @@
         loadData,
         saveData,
         resetData,
+        pushToCloud,
+        syncFromCloud,
         getAdminPassword,
         setAdminPassword,
         generateId,
