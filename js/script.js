@@ -181,31 +181,890 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
-    // 3. Class Notes Filter Tabs Switching (Classes 6 to 12)
+    // 3. Separate Study Notes Hub (#notes-hub) & Online Test Quiz Hub (#quiz-hub)
+    //    Both follow the exact same hierarchy: Class -> Subject -> Branch -> Unit
     // =========================================================================
-    const classTabBtns = document.querySelectorAll(".class-tab-btn");
-    const notesTabContents = document.querySelectorAll(".notes-tab-content");
+    const notesState = {
+        classId: "10",
+        subjectId: "science",
+        branchId: "physics",
+        openUnits: new Set()
+    };
 
-    if (classTabBtns.length > 0) {
-        classTabBtns.forEach(btn => {
+    const quizHubState = {
+        classId: "10",
+        subjectId: "science",
+        branchId: "physics",
+        category: "all", // 'all' | 'unit' | 'full' | 'pyq' | 'model'
+        openUnits: new Set()
+    };
+
+    const CAT_LABELS = {
+        unit: "Unit-Wise",
+        full: "Full Test",
+        pyq: "PYQ",
+        model: "Model Paper"
+    };
+
+    document.querySelectorAll("#quiz-category-bar .quiz-cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#quiz-category-bar .quiz-cat-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            quizHubState.category = btn.dataset.cat;
+            renderHubSection("quiz", quizHubState);
+        });
+    });
+
+    function getStudyData() {
+        return window.DJCCData ? window.DJCCData.loadData() : { classes: [], notes: [], quizzes: [] };
+    }
+
+    function esc(s) {
+        return window.DJCCData ? window.DJCCData.escapeHtml(s) : String(s || "");
+    }
+
+    function getDriveFileId(url) {
+        if (!url) return "";
+        const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (m1) return m1[1];
+        const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (m2) return m2[1];
+        return "";
+    }
+
+    function getPreviewInfo(url) {
+        const raw = String(url || "").trim();
+        if (!raw) return { kind: "none", src: "" };
+        if (/^data:image\//i.test(raw) || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(raw)) {
+            return { kind: "image", src: raw };
+        }
+        const driveId = getDriveFileId(raw);
+        if (driveId) {
+            return { kind: "iframe", src: `https://drive.google.com/file/d/${driveId}/preview` };
+        }
+        const docMatch = raw.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([a-zA-Z0-9_-]+)/);
+        if (docMatch) {
+            return { kind: "iframe", src: `https://docs.google.com/${docMatch[1]}/d/${docMatch[2]}/preview` };
+        }
+        return { kind: "iframe", src: raw };
+    }
+
+    function getDownloadUrl(url) {
+        const raw = String(url || "").trim();
+        const driveId = getDriveFileId(raw);
+        if (driveId) {
+            return `https://drive.google.com/uc?export=download&id=${driveId}`;
+        }
+        return raw;
+    }
+
+    function renderHubSection(kind, state) {
+        const isQuiz = kind === "quiz";
+        const prefix = isQuiz ? "quiz" : "notes";
+        const classTabsEl = document.getElementById(`${prefix}-class-tabs`);
+        const subjectPillsEl = document.getElementById(`${prefix}-subject-pills`);
+        const branchTabsEl = document.getElementById(`${prefix}-branch-tabs`);
+        const summaryBarEl = document.getElementById(`${prefix}-summary-bar`);
+        const unitsContainerEl = document.getElementById(`${prefix}-units-container`);
+
+        if (!classTabsEl || !subjectPillsEl || !unitsContainerEl) return;
+
+        const data = getStudyData();
+        if (!data.classes.length) return;
+
+        const sourceItems = isQuiz
+            ? data.quizzes.filter(q => (q.status || "published") !== "draft")
+            : data.notes;
+
+        // Ensure valid classId
+        let activeClass = data.classes.find(c => c.id === state.classId);
+        if (!activeClass) {
+            activeClass = data.classes[0];
+            state.classId = activeClass.id;
+        }
+
+        // Ensure valid subjectId
+        let activeSubject = activeClass.subjects.find(s => s.id === state.subjectId);
+        if (!activeSubject && activeClass.subjects.length) {
+            activeSubject = activeClass.subjects[0];
+            state.subjectId = activeSubject.id;
+        }
+
+        // Ensure valid branchId when subject has branches (e.g. Science -> Physics/Chemistry/Biology)
+        let activeBranch = null;
+        if (activeSubject && activeSubject.hasBranches && Array.isArray(activeSubject.branches) && activeSubject.branches.length) {
+            activeBranch = activeSubject.branches.find(b => b.id === state.branchId) || activeSubject.branches[0];
+            state.branchId = activeBranch.id;
+        } else {
+            state.branchId = "";
+        }
+
+        // 1) Render Class Tabs
+        classTabsEl.innerHTML = data.classes.map(cls => `
+            <button type="button" class="class-tab-btn ${isQuiz ? "quiz-class-tab" : ""} ${cls.id === state.classId ? "active" : ""}" data-class="${esc(cls.id)}">
+                <i class="fas ${esc(cls.icon || "fa-book")}"></i> ${esc(cls.name)}
+            </button>
+        `).join("");
+
+        classTabsEl.querySelectorAll(".class-tab-btn").forEach(btn => {
             btn.addEventListener("click", () => {
-                const targetClass = btn.getAttribute("data-class");
+                state.classId = btn.getAttribute("data-class");
+                const nextClass = data.classes.find(c => c.id === state.classId);
+                if (nextClass && nextClass.subjects.length) {
+                    state.subjectId = nextClass.subjects[0].id;
+                    const nextSubj = nextClass.subjects[0];
+                    state.branchId = (nextSubj.hasBranches && nextSubj.branches && nextSubj.branches.length)
+                        ? nextSubj.branches[0].id : "";
+                }
+                state.openUnits.clear();
+                renderHubSection(kind, state);
+            });
+        });
 
-                // Toggle active button state
-                classTabBtns.forEach(b => b.classList.remove("active"));
-                btn.classList.add("active");
+        // 2) Render Subject Pills
+        subjectPillsEl.innerHTML = activeClass.subjects.map(subj => {
+            const count = sourceItems.filter(item => item.classId === activeClass.id && item.subjectId === subj.id).length;
+            return `
+                <button type="button" class="subject-pill ${subj.id === state.subjectId ? "active" : ""}" data-subject="${esc(subj.id)}">
+                    <i class="fas ${esc(subj.icon || "fa-book-open")}"></i>
+                    <span>${esc(subj.name)}</span>
+                    <em class="pill-count">${count}</em>
+                </button>
+            `;
+        }).join("");
 
-                // Toggle active content pane
-                notesTabContents.forEach(content => {
-                    if (content.id === `notes-${targetClass}`) {
-                        content.classList.add("active");
+        subjectPillsEl.querySelectorAll(".subject-pill").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.subjectId = btn.getAttribute("data-subject");
+                const nextSubj = activeClass.subjects.find(s => s.id === state.subjectId);
+                state.branchId = (nextSubj && nextSubj.hasBranches && nextSubj.branches && nextSubj.branches.length)
+                    ? nextSubj.branches[0].id : "";
+                state.openUnits.clear();
+                renderHubSection(kind, state);
+            });
+        });
+
+        // 3) Render Branch Sub-Tabs (e.g., Physics / Chemistry / Biology)
+        if (activeSubject && activeSubject.hasBranches && activeSubject.branches && activeSubject.branches.length) {
+            branchTabsEl.style.display = "flex";
+            branchTabsEl.innerHTML = activeSubject.branches.map(br => {
+                const count = sourceItems.filter(item =>
+                    item.classId === activeClass.id &&
+                    item.subjectId === activeSubject.id &&
+                    item.branchId === br.id
+                ).length;
+                const isAct = br.id === state.branchId;
+                return `
+                    <button type="button" class="branch-tab-btn ${isAct ? "active" : ""}" data-branch="${esc(br.id)}" style="--branch-color: ${esc(br.color || "#3b82f6")};">
+                        <span class="branch-icon"><i class="fas ${esc(br.icon || "fa-atom")}"></i></span>
+                        <span class="branch-label">
+                            <strong>${esc(br.name)}</strong>
+                            <small>${count} ${isQuiz ? "Test Quiz" : "Notes"}</small>
+                        </span>
+                    </button>
+                `;
+            }).join("");
+
+            branchTabsEl.querySelectorAll(".branch-tab-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    state.branchId = btn.getAttribute("data-branch");
+                    state.openUnits.clear();
+                    renderHubSection(kind, state);
+                });
+            });
+        } else {
+            branchTabsEl.style.display = "none";
+            branchTabsEl.innerHTML = "";
+        }
+
+        // 4) Gather Units & Filter Items
+        const units = activeBranch ? (activeBranch.units || []) : (activeSubject ? (activeSubject.units || []) : []);
+        const filteredItems = sourceItems.filter(item => {
+            if (item.classId !== activeClass.id) return false;
+            if (item.subjectId !== activeSubject.id) return false;
+            if (activeSubject.hasBranches && item.branchId !== state.branchId) return false;
+            if (isQuiz && state.category && state.category !== "all" && (item.category || "unit") !== state.category) return false;
+            return true;
+        });
+
+        const specialItems = isQuiz
+            ? filteredItems.filter(q => ["full", "pyq", "model"].includes(q.category || "unit"))
+            : [];
+        const unitScopedItems = isQuiz
+            ? filteredItems.filter(q => (q.category || "unit") === "unit")
+            : filteredItems;
+
+        function buildQuizCardHtml(quiz) {
+            const fmt = quiz.format || "mcq";
+            const cat = quiz.category || "unit";
+            const catLabel = CAT_LABELS[cat] || "Quiz";
+            const posM = Number(quiz.positiveMarks || 1);
+            const negM = Number(quiz.negativeMarks || 0);
+            const qCount = fmt === "mcq"
+                ? (quiz.questionLimit > 0 ? Math.min(quiz.questionLimit, (quiz.questions || []).length) : (quiz.questions || []).length)
+                : 0;
+            const marksMeta = `+${posM}/-${negM}`;
+
+            if (fmt === "text") {
+                return `
+                <div class="note-card quiz-card-item">
+                    <div class="note-card-top">
+                        <span class="note-subject-tag quiz-tag"><i class="fas fa-align-left"></i> ${esc(catLabel)}</span>
+                        <span class="quiz-format-badge">Text Paper</span>
+                    </div>
+                    <h4>${esc(quiz.title)}</h4>
+                    <p>${esc(quiz.description)}</p>
+                    <div class="note-card-bottom">
+                        <span class="note-meta"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min</span>
+                        <div class="note-card-actions">
+                            <button type="button" class="btn-preview-note btn-view-text-quiz" data-quiz-id="${esc(quiz.id)}">
+                                <i class="fas fa-eye"></i> View Test
+                            </button>
+                            <button type="button" class="btn-drive-dl btn-dl-text-item" data-kind="quiz" data-id="${esc(quiz.id)}" style="border:none;cursor:pointer;">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+            if (fmt === "pdf") {
+                const dlUrl = getDownloadUrl(quiz.url);
+                const isDataUrl = /^data:/i.test(String(quiz.url || ""));
+                return `
+                <div class="note-card quiz-card-item">
+                    <div class="note-card-top">
+                        <span class="note-subject-tag quiz-tag"><i class="fas fa-file-pdf"></i> ${esc(catLabel)}</span>
+                        <span class="quiz-format-badge">PDF Paper</span>
+                    </div>
+                    <h4>${esc(quiz.title)}</h4>
+                    <p>${esc(quiz.description)}</p>
+                    <div class="note-card-bottom">
+                        <span class="note-meta"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min</span>
+                        <div class="note-card-actions">
+                            <button type="button" class="btn-preview-note btn-view-pdf-quiz" data-quiz-id="${esc(quiz.id)}">
+                                <i class="fas fa-eye"></i> Preview
+                            </button>
+                            <a href="${esc(dlUrl)}" ${isDataUrl ? `download="${esc(quiz.title)}.pdf"` : `target="_blank" rel="noopener noreferrer"`} class="btn-drive-dl">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+            return `
+            <div class="note-card quiz-card-item">
+                <div class="note-card-top">
+                    <span class="note-subject-tag quiz-tag"><i class="fas fa-bolt"></i> ${esc(catLabel)}</span>
+                    <span class="note-type-badge"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min • ${marksMeta}</span>
+                </div>
+                <h4>${esc(quiz.title)}</h4>
+                <p>${esc(quiz.description)}</p>
+                <div class="note-card-bottom">
+                    <span class="note-meta"><i class="fas fa-list-ol"></i> ${qCount} Qs • ${esc(quiz.badge || "CBT")}</span>
+                    <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz">
+                        <i class="fas fa-play"></i> Start Test
+                    </a>
+                </div>
+            </div>
+            `;
+        }
+
+        // Render Featured Special Papers (Full Test / PYQ / Model Paper)
+        const specialContainer = document.getElementById("quiz-special-container");
+        if (isQuiz && specialContainer) {
+            if (specialItems.length) {
+                specialContainer.style.display = "block";
+                specialContainer.innerHTML = `
+                    <div class="special-papers-box">
+                        <h4 class="special-papers-title"><i class="fas fa-star"></i> Full Test, PYQ &amp; Model Papers (${specialItems.length})</h4>
+                        <div class="notes-grid">${specialItems.map(buildQuizCardHtml).join("")}</div>
+                    </div>
+                `;
+                specialContainer.querySelectorAll(".btn-dl-text-item").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const item = data.quizzes.find(x => x.id === btn.dataset.id);
+                        if (item) downloadTextItem(item);
+                    });
+                });
+                specialContainer.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                        if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                    });
+                });
+                specialContainer.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                        if (quiz) openNotePreviewModal(quiz, data);
+                    });
+                });
+            } else {
+                specialContainer.style.display = "none";
+                specialContainer.innerHTML = "";
+            }
+        }
+
+        // Summary Bar with Expand All / Collapse All toggle
+        if (summaryBarEl) {
+            const pathText = activeBranch
+                ? `${activeClass.shortName} → ${activeSubject.name} → ${activeBranch.name}`
+                : `${activeClass.shortName} → ${activeSubject ? activeSubject.name : ""}`;
+            const allOpen = units.length > 0 && units.every(u => state.openUnits.has(u.id));
+            summaryBarEl.innerHTML = `
+                <div class="hub-breadcrumb"><i class="fas ${isQuiz ? "fa-clipboard-question" : "fa-folder-open"}"></i> <strong>${esc(pathText)}</strong></div>
+                <div class="hub-summary-stats">
+                    <span><i class="fas fa-layer-group"></i> ${units.length} Units</span>
+                    <span><i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${filteredItems.length} ${isQuiz ? "Test Quizzes" : "Notes"}</span>
+                    ${units.length > 1 ? `
+                        <button type="button" class="btn-toggle-all-units" data-action="${allOpen ? "collapse" : "expand"}">
+                            <i class="fas ${allOpen ? "fa-compress-alt" : "fa-expand-alt"}"></i>
+                            ${allOpen ? "Collapse All" : "Expand All"}
+                        </button>
+                    ` : ""}
+                </div>
+            `;
+
+            const toggleAllBtn = summaryBarEl.querySelector(".btn-toggle-all-units");
+            if (toggleAllBtn) {
+                toggleAllBtn.addEventListener("click", () => {
+                    if (toggleAllBtn.dataset.action === "expand") {
+                        units.forEach(u => state.openUnits.add(u.id));
                     } else {
-                        content.classList.remove("active");
+                        state.openUnits.clear();
+                    }
+                    renderHubSection(kind, state);
+                });
+            }
+        }
+
+        // Auto-open all units that have content (or Unit 1 if none yet)
+        if (state.openUnits.size === 0 && units.length > 0) {
+            const unitsWithContent = units.filter(u => filteredItems.some(item => item.unitId === u.id));
+            if (unitsWithContent.length) {
+                unitsWithContent.forEach(u => state.openUnits.add(u.id));
+            } else {
+                state.openUnits.add(units[0].id);
+            }
+        }
+
+        // 5) Render Unit-by-Unit Accordions
+        if (units.length === 0) {
+            unitsContainerEl.innerHTML = `
+                <div class="hub-empty-state">
+                    <i class="fas ${isQuiz ? "fa-clipboard-question" : "fa-folder-plus"}"></i>
+                    <h4>अभी कोई यूनिट उपलब्ध नहीं है</h4>
+                    <p>एडमिन पैनल से इस विषय के लिए नई यूनिट व ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} जोड़ें।</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Hide unit accordions when filtering specifically for Full/PYQ/Model Papers
+        if (isQuiz && ["full", "pyq", "model"].includes(state.category)) {
+            unitsContainerEl.innerHTML = specialItems.length ? "" : `
+                <div class="hub-empty-state">
+                    <i class="fas fa-file-circle-question"></i>
+                    <h4>अभी इस कैटेगरी में कोई ${esc(CAT_LABELS[state.category])} उपलब्ध नहीं है</h4>
+                    <p>Admin Panel से नया ${esc(CAT_LABELS[state.category])} अपलोड करें।</p>
+                </div>
+            `;
+            return;
+        }
+
+        unitsContainerEl.innerHTML = units.map(unit => {
+            const unitItems = unitScopedItems.filter(item => item.unitId === unit.id);
+            const isOpen = state.openUnits.has(unit.id);
+
+            const cardsHtml = isQuiz
+                ? unitItems.map(buildQuizCardHtml).join("")
+                : unitItems.map(note => {
+                    const isText = note.format === "text";
+                    if (isText) {
+                        return `
+                        <div class="note-card dynamic-note-card">
+                            <div class="note-card-top">
+                                <span class="note-subject-tag">${esc(note.badge || "Notes")}</span>
+                                <span class="note-type-badge"><i class="fas fa-align-left text-primary"></i> Text Note</span>
+                            </div>
+                            <h4>${esc(note.title)}</h4>
+                            <p>${esc(note.description)}</p>
+                            <div class="note-card-bottom">
+                                <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                                <div class="note-card-actions">
+                                    <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
+                                        <i class="fas fa-eye"></i> Read Note
+                                    </button>
+                                    <button type="button" class="btn-drive-dl btn-dl-text-item" data-kind="note" data-id="${esc(note.id)}" style="border:none;cursor:pointer;">
+                                        <i class="fas fa-download"></i> Download
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                    }
+                    const dlUrl = getDownloadUrl(note.url);
+                    const isDataUrl = /^data:/i.test(String(note.url || ""));
+                    return `
+                    <div class="note-card dynamic-note-card">
+                        <div class="note-card-top">
+                            <span class="note-subject-tag">${esc(note.badge || "Notes")}</span>
+                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> ${esc(note.type || "PDF File")}</span>
+                        </div>
+                        <h4>${esc(note.title)}</h4>
+                        <p>${esc(note.description)}</p>
+                        <div class="note-card-bottom">
+                            <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                            <div class="note-card-actions">
+                                <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
+                                    <i class="fas fa-eye"></i> Preview
+                                </button>
+                                <a href="${esc(dlUrl)}" ${isDataUrl ? `download="${esc(note.title)}.pdf"` : `target="_blank" rel="noopener noreferrer"`} class="btn-drive-dl">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join("");
+
+            return `
+                <div class="unit-accordion-item ${isQuiz ? "quiz-unit-accordion" : ""} ${isOpen ? "open" : ""}" data-unit-id="${esc(unit.id)}">
+                    <button type="button" class="unit-accordion-header">
+                        <div class="unit-header-left">
+                            <span class="unit-number-badge">Unit ${esc(unit.number)}</span>
+                            <span class="unit-title-text">${esc(unit.name)}</span>
+                        </div>
+                        <div class="unit-header-right">
+                            <span class="unit-count-pill ${isQuiz ? "quiz-pill" : ""} ${unitItems.length ? "has-data" : ""}">
+                                <i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${unitItems.length} ${isQuiz ? "Quiz" : "Notes"}
+                            </span>
+                            <i class="fas fa-chevron-down unit-chevron"></i>
+                        </div>
+                    </button>
+                    <div class="unit-accordion-body">
+                        ${unitItems.length
+                            ? `<div class="notes-grid">${cardsHtml}</div>`
+                            : `<div class="unit-empty-inline">
+                                   <i class="far fa-clock"></i> इस यूनिट में अभी कोई ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} अपलोड नहीं हुआ है। जल्द ही उपलब्ध होगा!
+                               </div>`
+                        }
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        // Accordion toggle listeners
+        unitsContainerEl.querySelectorAll(".unit-accordion-header").forEach(header => {
+            header.addEventListener("click", () => {
+                const item = header.closest(".unit-accordion-item");
+                const unitId = item.getAttribute("data-unit-id");
+                if (state.openUnits.has(unitId)) {
+                    state.openUnits.delete(unitId);
+                    item.classList.remove("open");
+                } else {
+                    state.openUnits.add(unitId);
+                    item.classList.add("open");
+                }
+            });
+        });
+
+        // Action listeners (MCQ Start, Text/PDF Preview, Download .txt)
+        unitsContainerEl.querySelectorAll(".btn-dl-text-item").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const list = btn.dataset.kind === "quiz" ? data.quizzes : data.notes;
+                const item = list.find(x => x.id === btn.dataset.id);
+                if (item) downloadTextItem(item);
+            });
+        });
+
+        if (isQuiz) {
+            unitsContainerEl.querySelectorAll(".btn-start-quiz").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                    if (quiz) openQuizModal(quiz);
+                });
+            });
+            unitsContainerEl.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                    if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                });
+            });
+            unitsContainerEl.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                    if (quiz) openNotePreviewModal(quiz, data);
+                });
+            });
+        } else {
+            unitsContainerEl.querySelectorAll(".btn-preview-note").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const note = data.notes.find(n => n.id === btn.getAttribute("data-note-id"));
+                    if (!note) return;
+                    if (note.format === "text") {
+                        openTextPreviewModal(note, data, "Text Note");
+                    } else {
+                        openNotePreviewModal(note, data);
                     }
                 });
             });
+        }
+    }
+
+    function downloadTextItem(item) {
+        const text = `${item.title}\n${"=".repeat(40)}\n${item.description || ""}\n\n${item.contentText || ""}`;
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(item.title || "djcc-note").replace(/[\\/:*?"<>|]/g, "_")}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function formatReadableText(raw) {
+        const lines = String(raw || "").split(/\r?\n/);
+        return lines.map(line => {
+            const safe = esc(line);
+            if (/^\s*#\s+/.test(line)) {
+                return `<span class="reader-heading">${esc(line.replace(/^\s*#\s+/, ""))}</span>`;
+            }
+            if (/^\s*(?:Ans|Answer|उत्तर)\s*[:\-]/i.test(line)) {
+                return `<span class="reader-ans-line">${safe}</span>`;
+            }
+            return safe;
+        }).join("\n");
+    }
+
+    function openTextPreviewModal(item, data, badgeLabel) {
+        if (!notePreviewModal) return;
+        const labels = window.DJCCData.getHierarchyLabels(data, item);
+        notePreviewBadge.textContent = badgeLabel || "Text Format";
+        notePreviewTitle.textContent = item.title;
+        notePreviewMeta.textContent = [labels.className, labels.subjectName, labels.branchName, labels.unitName]
+            .filter(Boolean).join(" • ");
+        notePreviewDesc.textContent = item.description || "";
+
+        notePreviewBody.classList.add("text-mode");
+        notePreviewBody.innerHTML = `<div class="text-reader-content">${formatReadableText(item.contentText || "")}</div>`;
+
+        notePreviewDownload.href = "#";
+        notePreviewDownload.removeAttribute("target");
+        notePreviewDownload.onclick = (e) => {
+            e.preventDefault();
+            downloadTextItem(item);
+        };
+        notePreviewOpenTab.style.display = "none";
+
+        notePreviewModal.classList.add("active");
+        notePreviewModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    // =========================================================================
+    // 3a. Note Preview Modal Logic (Google Drive / PDF / Image)
+    // =========================================================================
+    const notePreviewModal = document.getElementById("note-preview-modal");
+    const notePreviewBadge = document.getElementById("note-preview-badge");
+    const notePreviewTitle = document.getElementById("note-preview-title");
+    const notePreviewMeta = document.getElementById("note-preview-meta");
+    const notePreviewDesc = document.getElementById("note-preview-desc");
+    const notePreviewBody = document.getElementById("note-preview-body");
+    const notePreviewDownload = document.getElementById("note-preview-download");
+    const notePreviewOpenTab = document.getElementById("note-preview-open-tab");
+    const notePreviewClose = document.getElementById("note-preview-close");
+
+    function openNotePreviewModal(note, data) {
+        if (!notePreviewModal) return;
+        const labels = window.DJCCData.getHierarchyLabels(data, note);
+        const info = getPreviewInfo(note.url);
+        const dlUrl = getDownloadUrl(note.url);
+        const isDataUrl = /^data:/i.test(String(note.url || ""));
+
+        notePreviewBadge.textContent = note.type || "PDF Preview";
+        notePreviewTitle.textContent = note.title;
+        notePreviewMeta.textContent = [labels.className, labels.subjectName, labels.branchName, labels.unitName]
+            .filter(Boolean).join(" • ");
+        notePreviewDesc.textContent = note.description || "";
+
+        notePreviewBody.classList.remove("text-mode");
+        notePreviewOpenTab.style.display = "inline-flex";
+        notePreviewDownload.onclick = null;
+        notePreviewDownload.href = dlUrl;
+        if (isDataUrl) {
+            notePreviewDownload.setAttribute("download", `${note.title}.pdf`);
+            notePreviewDownload.removeAttribute("target");
+        } else {
+            notePreviewDownload.removeAttribute("download");
+            notePreviewDownload.setAttribute("target", "_blank");
+        }
+
+        notePreviewOpenTab.href = note.url;
+
+        if (info.kind === "image") {
+            notePreviewBody.innerHTML = `<img src="${esc(info.src)}" alt="${esc(note.title)}" class="note-preview-img">`;
+        } else if (info.kind === "iframe" && info.src) {
+            notePreviewBody.innerHTML = `<iframe src="${esc(info.src)}" class="note-preview-iframe" title="${esc(note.title)}" allow="autoplay"></iframe>`;
+        } else {
+            notePreviewBody.innerHTML = `<div class="note-preview-fallback"><i class="fas fa-file-pdf"></i><p>इस फ़ाइल का प्रीव्यू उपलब्ध नहीं है। कृपया Download या New Tab पर क्लिक करें।</p></div>`;
+        }
+
+        notePreviewModal.classList.add("active");
+        notePreviewModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closeNotePreviewModal() {
+        if (!notePreviewModal) return;
+        notePreviewModal.classList.remove("active");
+        notePreviewModal.setAttribute("aria-hidden", "true");
+        notePreviewBody.innerHTML = "";
+        document.body.style.overflow = "";
+    }
+
+    if (notePreviewClose) notePreviewClose.addEventListener("click", closeNotePreviewModal);
+    if (notePreviewModal) {
+        notePreviewModal.addEventListener("click", (e) => {
+            if (e.target === notePreviewModal) closeNotePreviewModal();
         });
     }
+
+    function renderStudyHub() {
+        renderHubSection("notes", notesState);
+        renderHubSection("quiz", quizHubState);
+    }
+
+    // =========================================================================
+    // 3b. Interactive MCQ Quiz Player Modal
+    // =========================================================================
+    const quizModal = document.getElementById("quiz-modal");
+    const quizModalTitle = document.getElementById("quiz-modal-title");
+    const quizModalBadge = document.getElementById("quiz-modal-badge");
+    const quizModalMeta = document.getElementById("quiz-modal-meta");
+    const quizTimerEl = document.getElementById("quiz-timer");
+    const quizProgressFill = document.getElementById("quiz-progress-fill");
+    const quizModalBody = document.getElementById("quiz-modal-body");
+    const quizModalFooter = document.getElementById("quiz-modal-footer");
+    const quizModalClose = document.getElementById("quiz-modal-close");
+
+    let activeQuiz = null;
+    let quizAnswers = [];
+    let currentQuestionIdx = 0;
+    let quizSecondsLeft = 0;
+    let quizTimerInterval = null;
+
+    function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+    }
+
+    function stopQuizTimer() {
+        if (quizTimerInterval) {
+            clearInterval(quizTimerInterval);
+            quizTimerInterval = null;
+        }
+    }
+
+    function openQuizModal(quiz) {
+        if (!quizModal || !quiz.questions || !quiz.questions.length) {
+            alert("इस क्विज़ में अभी कोई प्रश्न नहीं है।");
+            return;
+        }
+        activeQuiz = quiz;
+        quizAnswers = new Array(quiz.questions.length).fill(null);
+        currentQuestionIdx = 0;
+        quizSecondsLeft = Math.max(1, Number(quiz.timeLimit || 5)) * 60;
+
+        quizModalTitle.textContent = quiz.title;
+        quizModalBadge.textContent = quiz.badge || "MCQ Test";
+        quizModalMeta.textContent = `${quiz.questions.length} Questions • ${quiz.timeLimit || 5} Minutes`;
+        quizModal.classList.add("active");
+        document.body.style.overflow = "hidden";
+
+        stopQuizTimer();
+        if (quizTimerEl) {
+            quizTimerEl.classList.remove("warning");
+            quizTimerEl.querySelector("span").textContent = formatTime(quizSecondsLeft);
+        }
+        quizTimerInterval = setInterval(() => {
+            quizSecondsLeft -= 1;
+            if (quizTimerEl) {
+                quizTimerEl.querySelector("span").textContent = formatTime(Math.max(0, quizSecondsLeft));
+                if (quizSecondsLeft <= 30) quizTimerEl.classList.add("warning");
+            }
+            if (quizSecondsLeft <= 0) {
+                stopQuizTimer();
+                submitActiveQuiz();
+            }
+        }, 1000);
+
+        renderQuizQuestion();
+    }
+
+    function closeQuizModal() {
+        stopQuizTimer();
+        if (quizModal) quizModal.classList.remove("active");
+        document.body.style.overflow = "";
+        activeQuiz = null;
+    }
+
+    if (quizModalClose) quizModalClose.addEventListener("click", closeQuizModal);
+    if (quizModal) {
+        quizModal.addEventListener("click", (e) => {
+            if (e.target === quizModal) closeQuizModal();
+        });
+    }
+
+    function renderQuizQuestion() {
+        if (!activeQuiz) return;
+        const total = activeQuiz.questions.length;
+        const q = activeQuiz.questions[currentQuestionIdx];
+        const chosen = quizAnswers[currentQuestionIdx];
+        const progress = Math.round(((currentQuestionIdx + 1) / total) * 100);
+        if (quizProgressFill) quizProgressFill.style.width = `${progress}%`;
+
+        const labels = ["A", "B", "C", "D"];
+        const dotsHtml = activeQuiz.questions.map((_, i) => `
+            <button type="button" class="q-nav-dot ${i === currentQuestionIdx ? "current" : ""} ${quizAnswers[i] !== null ? "answered" : ""}" data-q-index="${i}">
+                ${i + 1}
+            </button>
+        `).join("");
+
+        quizModalBody.innerHTML = `
+            <div class="quiz-q-nav">${dotsHtml}</div>
+            <div class="quiz-question-card">
+                <div class="quiz-q-counter">प्रश्न ${currentQuestionIdx + 1} / ${total}</div>
+                <h4 class="quiz-q-text">${esc(q.question)}</h4>
+                <div class="quiz-options-list">
+                    ${q.options.map((opt, idx) => `
+                        <button type="button" class="quiz-option-btn ${chosen === idx ? "selected" : ""}" data-opt-index="${idx}">
+                            <span class="opt-letter">${labels[idx] || idx + 1}</span>
+                            <span class="opt-text">${esc(opt)}</span>
+                        </button>
+                    `).join("")}
+                </div>
+            </div>
+        `;
+
+        quizModalBody.querySelectorAll(".q-nav-dot").forEach(dot => {
+            dot.addEventListener("click", () => {
+                currentQuestionIdx = Number(dot.getAttribute("data-q-index"));
+                renderQuizQuestion();
+            });
+        });
+
+        quizModalBody.querySelectorAll(".quiz-option-btn").forEach(optBtn => {
+            optBtn.addEventListener("click", () => {
+                quizAnswers[currentQuestionIdx] = Number(optBtn.getAttribute("data-opt-index"));
+                renderQuizQuestion();
+            });
+        });
+
+        const answeredCount = quizAnswers.filter(a => a !== null).length;
+        quizModalFooter.innerHTML = `
+            <button type="button" class="btn-quiz-secondary" id="quiz-prev-btn" ${currentQuestionIdx === 0 ? "disabled" : ""}>
+                <i class="fas fa-arrow-left"></i> पिछला प्रश्न
+            </button>
+            <span class="quiz-answered-status">${answeredCount}/${total} Answered</span>
+            ${currentQuestionIdx < total - 1
+                ? `<button type="button" class="btn-quiz-primary" id="quiz-next-btn">अगला प्रश्न <i class="fas fa-arrow-right"></i></button>`
+                : `<button type="button" class="btn-quiz-submit" id="quiz-submit-btn"><i class="fas fa-check-circle"></i> टेस्ट सबमिट करें</button>`
+            }
+        `;
+
+        const prevQ = document.getElementById("quiz-prev-btn");
+        const nextQ = document.getElementById("quiz-next-btn");
+        const subQ = document.getElementById("quiz-submit-btn");
+        if (prevQ) prevQ.addEventListener("click", () => { currentQuestionIdx -= 1; renderQuizQuestion(); });
+        if (nextQ) nextQ.addEventListener("click", () => { currentQuestionIdx += 1; renderQuizQuestion(); });
+        if (subQ) subQ.addEventListener("click", submitActiveQuiz);
+    }
+
+    function submitActiveQuiz() {
+        if (!activeQuiz) return;
+        stopQuizTimer();
+        const total = activeQuiz.questions.length;
+        let correct = 0;
+        let wrong = 0;
+        let skipped = 0;
+
+        activeQuiz.questions.forEach((q, idx) => {
+            if (quizAnswers[idx] === null) skipped += 1;
+            else if (quizAnswers[idx] === Number(q.correctIndex)) correct += 1;
+            else wrong += 1;
+        });
+
+        const percent = Math.round((correct / total) * 100);
+        const passed = percent >= 40;
+        if (quizProgressFill) quizProgressFill.style.width = "100%";
+
+        const labels = ["A", "B", "C", "D"];
+        const reviewHtml = activeQuiz.questions.map((q, idx) => {
+            const ans = quizAnswers[idx];
+            const isCorrect = ans === Number(q.correctIndex);
+            const stateCls = ans === null ? "skipped" : isCorrect ? "correct" : "wrong";
+            const stateLabel = ans === null ? "छोड़ दिया गया" : isCorrect ? "सही उत्तर ✓" : "गलत उत्तर ✗";
+            return `
+                <div class="quiz-review-item ${stateCls}">
+                    <div class="review-q-head">
+                        <strong>Q${idx + 1}. ${esc(q.question)}</strong>
+                        <span class="review-status-badge">${stateLabel}</span>
+                    </div>
+                    <p class="review-ans-line">
+                        सही उत्तर: <b>(${labels[q.correctIndex]}) ${esc(q.options[q.correctIndex])}</b>
+                        ${ans !== null && !isCorrect ? `<br>आपका उत्तर: <span class="text-wrong">(${labels[ans]}) ${esc(q.options[ans])}</span>` : ""}
+                    </p>
+                    ${q.explanation ? `<p class="review-exp"><i class="fas fa-lightbulb"></i> ${esc(q.explanation)}</p>` : ""}
+                </div>
+            `;
+        }).join("");
+
+        quizModalBody.innerHTML = `
+            <div class="quiz-result-summary ${passed ? "pass" : "fail"}">
+                <div class="result-score-circle">
+                    <span>${percent}%</span>
+                    <small>${correct}/${total}</small>
+                </div>
+                <div class="result-summary-text">
+                    <h4>${passed ? "शानदार प्रदर्शन! 🎉" : "और अभ्यास की आवश्यकता है! 💪"}</h4>
+                    <div class="result-mini-stats">
+                        <span class="stat-ok"><i class="fas fa-check-circle"></i> सही: ${correct}</span>
+                        <span class="stat-bad"><i class="fas fa-times-circle"></i> गलत: ${wrong}</span>
+                        <span class="stat-skip"><i class="fas fa-minus-circle"></i> छोड़े: ${skipped}</span>
+                    </div>
+                </div>
+            </div>
+            <h5 class="review-section-heading"><i class="fas fa-list-check"></i> उत्तर विश्लेषण (Answer Review)</h5>
+            <div class="quiz-review-list">${reviewHtml}</div>
+        `;
+
+        quizModalFooter.innerHTML = `
+            <button type="button" class="btn-quiz-secondary" id="quiz-retry-btn">
+                <i class="fas fa-rotate-right"></i> फिर से टेस्ट दें
+            </button>
+            <button type="button" class="btn-quiz-primary" id="quiz-done-btn">
+                <i class="fas fa-check"></i> बंद करें
+            </button>
+        `;
+
+        const retryBtn = document.getElementById("quiz-retry-btn");
+        const doneBtn = document.getElementById("quiz-done-btn");
+        if (retryBtn) retryBtn.addEventListener("click", () => openQuizModal(activeQuiz));
+        if (doneBtn) doneBtn.addEventListener("click", closeQuizModal);
+    }
+
+    // Initial render
+    renderStudyHub();
+
+    // Auto-refresh hub if admin updates data in another tab
+    window.addEventListener("storage", (e) => {
+        if (window.DJCCData && e.key === window.DJCCData.STORAGE_KEY) {
+            renderStudyHub();
+        }
+    });
 
     // =========================================================================
     // 4. Animated Stats Counter

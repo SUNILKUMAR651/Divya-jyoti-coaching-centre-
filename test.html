@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online CBT Mock Test | दिव्य ज्योति कोचिंग सेंटर</title>
+    <link rel="icon" type="image/jpeg" href="images/djcc-logo.jpg">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- CBT Exam Stylesheet -->
+    <link rel="stylesheet" href="css/test.css">
+</head>
+
+<body>
+    <!-- ==========================================
+         1. Instructions Screen (Before Exam Starts)
+         ========================================== -->
+    <div class="exam-screen" id="instructions-screen">
+        <header class="inst-header">
+            <div class="inst-brand">
+                <img src="images/djcc-logo.jpg" alt="DJCC Logo">
+                <div>
+                    <h1>दिव्य ज्योति कोचिंग सेंटर</h1>
+                    <span>Online CBT Test Portal (NTPC / Testbook Pattern)</span>
+                </div>
+            </div>
+            <a href="index.html#quiz-hub" class="btn-back-site">
+                <i class="fas fa-arrow-left"></i> Back to Quizzes
+            </a>
+        </header>
+
+        <main class="inst-container">
+            <div class="inst-card">
+                <div class="inst-test-banner">
+                    <span class="inst-badge" id="inst-badge">MCQ TEST</span>
+                    <h2 id="inst-title">Loading Test...</h2>
+                    <p id="inst-hierarchy"></p>
+                    <div class="inst-meta-grid">
+                        <div class="inst-meta-item">
+                            <i class="fas fa-list-ol"></i>
+                            <div>
+                                <strong id="inst-q-count">0</strong>
+                                <span>Total Questions</span>
+                            </div>
+                        </div>
+                        <div class="inst-meta-item">
+                            <i class="far fa-clock"></i>
+                            <div>
+                                <strong id="inst-duration">0 Min</strong>
+                                <span>Duration</span>
+                            </div>
+                        </div>
+                        <div class="inst-meta-item">
+                            <i class="fas fa-star"></i>
+                            <div>
+                                <strong id="inst-max-marks">0</strong>
+                                <span>Maximum Marks</span>
+                            </div>
+                        </div>
+                        <div class="inst-meta-item">
+                            <i class="fas fa-check-double"></i>
+                            <div>
+                                <strong>+1 / 0</strong>
+                                <span>Marking Scheme</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="inst-body">
+                    <h3><i class="fas fa-circle-info"></i> परीक्षा के सामान्य निर्देश (General Instructions)</h3>
+                    <ol class="inst-rules">
+                        <li>प्रत्येक सही उत्तर के लिए <strong>+1 अंक</strong> मिलेगा और गलत उत्तर पर कोई नकारात्मक अंकन (Negative Marking) नहीं है।</li>
+                        <li>परीक्षा शुरू होते ही ऊपर दाईं ओर काउंटडाउन टाइमर चालू हो जाएगा। समय समाप्त होने पर टेस्ट अपने आप सबमिट हो जाएगा।</li>
+                        <li>दाईं ओर दिए गए <strong>Question Palette</strong> में रंगों का अर्थ नीचे दिया गया है:</li>
+                    </ol>
+
+                    <div class="inst-legend-grid">
+                        <div class="legend-item"><span class="p-badge not-visited">1</span> आपने अभी प्रश्न नहीं देखा है (Not Visited)</div>
+                        <div class="legend-item"><span class="p-badge not-answered">2</span> आपने प्रश्न का उत्तर नहीं दिया है (Not Answered)</div>
+                        <div class="legend-item"><span class="p-badge answered">3</span> आपने प्रश्न का उत्तर दे दिया है (Answered)</div>
+                        <div class="legend-item"><span class="p-badge marked">4</span> आपने प्रश्न समीक्षा हेतु चिह्नित किया है (Marked for Review)</div>
+                        <div class="legend-item"><span class="p-badge answered-marked">5</span> उत्तर दिया और समीक्षा हेतु चिह्नित (Answered &amp; Marked)</div>
+                    </div>
+
+                    <div class="inst-student-input">
+                        <label for="candidate-name-input"><i class="fas fa-user-graduate"></i> आपका नाम (Student Name — Optional):</label>
+                        <input type="text" id="candidate-name-input" placeholder="उदा. राहुल कुमार">
+                    </div>
+
+                    <label class="inst-agree">
+                        <input type="checkbox" id="inst-agree-checkbox" checked>
+                        <span>मैंने सभी निर्देश पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए तैयार हूँ।</span>
+                    </label>
+
+                    <div class="inst-actions">
+                        <button type="button" class="btn-start-cbt" id="btn-start-cbt">
+                            <i class="fas fa-play"></i> परीक्षा शुरू करें (I am ready to begin)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         2. Live CBT Exam Interface (NTPC / Testbook Style)
+         ========================================== -->
+    <div class="cbt-app" id="cbt-screen" style="display: none;">
+        <!-- Top Fixed Exam Bar -->
+        <header class="cbt-topbar">
+            <div class="cbt-topbar-left">
+                <img src="images/djcc-logo.jpg" alt="Logo" class="cbt-logo">
+                <div class="cbt-test-info">
+                    <h1 id="cbt-test-title">Test Title</h1>
+                    <span id="cbt-test-sub">Class • Subject • Unit</span>
+                </div>
+            </div>
+
+            <div class="cbt-topbar-right">
+                <div class="cbt-timer-box" id="cbt-timer-box">
+                    <span class="timer-label">Time Left:</span>
+                    <strong id="cbt-timer">00:05:00</strong>
+                </div>
+                <button type="button" class="cbt-icon-btn" id="btn-fullscreen" title="Toggle Fullscreen">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <button type="button" class="cbt-palette-toggle-btn" id="btn-mobile-palette" title="Open Question Palette">
+                    <i class="fas fa-grip"></i> <span class="hide-xs">Palette</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Split Workspace -->
+        <div class="cbt-workspace">
+            <!-- Left: Question Area -->
+            <section class="cbt-question-pane">
+                <div class="cbt-q-topbar">
+                    <div class="cbt-q-num-wrap">
+                        <strong>Question No. <span id="cbt-q-num">1</span></strong>
+                        <span class="cbt-q-total">/ <span id="cbt-q-total">0</span></span>
+                    </div>
+                    <div class="cbt-q-tools">
+                        <span class="mark-pill pos">+1.0</span>
+                        <span class="mark-pill neg">-0.0</span>
+                        <button type="button" class="font-btn" id="font-dec-btn" title="Smaller text">A-</button>
+                        <button type="button" class="font-btn" id="font-inc-btn" title="Larger text">A+</button>
+                    </div>
+                </div>
+
+                <div class="cbt-q-scroll" id="cbt-q-scroll">
+                    <div class="cbt-question-text" id="cbt-question-text"></div>
+                    <div class="cbt-options-list" id="cbt-options-list"></div>
+                </div>
+
+                <!-- Bottom Action Bar (Exact Testbook / NTPC Controls) -->
+                <div class="cbt-action-bar">
+                    <div class="cbt-action-left">
+                        <button type="button" class="cbt-btn btn-mark-review" id="btn-mark-review">
+                            <i class="fas fa-flag"></i> <span class="lbl-full">Mark for Review &amp; Next</span><span class="lbl-short">Mark &amp; Next</span>
+                        </button>
+                        <button type="button" class="cbt-btn btn-clear-resp" id="btn-clear-resp">
+                            <i class="fas fa-eraser"></i> <span class="lbl-full">Clear Response</span><span class="lbl-short">Clear</span>
+                        </button>
+                    </div>
+                    <div class="cbt-action-right">
+                        <button type="button" class="cbt-btn btn-prev-q" id="btn-prev-q">
+                            <i class="fas fa-chevron-left"></i> Prev
+                        </button>
+                        <button type="button" class="cbt-btn btn-save-next" id="btn-save-next">
+                            Save &amp; Next <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Question Palette Sidebar (Drawer on Mobile) -->
+            <aside class="cbt-palette-pane" id="cbt-palette-pane">
+                <div class="palette-mobile-head">
+                    <strong><i class="fas fa-grip"></i> Question Palette</strong>
+                    <button type="button" id="btn-close-palette" aria-label="Close">&times;</button>
+                </div>
+
+                <div class="cbt-candidate-card">
+                    <div class="candidate-avatar"><i class="fas fa-user"></i></div>
+                    <div>
+                        <strong id="cbt-candidate-name">Student</strong>
+                        <span>Candidate</span>
+                    </div>
+                </div>
+
+                <div class="palette-legend">
+                    <div class="leg-row"><span class="p-badge answered" id="cnt-answered">0</span> Answered</div>
+                    <div class="leg-row"><span class="p-badge not-answered" id="cnt-not-answered">0</span> Not Answered</div>
+                    <div class="leg-row"><span class="p-badge not-visited" id="cnt-not-visited">0</span> Not Visited</div>
+                    <div class="leg-row"><span class="p-badge marked" id="cnt-marked">0</span> Marked</div>
+                    <div class="leg-row leg-full"><span class="p-badge answered-marked" id="cnt-ans-marked">0</span> Answered &amp; Marked for Review</div>
+                </div>
+
+                <div class="palette-section-title">Choose a Question</div>
+                <div class="palette-grid-scroll">
+                    <div class="palette-grid" id="cbt-palette-grid"></div>
+                </div>
+
+                <div class="palette-submit-wrap">
+                    <button type="button" class="btn-submit-exam" id="btn-submit-exam">
+                        <i class="fas fa-paper-plane"></i> Submit Test
+                    </button>
+                </div>
+            </aside>
+        </div>
+        <div class="palette-backdrop" id="palette-backdrop"></div>
+    </div>
+
+    <!-- ==========================================
+         3. Submit Confirmation Modal
+         ========================================== -->
+    <div class="confirm-overlay" id="submit-confirm-modal">
+        <div class="confirm-box">
+            <h3><i class="fas fa-clipboard-check"></i> Submit Test Summary</h3>
+            <p>क्या आप वाकई अपना टेस्ट सबमिट करना चाहते हैं?</p>
+            <div class="confirm-summary-grid" id="confirm-summary-grid"></div>
+            <div class="confirm-actions">
+                <button type="button" class="cbt-btn btn-clear-resp" id="btn-cancel-submit">Cancel (जारी रखें)</button>
+                <button type="button" class="cbt-btn btn-save-next" id="btn-confirm-submit">Yes, Submit Test</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         4. Result & Detailed Analysis Screen
+         ========================================== -->
+    <div class="result-screen" id="result-screen" style="display: none;">
+        <header class="inst-header">
+            <div class="inst-brand">
+                <img src="images/djcc-logo.jpg" alt="DJCC Logo">
+                <div>
+                    <h1>परीक्षा परिणाम (Test Analysis)</h1>
+                    <span id="res-test-sub">Divya Jyoti Coaching Centre</span>
+                </div>
+            </div>
+            <div class="res-header-actions">
+                <button type="button" class="btn-retake-top" id="btn-retake-top"><i class="fas fa-rotate-right"></i> Retake</button>
+                <a href="index.html#quiz-hub" class="btn-back-site"><i class="fas fa-home"></i> Home</a>
+            </div>
+        </header>
+
+        <main class="result-container">
+            <div class="res-hero-card">
+                <div class="res-score-ring" id="res-score-ring">
+                    <strong id="res-percent">0%</strong>
+                    <span id="res-score-frac">0 / 0</span>
+                </div>
+                <div class="res-hero-info">
+                    <span class="res-status-pill" id="res-status-pill">PASS</span>
+                    <h2 id="res-title">Test Result</h2>
+                    <p id="res-candidate-line"></p>
+                    <div class="res-stats-row">
+                        <div class="res-stat ok"><strong id="res-correct">0</strong><span>Correct</span></div>
+                        <div class="res-stat bad"><strong id="res-wrong">0</strong><span>Wrong</span></div>
+                        <div class="res-stat skip"><strong id="res-skipped">0</strong><span>Skipped</span></div>
+                        <div class="res-stat time"><strong id="res-accuracy">0%</strong><span>Accuracy</span></div>
+                        <div class="res-stat time"><strong id="res-time-taken">00:00</strong><span>Time Taken</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="res-bar-track">
+                <div class="res-bar-ok" id="res-bar-ok"></div>
+                <div class="res-bar-bad" id="res-bar-bad"></div>
+                <div class="res-bar-skip" id="res-bar-skip"></div>
+            </div>
+
+            <div class="res-review-panel">
+                <div class="res-review-header">
+                    <h3><i class="fas fa-list-check"></i> Solutions &amp; Answer Review</h3>
+                    <div class="res-filter-tabs" id="res-filter-tabs">
+                        <button type="button" class="res-filter-btn active" data-filter="all">All</button>
+                        <button type="button" class="res-filter-btn" data-filter="correct">Correct</button>
+                        <button type="button" class="res-filter-btn" data-filter="wrong">Wrong</button>
+                        <button type="button" class="res-filter-btn" data-filter="skipped">Skipped</button>
+                    </div>
+                </div>
+                <div class="res-solutions-list" id="res-solutions-list"></div>
+            </div>
+
+            <div class="res-bottom-actions">
+                <button type="button" class="btn-start-cbt" id="btn-retake-bottom"><i class="fas fa-rotate-right"></i> फिर से टेस्ट दें (Retake Test)</button>
+                <a href="index.html#quiz-hub" class="btn-back-site dark"><i class="fas fa-arrow-left"></i> सभी क्विज़ पर वापस जाएं</a>
+            </div>
+        </main>
+    </div>
+
+    <!-- Error / Not Found State -->
+    <div class="error-screen" id="error-screen" style="display: none;">
+        <div class="error-card">
+            <i class="fas fa-triangle-exclamation"></i>
+            <h2>टेस्ट नहीं मिला!</h2>
+            <p>यह क्विज़ उपलब्ध नहीं है या हटा दिया गया है। कृपया वेबसाइट के Test Quiz सेक्शन से दोबारा चुनें।</p>
+            <a href="index.html#quiz-hub" class="btn-start-cbt" style="text-decoration:none;">
+                <i class="fas fa-arrow-left"></i> Go to Test Quiz Section
+            </a>
+        </div>
+    </div>
+
+    <!-- Shared Data & CBT Logic -->
+    <script src="js/data.js"></script>
+    <script src="js/test.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | दिव्य ज्योति कोचिंग सेंटर - Notes &amp; Quiz Manager</title>
+    <link rel="icon" type="image/jpeg" href="images/djcc-logo.jpg">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Admin Stylesheet -->
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+    <!-- ==========================================
+         Admin Login Overlay
+         ========================================== -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-card">
+            <img src="images/djcc-logo.jpg" alt="Divya Jyoti Coaching Logo" class="login-logo">
+            <h1>दिव्य ज्योति कोचिंग</h1>
+            <p class="login-subtitle">Admin Panel — Notes &amp; Test Quiz Manager</p>
+
+            <form id="login-form" class="login-form">
+                <div class="form-field">
+                    <label for="admin-password-input"><i class="fas fa-lock"></i> Admin Password / PIN</label>
+                    <input type="password" id="admin-password-input" placeholder="Enter password (default: admin123)" required autofocus>
+                </div>
+                <p class="login-error" id="login-error"></p>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-right-to-bracket"></i> Login to Dashboard
+                </button>
+            </form>
+
+            <div class="login-hint">
+                <i class="fas fa-circle-info"></i> Default password: <code>admin123</code> (आप Settings में इसे बदल सकते हैं)
+            </div>
+            <a href="index.html" class="back-home-link"><i class="fas fa-arrow-left"></i> वेबसाइट पर वापस जाएं</a>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Main Admin Shell
+         ========================================== -->
+    <div class="admin-app" id="admin-app" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <img src="images/djcc-logo.jpg" alt="Logo" style="border-radius:50%;object-fit:cover;">
+                <div>
+                    <h2>DJCC Admin</h2>
+                    <span>Notes &amp; Quiz Panel</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-tab="dashboard">
+                    <i class="fas fa-chart-pie"></i> <span>Dashboard</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="notes">
+                    <i class="fas fa-file-pdf"></i> <span>Upload Notes</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="quizzes">
+                    <i class="fas fa-clipboard-question"></i> <span>Test Quizzes</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="structure">
+                    <i class="fas fa-sitemap"></i> <span>Units &amp; Subjects</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="settings">
+                    <i class="fas fa-database"></i> <span>Backup &amp; Settings</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="index.html#notes-hub" target="_blank" class="sidebar-link">
+                    <i class="fas fa-up-right-from-square"></i> View Live Website
+                </a>
+                <button type="button" id="logout-btn" class="sidebar-link logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-wrap">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 id="page-title">Dashboard Overview</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="storage-badge" title="Changes save automatically to browser localStorage">
+                        <i class="fas fa-check-circle"></i> Auto-Saved
+                    </span>
+                    <a href="index.html#notes-hub" class="btn btn-outline btn-sm">
+                        <i class="fas fa-eye"></i> Live Site
+                    </a>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- TAB 1: Dashboard -->
+                <section class="tab-panel active" id="tab-dashboard">
+                    <div class="stats-grid" id="dashboard-stats"></div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-flask text-primary"></i> Class 10th Science — Branch Breakdown</h3>
+                                <p class="card-sub">भौतिकी (Physics), रसायन शास्त्र (Chemistry) एवं जीव विज्ञान (Biology) की यूनिट-बाय-यूनिट स्थिति</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="quick-upload-sci-btn">
+                                <i class="fas fa-plus"></i> Upload Science Note
+                            </button>
+                        </div>
+                        <div class="branch-overview-grid" id="science-breakdown-grid"></div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-clock-rotate-left text-primary"></i> Recent Uploads</h3>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Title</th>
+                                        <th>Class / Subject / Branch</th>
+                                        <th>Unit</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-uploads-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: Upload & Manage Notes -->
+                <section class="tab-panel" id="tab-notes">
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 id="note-form-heading"><i class="fas fa-cloud-arrow-up text-primary"></i> नया नोट्स अपलोड करें (Upload Note)</h3>
+                                <p class="card-sub">Class → Subject → Branch (e.g. Physics/Chemistry/Biology) → Unit चुनकर PDF या Google Drive लिंक अपलोड करें।</p>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="note-cancel-edit-btn" style="display: none;">
+                                <i class="fas fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <form id="note-form" class="admin-form">
+                            <input type="hidden" id="note-edit-id">
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="note-class">Class (कक्षा) *</label>
+                                    <select id="note-class" required></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="note-subject">Subject (विषय) *</label>
+                                    <select id="note-subject" required></select>
+                                </div>
+                                <div class="form-field" id="note-branch-wrap" style="display: none;">
+                                    <label for="note-branch">Sub-Subject (उप-विषय) *</label>
+                                    <select id="note-branch"></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="note-unit">Unit / Chapter *</label>
+                                    <div class="input-with-btn">
+                                        <select id="note-unit" required></select>
+                                        <button type="button" class="btn-icon-add" id="note-add-unit-btn" title="Add New Unit">+</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="note-title">Note Title (शीर्षक) *</label>
+                                    <input type="text" id="note-title" placeholder="उदा. प्रकाश का परावर्तन - Complete Notes" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="note-type">File Type &amp; Badge</label>
+                                    <div class="form-grid-2 compact">
+                                        <select id="note-type">
+                                            <option value="PDF File">PDF File</option>
+                                            <option value="Handwritten">Handwritten Notes</option>
+                                            <option value="Model Paper">Model Paper</option>
+                                            <option value="VVI Questions">VVI Questions</option>
+                                            <option value="Formula Sheet">Formula Sheet</option>
+                                        </select>
+                                        <input type="text" id="note-badge" placeholder="उदा. 2026 Edition">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="note-description">Short Description (विवरण) *</label>
+                                <textarea id="note-description" rows="2" placeholder="इस नोट्स में क्या-क्या शामिल है..." required></textarea>
+                            </div>
+
+                            <!-- Note Format Switcher: PDF/Link vs Text Note -->
+                            <div class="format-switcher" id="note-format-switcher">
+                                <button type="button" class="format-btn active" data-format="pdf">
+                                    <i class="fas fa-file-pdf"></i> PDF / Google Drive Link
+                                </button>
+                                <button type="button" class="format-btn" data-format="text">
+                                    <i class="fas fa-align-left"></i> Text Format Note (लिखें या पेस्ट करें)
+                                </button>
+                            </div>
+                            <input type="hidden" id="note-format" value="pdf">
+
+                            <div id="note-pdf-fields" class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="note-url">Google Drive / PDF Link (URL) *</label>
+                                    <input type="url" id="note-url" placeholder="https://drive.google.com/file/d/.../view" required>
+                                    <small class="field-help">Best for hosting large PDFs: Upload to Google Drive → Share "Anyone with link" → Paste URL here.</small>
+                                </div>
+                                <div class="form-field">
+                                    <label for="note-file-input">या छोटा PDF / Image फ़ाइल चुनें (Max 2MB, Optional)</label>
+                                    <input type="file" id="note-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <small class="field-help" id="note-file-status">Browser localStorage limit ~5MB total.</small>
+                                </div>
+                            </div>
+
+                            <div id="note-text-fields" class="form-field" style="display: none;">
+                                <label for="note-content-text">Full Note Content (Text Format — Hindi/English) *</label>
+                                <textarea id="note-content-text" rows="8" placeholder="यहाँ पूरा नोट्स लिखें या पेस्ट करें...&#10;&#10;# प्रकाश का परावर्तन&#10;1. परावर्तन का प्रथम नियम: आपतन कोण = परावर्तन कोण&#10;2. ..."></textarea>
+                                <small class="field-help">Tip: Line starting with <code>#</code> shows as a heading. Students can read cleanly in Preview or Download as <code>.txt</code>!</small>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-upload"></i> <span id="note-submit-label">Save &amp; Publish Note</span>
+                                </button>
+                                <button type="reset" class="btn btn-outline" id="note-reset-btn">Clear Form</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-list text-primary"></i> Uploaded Notes (<span id="notes-count-label">0</span>)</h3>
+                            <div class="filter-controls">
+                                <select id="filter-notes-class">
+                                    <option value="all">All Classes</option>
+                                </select>
+                                <input type="search" id="filter-notes-search" placeholder="Search notes...">
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Title &amp; Type</th>
+                                        <th>Hierarchy</th>
+                                        <th>Unit</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="notes-list-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: Test Quizzes Builder -->
+                <section class="tab-panel" id="tab-quizzes">
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 id="quiz-form-heading"><i class="fas fa-circle-plus text-primary"></i> नया टेस्ट क्विज़ बनाएं (Create Test Quiz)</h3>
+                                <p class="card-sub">यूनिट के अनुसार MCQ टेस्ट क्विज़ बनाएं — छात्र वेबसाइट पर सीधे टाइमर के साथ टेस्ट दे सकेंगे।</p>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="quiz-cancel-edit-btn" style="display: none;">
+                                <i class="fas fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <form id="quiz-form" class="admin-form">
+                            <input type="hidden" id="quiz-edit-id">
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="quiz-class">Class (कक्षा) *</label>
+                                    <select id="quiz-class" required></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-subject">Subject (विषय) *</label>
+                                    <select id="quiz-subject" required></select>
+                                </div>
+                                <div class="form-field" id="quiz-branch-wrap" style="display: none;">
+                                    <label for="quiz-branch">Sub-Subject (उप-विषय) *</label>
+                                    <select id="quiz-branch"></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-unit">Unit / Chapter *</label>
+                                    <div class="input-with-btn">
+                                        <select id="quiz-unit" required></select>
+                                        <button type="button" class="btn-icon-add" id="quiz-add-unit-btn" title="Add New Unit">+</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="quiz-category">Test Category (प्रकार) *</label>
+                                    <select id="quiz-category" required>
+                                        <option value="unit">Unit-Wise Test (अध्यायवार)</option>
+                                        <option value="full">Full Subject / Total Test</option>
+                                        <option value="pyq">PYQ (Previous Year Paper)</option>
+                                        <option value="model">Model Paper (मॉडल पेपर)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-title">Quiz / Paper Title *</label>
+                                    <input type="text" id="quiz-title" placeholder="उदा. प्रकाश का परावर्तन - MCQ Test" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-badge">Badge / Tag</label>
+                                    <input type="text" id="quiz-badge" placeholder="उदा. VVI Board 2026" value="VVI Quiz">
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-status">Visibility Status</label>
+                                    <select id="quiz-status">
+                                        <option value="published">Published (Live on Website)</option>
+                                        <option value="draft">Draft (Hidden)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Full Exam Control Settings (Time, Questions, Marking, Pass %, Shuffle) -->
+                            <div class="exam-settings-box">
+                                <div class="exam-settings-title">
+                                    <i class="fas fa-sliders"></i> Exam Controls &amp; Marking Settings (NTPC / Testbook Style)
+                                </div>
+                                <div class="form-grid-4">
+                                    <div class="form-field">
+                                        <label for="quiz-time">Time Limit (Minutes) *</label>
+                                        <input type="number" id="quiz-time" min="1" max="300" value="10" required>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="quiz-q-limit">Questions to Show (0 = All)</label>
+                                        <input type="number" id="quiz-q-limit" min="0" max="500" value="0">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="quiz-pos-marks">Correct Marks (+)</label>
+                                        <input type="number" id="quiz-pos-marks" min="0.5" max="10" step="0.5" value="1">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="quiz-neg-marks">Negative Marking (-)</label>
+                                        <input type="number" id="quiz-neg-marks" min="0" max="5" step="0.25" value="0">
+                                    </div>
+                                </div>
+                                <div class="exam-settings-checks">
+                                    <div class="form-field" style="max-width:160px;">
+                                        <label for="quiz-pass-pct">Pass Marks (%)</label>
+                                        <input type="number" id="quiz-pass-pct" min="1" max="100" value="40">
+                                    </div>
+                                    <label class="check-pill">
+                                        <input type="checkbox" id="quiz-shuffle"> Shuffle Questions Randomly
+                                    </label>
+                                    <label class="check-pill">
+                                        <input type="checkbox" id="quiz-show-exp" checked> Show Solutions after Submit
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="quiz-description">Quiz Description *</label>
+                                <textarea id="quiz-description" rows="2" placeholder="इस टेस्ट क्विज़ के बारे में संक्षिप्त जानकारी..." required></textarea>
+                            </div>
+
+                            <!-- Quiz Format Switcher: Interactive MCQ / Text Quiz / PDF Quiz -->
+                            <div class="format-switcher" id="quiz-format-switcher">
+                                <button type="button" class="format-btn active" data-format="mcq">
+                                    <i class="fas fa-list-check"></i> Interactive MCQ Quiz
+                                </button>
+                                <button type="button" class="format-btn" data-format="text">
+                                    <i class="fas fa-align-left"></i> Text Quiz (Paste Only Text)
+                                </button>
+                                <button type="button" class="format-btn" data-format="pdf">
+                                    <i class="fas fa-file-pdf"></i> PDF / Link Quiz
+                                </button>
+                            </div>
+                            <input type="hidden" id="quiz-format" value="mcq">
+
+                            <!-- Mode A: Interactive MCQ Builder -->
+                            <div id="quiz-mcq-fields">
+                                <div class="questions-builder-header">
+                                    <h4><i class="fas fa-list-ol"></i> MCQ Questions (<span id="builder-q-count">0</span>)</h4>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="add-question-btn">
+                                        <i class="fas fa-plus"></i> Add Question
+                                    </button>
+                                </div>
+                                <div class="questions-builder-list" id="questions-builder-list"></div>
+                            </div>
+
+                            <!-- Mode B: Only Text Quiz (with Auto-Parse to MCQ helper!) -->
+                            <div id="quiz-text-fields" class="form-field" style="display: none;">
+                                <label for="quiz-content-text">Paste Quiz Text (Hindi / English) *</label>
+                                <textarea id="quiz-content-text" rows="9" placeholder="यहाँ क्विज़ का टेक्स्ट पेस्ट करें:&#10;&#10;Q1. प्रकाश की चाल निर्वात में कितनी होती है?&#10;A) 3×10^6 m/s&#10;B) 3×10^7 m/s&#10;C) 3×10^8 m/s&#10;D) 3×10^9 m/s&#10;Ans: C"></textarea>
+                                <div class="text-quiz-helper-row">
+                                    <small class="field-help" id="text-parse-status">Paste karne ke baad auto-detect hoga — <b>Save</b> dabane par interactive CBT quiz mein badal jayega!</small>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <button type="button" class="btn btn-outline btn-sm" id="insert-sample-quiz-btn">
+                                            <i class="fas fa-file-lines"></i> Insert Sample Format
+                                        </button>
+                                        <button type="button" class="btn btn-secondary btn-sm" id="parse-text-to-mcq-btn">
+                                            <i class="fas fa-wand-magic-sparkles"></i> Convert Text → Interactive MCQ
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Mode C: PDF / Google Drive Quiz -->
+                            <div id="quiz-pdf-fields" class="form-grid-2" style="display: none;">
+                                <div class="form-field">
+                                    <label for="quiz-url">Google Drive / PDF Link (URL) *</label>
+                                    <input type="url" id="quiz-url" placeholder="https://drive.google.com/file/d/.../view">
+                                    <small class="field-help">Paste Google Drive link or direct PDF URL of the Question Paper / Quiz.</small>
+                                </div>
+                                <div class="form-field">
+                                    <label for="quiz-file-input">या छोटा PDF / Image फ़ाइल चुनें (Max 2MB, Optional)</label>
+                                    <input type="file" id="quiz-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                    <small class="field-help" id="quiz-file-status">Browser localStorage limit ~5MB total.</small>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> <span id="quiz-submit-label">Save &amp; Publish Quiz</span>
+                                </button>
+                                <button type="button" class="btn btn-outline" id="quiz-reset-btn">Clear Form</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-clipboard-list text-primary"></i> Created Quizzes (<span id="quizzes-count-label">0</span>)</h3>
+                            <div class="filter-controls">
+                                <select id="filter-quizzes-class">
+                                    <option value="all">All Classes</option>
+                                </select>
+                                <input type="search" id="filter-quizzes-search" placeholder="Search quizzes...">
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Quiz Title</th>
+                                        <th>Hierarchy</th>
+                                        <th>Unit</th>
+                                        <th>Questions</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="quizzes-list-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: Manage Structure (Units & Subjects) -->
+                <section class="tab-panel" id="tab-structure">
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-folder-plus text-primary"></i> Add New Unit / Chapter</h3>
+                                <p class="card-sub">किसी भी कक्षा, विषय या विज्ञान की शाखा (Physics/Chemistry/Biology) में नई यूनिट जोड़ें।</p>
+                            </div>
+                        </div>
+                        <form id="unit-form" class="admin-form">
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="unit-class">Class *</label>
+                                    <select id="unit-class" required></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="unit-subject">Subject *</label>
+                                    <select id="unit-subject" required></select>
+                                </div>
+                                <div class="form-field" id="unit-branch-wrap" style="display: none;">
+                                    <label for="unit-branch">Branch *</label>
+                                    <select id="unit-branch"></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="unit-number">Unit Number *</label>
+                                    <input type="number" id="unit-number" min="1" value="1" required>
+                                </div>
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="unit-name">Unit / Chapter Name *</label>
+                                    <input type="text" id="unit-name" placeholder="उदा. विद्युत धारा के चुम्बकीय प्रभाव" required>
+                                </div>
+                                <div class="form-field align-end">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-plus"></i> Add Unit
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-sitemap text-primary"></i> Curriculum Tree (All Classes &amp; Units)</h3>
+                        </div>
+                        <div id="structure-tree-container" class="structure-tree"></div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: Backup & Settings -->
+                <section class="tab-panel" id="tab-settings">
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-cloud-arrow-down text-primary"></i> Export &amp; Import Data (JSON Backup)</h3>
+                                <p class="card-sub">
+                                    क्योंकि यह स्टैटिक वेबसाइट है, आपके द्वारा अपलोड किए गए नोट्स व क्विज़ इस ब्राउज़र के <code>localStorage</code> में सेव होते हैं। सभी छात्रों के लिए वेबसाइट पर लाइव करने हेतु JSON एक्सपोर्ट करके <code>js/data.js</code> में अपडेट करें।
+                                </p>
+                            </div>
+                        </div>
+                        <div class="settings-actions-grid">
+                            <button type="button" class="btn btn-primary" id="export-json-btn">
+                                <i class="fas fa-download"></i> Export Backup (.json)
+                            </button>
+                            <label class="btn btn-secondary file-btn">
+                                <i class="fas fa-upload"></i> Import Backup (.json)
+                                <input type="file" id="import-json-input" accept=".json" hidden>
+                            </label>
+                            <button type="button" class="btn btn-outline" id="copy-js-btn">
+                                <i class="fas fa-copy"></i> Copy DEFAULT_DATA for data.js
+                            </button>
+                            <button type="button" class="btn btn-danger" id="reset-data-btn">
+                                <i class="fas fa-rotate-left"></i> Reset to Default Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-key text-primary"></i> Change Admin Password</h3>
+                        </div>
+                        <form id="password-form" class="admin-form">
+                            <div class="form-grid-3">
+                                <div class="form-field">
+                                    <label for="old-password">Current Password *</label>
+                                    <input type="password" id="old-password" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="new-password">New Password *</label>
+                                    <input type="password" id="new-password" minlength="4" required>
+                                </div>
+                                <div class="form-field align-end">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-shield-halved"></i> Update Password
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Shared Data & Admin Script -->
+    <script src="js/data.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>
