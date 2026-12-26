@@ -50,10 +50,6 @@ document.addEventListener("DOMContentLoaded", function () {
         initAll();
     }
 
-    if (sessionStorage.getItem(SESSION_KEY) === "1") {
-        showApp();
-    }
-
     loginForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const entered = loginPassInput.value;
@@ -1137,5 +1133,26 @@ document.addEventListener("DOMContentLoaded", function () {
         renderNotesList();
         renderQuizzesList();
         renderStructureTree();
+    }
+
+    // Toggle Unit dropdown enabled state based on Test Category
+    const quizCategoryEl = document.getElementById("quiz-category");
+    const quizUnitEl = document.getElementById("quiz-unit");
+    const quizAddUnitBtn = document.getElementById("quiz-add-unit-btn");
+    function syncQuizUnitRequirement() {
+        if (!quizCategoryEl || !quizUnitEl) return;
+        const isUnitWise = quizCategoryEl.value === "unit";
+        quizUnitEl.required = isUnitWise;
+        quizUnitEl.disabled = !isUnitWise;
+        if (quizAddUnitBtn) quizAddUnitBtn.disabled = !isUnitWise;
+    }
+    if (quizCategoryEl) {
+        quizCategoryEl.addEventListener("change", syncQuizUnitRequirement);
+        syncQuizUnitRequirement();
+    }
+
+    // Auto-login ONLY after all variables, helpers, and listeners are initialized
+    if (sessionStorage.getItem(SESSION_KEY) === "1") {
+        showApp();
     }
 });
