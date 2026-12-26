@@ -163,20 +163,43 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     const paletteGridEl = document.getElementById("cbt-palette-grid");
+    const palettePane = document.getElementById("cbt-palette-pane");
+    const paletteBackdrop = document.getElementById("palette-backdrop");
+    const confirmModal = document.getElementById("submit-confirm-modal");
+    const optsWrapEl = document.getElementById("cbt-options-list");
+    const saveNextBtn = document.getElementById("btn-save-next");
     let paletteButtons = [];
+
+    function findByClass(el, cls) {
+        while (el && el !== document) {
+            if (el.classList && el.classList.contains(cls)) return el;
+            el = el.parentNode;
+        }
+        return null;
+    }
+
+    function openMobilePalette() {
+        if (palettePane) palettePane.classList.add("open");
+        if (paletteBackdrop) paletteBackdrop.classList.add("open");
+    }
+
+    function closeMobilePalette() {
+        if (palettePane) palettePane.classList.remove("open");
+        if (paletteBackdrop) paletteBackdrop.classList.remove("open");
+    }
 
     function buildPaletteOnce() {
         paletteGridEl.innerHTML = activeQuestions.map((_, i) =>
             `<button type="button" class="p-badge palette-q-btn not-visited" data-idx="${i}">${i + 1}</button>`
         ).join("");
-        paletteButtons = Array.from(paletteGridEl.querySelectorAll(".palette-q-btn"));
+        paletteButtons = Array.prototype.slice.call(paletteGridEl.querySelectorAll(".palette-q-btn"));
     }
 
     // Single delegated listener on the palette grid (instant even for 100+ questions!)
     paletteGridEl.addEventListener("click", function (e) {
-        const btn = e.target.closest(".palette-q-btn");
+        const btn = findByClass(e.target, "palette-q-btn");
         if (!btn) return;
-        currentIdx = Number(btn.dataset.idx);
+        currentIdx = Number(btn.getAttribute("data-idx"));
         closeMobilePalette();
         renderCurrentQuestion();
     });
@@ -203,18 +226,16 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("cnt-ans-marked").textContent = cAnsMark;
     }
 
-    const optsWrapEl = document.getElementById("cbt-options-list");
     optsWrapEl.addEventListener("click", function (e) {
-        const card = e.target.closest(".cbt-option-card");
+        const card = findByClass(e.target, "cbt-option-card");
         if (!card) return;
-        answers[currentIdx] = Number(card.dataset.opt);
-        optsWrapEl.querySelectorAll(".cbt-option-card").forEach((c, idx) => {
-            c.classList.toggle("selected", idx === answers[currentIdx]);
-        });
+        answers[currentIdx] = Number(card.getAttribute("data-opt"));
+        const cards = optsWrapEl.querySelectorAll(".cbt-option-card");
+        for (let idx = 0; idx < cards.length; idx++) {
+            cards[idx].classList.toggle("selected", idx === answers[currentIdx]);
+        }
         updatePaletteCountsAndClasses();
     });
-
-    const saveNextBtn = document.getElementById("btn-save-next");
 
     function renderCurrentQuestion() {
         visited[currentIdx] = true;
@@ -335,24 +356,15 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
     }
 
-    // Mobile Palette Drawer
-    const palettePane = document.getElementById("cbt-palette-pane");
-    const paletteBackdrop = document.getElementById("palette-backdrop");
-    function openMobilePalette() {
-        palettePane.classList.add("open");
-        paletteBackdrop.classList.add("open");
-    }
-    function closeMobilePalette() {
-        palettePane.classList.remove("open");
-        paletteBackdrop.classList.remove("open");
-    }
+    // Mobile Palette Drawer & Submit buttons
     document.getElementById("btn-mobile-palette").addEventListener("click", openMobilePalette);
     document.getElementById("btn-close-palette").addEventListener("click", closeMobilePalette);
-    paletteBackdrop.addEventListener("click", closeMobilePalette);
+    if (paletteBackdrop) paletteBackdrop.addEventListener("click", closeMobilePalette);
 
-    // Submit Confirm Modal
-    const confirmModal = document.getElementById("submit-confirm-modal");
+    // Submit Confirm Modal (works from top bar, sidebar, or last question!)
     document.getElementById("btn-submit-exam").addEventListener("click", openSubmitConfirm);
+    const submitTopBtn = document.getElementById("btn-submit-top");
+    if (submitTopBtn) submitTopBtn.addEventListener("click", openSubmitConfirm);
 
     document.getElementById("btn-cancel-submit").addEventListener("click", () => {
         confirmModal.classList.remove("active");

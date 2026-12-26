@@ -1122,3 +1122,24 @@ h1, h2, h3, h4 {
         justify-content: center;
     }
 }
+
+/* Always-visible Submit button in top exam bar */
+.cbt-submit-top-btn {
+    border: none;
+    background: #16a34a;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.cbt-submit-top-btn:hover {
+    background: #15803d;
+}
