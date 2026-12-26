@@ -395,7 +395,8 @@ document.addEventListener("DOMContentLoaded", function () {
             : filteredItems;
 
         function buildQuizCardHtml(quiz) {
-            const fmt = quiz.format || "mcq";
+            const hasQuestions = Array.isArray(quiz.questions) && quiz.questions.length > 0;
+            const fmt = hasQuestions ? "mcq" : (quiz.format || "mcq");
             const cat = quiz.category || "unit";
             const catLabel = CAT_LABELS[cat] || "Quiz";
             const posM = Number(quiz.positiveMarks || 1);
@@ -405,7 +406,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 : 0;
             const marksMeta = `+${posM}/-${negM}`;
 
-            if (fmt === "text") {
+            if (fmt === "text" && !hasQuestions) {
                 return `
                 <div class="note-card quiz-card-item">
                     <div class="note-card-top">
@@ -428,7 +429,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 `;
             }
-            if (fmt === "pdf") {
+            if (fmt === "pdf" && !hasQuestions) {
                 const dlUrl = getDownloadUrl(quiz.url);
                 const isDataUrl = /^data:/i.test(String(quiz.url || ""));
                 return `

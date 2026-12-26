@@ -853,7 +853,8 @@ document.addEventListener("DOMContentLoaded", function () {
         countLabel.textContent = filtered.length;
         tbody.innerHTML = filtered.length ? filtered.map(q => {
             const labels = window.DJCCData.getHierarchyLabels(data, q);
-            const fmt = q.format || "mcq";
+            const hasQs = Array.isArray(q.questions) && q.questions.length > 0;
+            const fmt = hasQs ? "mcq" : (q.format || "mcq");
             const cat = q.category || "unit";
             const status = q.status || "published";
             const metaText = fmt === "mcq"
