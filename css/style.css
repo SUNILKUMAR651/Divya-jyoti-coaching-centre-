@@ -3500,3 +3500,46 @@ html, body {
     align-items: center;
     gap: 8px;
 }
+
+/* ==========================================================================
+   Clean Photo-Only Hero Slider (No text or dark overlay covering photos)
+   ========================================================================== */
+.hero-slide-overlay,
+.hero-slide-content {
+    display: none !important;
+}
+
+.hero-slide-bg {
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+    background-position: center center !important;
+    background-color: #0b132b !important;
+    filter: none !important;
+    transform: none !important;
+}
+
+.hero-slider-container {
+    background: #0b132b;
+}
+
+.hero-slider-nav {
+    background: rgba(11, 19, 43, 0.65);
+}
+
+@media (max-width: 768px) {
+    .hero-slider-container {
+        height: 260px !important;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1180px) {
+    .hero-slider-container {
+        height: 400px !important;
+    }
+}
+
+@media (min-width: 1181px) {
+    .hero-slider-container {
+        height: 500px !important;
+    }
+}
