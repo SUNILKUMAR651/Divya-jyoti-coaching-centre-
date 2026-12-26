@@ -555,10 +555,16 @@
                             </div>
                         </div>
                         <div class="settings-actions-grid">
-                            <button type="button" class="btn btn-primary" id="export-json-btn">
+                            <button type="button" class="btn btn-primary" id="push-cloud-btn">
+                                <i class="fas fa-cloud-arrow-up"></i> Sync Local → Live Cloud
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="recover-old-local-btn">
+                                <i class="fas fa-clock-rotate-left"></i> Recover Old Browser Uploads
+                            </button>
+                            <button type="button" class="btn btn-outline" id="export-json-btn">
                                 <i class="fas fa-download"></i> Export Backup (.json)
                             </button>
-                            <label class="btn btn-secondary file-btn">
+                            <label class="btn btn-outline file-btn">
                                 <i class="fas fa-upload"></i> Import Backup (.json)
                                 <input type="file" id="import-json-input" accept=".json" hidden>
                             </label>

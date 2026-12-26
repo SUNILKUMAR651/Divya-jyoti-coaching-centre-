@@ -717,9 +717,18 @@
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const rows = await res.json();
             const local = loadData();
+            const localHasContent = (local.notes || []).length > 0 || (local.quizzes || []).length > 0;
 
             if (Array.isArray(rows) && rows.length > 0 && rows[0].payload && Array.isArray(rows[0].payload.classes)) {
                 const cloudData = rows[0].payload;
+                const cloudHasContent = (cloudData.notes || []).length > 0 || (cloudData.quizzes || []).length > 0;
+
+                // Protect user's local uploads: if cloud is empty but local has items, push local UP!
+                if (!cloudHasContent && localHasContent) {
+                    await pushToCloud(local);
+                    return local;
+                }
+
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
                 dispatchSyncStatus('synced', 'Cloud Synced');
                 window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
@@ -855,6 +864,48 @@
         return out;
     }
 
+    function recoverOldLocalItems() {
+        const current = loadData();
+        const oldKeys = ['djcc_study_data_v2', 'djcc_study_data_v1'];
+        let recoveredNotes = 0;
+        let recoveredQuizzes = 0;
+        const noteIds = new Set((current.notes || []).map(n => n.id));
+        const quizIds = new Set((current.quizzes || []).map(q => q.id));
+
+        oldKeys.forEach(key => {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.notes)) {
+                    parsed.notes.forEach(n => {
+                        if (n && n.id && !noteIds.has(n.id)) {
+                            current.notes.push(n);
+                            noteIds.add(n.id);
+                            recoveredNotes++;
+                        }
+                    });
+                }
+                if (parsed && Array.isArray(parsed.quizzes)) {
+                    parsed.quizzes.forEach(q => {
+                        if (q && q.id && !quizIds.has(q.id)) {
+                            current.quizzes.push(q);
+                            quizIds.add(q.id);
+                            recoveredQuizzes++;
+                        }
+                    });
+                }
+            } catch {
+                // ignore malformed old key
+            }
+        });
+
+        if (recoveredNotes > 0 || recoveredQuizzes > 0) {
+            saveData(current);
+        }
+        return { data: current, recoveredNotes, recoveredQuizzes };
+    }
+
     global.DJCCData = {
         STORAGE_KEY,
         DEFAULT_DATA,
@@ -864,6 +915,7 @@
         resetData,
         pushToCloud,
         syncFromCloud,
+        recoverOldLocalItems,
         getAdminPassword,
         setAdminPassword,
         generateId,

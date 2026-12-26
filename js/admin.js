@@ -1127,8 +1127,31 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
-    // Backup / Export / Import / Password Settings
+    // Backup / Export / Import / Cloud Recovery / Password Settings
     // =========================================================================
+    const pushCloudBtn = document.getElementById("push-cloud-btn");
+    if (pushCloudBtn) {
+        pushCloudBtn.addEventListener("click", async () => {
+            const ok = await window.DJCCData.pushToCloud(data);
+            if (ok) showToast("All local Notes & Quizzes are now LIVE on Supabase!");
+            else showToast("Cloud sync failed. Check internet connection.", true);
+        });
+    }
+
+    const recoverOldBtn = document.getElementById("recover-old-local-btn");
+    if (recoverOldBtn) {
+        recoverOldBtn.addEventListener("click", () => {
+            const res = window.DJCCData.recoverOldLocalItems();
+            if (res.recoveredNotes > 0 || res.recoveredQuizzes > 0) {
+                data = res.data;
+                initAll();
+                showToast(`Recovered ${res.recoveredNotes} Notes & ${res.recoveredQuizzes} Quizzes and synced to Cloud!`);
+            } else {
+                showToast("No older browser uploads found in v1/v2 storage.");
+            }
+        });
+    }
+
     document.getElementById("export-json-btn").addEventListener("click", () => {
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
