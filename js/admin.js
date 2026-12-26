@@ -658,52 +658,110 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Smart parser: Raw pasted text -> Interactive MCQ array
+    // Smart parser: Raw pasted text -> Interactive MCQ array (supports multi-line 5-10 point solutions!)
     function parseRawQuizText(raw) {
         const cleaned = String(raw || "").replace(/\r\n/g, "\n").trim();
         if (!cleaned) return [];
-        const blocks = cleaned.split(/\n\s*\n+/);
-        const parsed = [];
+
+        // Split into question blocks using either question headers (Q1., प्रश्न 1., 1.) or blank lines
+        // Smart rule: blank lines INSIDE a Solution/Notes section stay attached to the current question!
+        const rawLines = cleaned.split("\n");
+        const qHeaderRe = /^(?:Q(?:ue(?:stion)?)?\.?\s*\d+|प्रश्न\s*\d+)\s*[.):\-]\s*(.+)$/i;
+        const numHeaderRe = /^\d+\s*[.):]\s+(.+)$/;
+        const optLineRe = /^\(?([A-Da-dकखगघ])\)?[.):\-]\s*(.+)$/;
+        const ansLineRe = /^(?:Ans(?:wer)?|सही\s*उत्तर|उत्तर)\s*[:\-]\s*\(?([A-Da-d1-4कखगघ])\)?/i;
+        const expHeaderRe = /^(?:Exp(?:lanation)?|Sol(?:ution)?|Key\s*Points?|Extra\s*Notes?|Notes?|व्याख्या|हल|महत्वपूर्ण\s*बिंदु|नोट)\s*[:\-]?\s*(.*)$/i;
         const letterMap = { A: 0, B: 1, C: 2, D: 3, "1": 0, "2": 1, "3": 2, "4": 3, "क": 0, "ख": 1, "ग": 2, "घ": 3 };
 
-        blocks.forEach(block => {
-            const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
-            if (lines.length < 2) return;
-            const question = lines[0].replace(/^(?:Q(?:ue)?\.?\s*\d+|प्रश्न\s*\d+|\d+)\s*[.):\-]\s*/i, "").trim();
-            const opts = ["", "", "", ""];
-            let correctIndex = 0;
-            let explanation = "";
+        const parsed = [];
+        let cur = null;
+        let inExp = false;
 
-            for (let i = 1; i < lines.length; i++) {
-                const ln = lines[i];
-                const ansM = ln.match(/^(?:Ans(?:wer)?|सही\s*उत्तर|उत्तर)\s*[:\-]\s*\(?([A-Da-d1-4कखगघ])\)?/i);
-                const expM = ln.match(/^(?:Exp(?:lanation)?|व्याख्या|हल)\s*[:\-]\s*(.+)$/i);
-                if (ansM) {
-                    const key = ansM[1].toUpperCase();
-                    if (letterMap[key] !== undefined) correctIndex = letterMap[key];
-                    continue;
-                }
-                if (expM) {
-                    explanation = expM[1].trim();
-                    continue;
-                }
-                const optM = ln.match(/^\(?([A-Da-dकखगघ])\)?[.):\-]\s*(.+)$/);
-                if (optM) {
-                    const key = optM[1].toUpperCase();
-                    const idx = letterMap[key];
-                    if (idx !== undefined) opts[idx] = optM[2].trim();
-                }
-            }
-
-            if (question && opts[0] && opts[1]) {
+        function pushCurrent() {
+            if (!cur) return;
+            if (cur.question && cur.options[0] && cur.options[1]) {
                 parsed.push({
-                    question,
-                    options: [opts[0], opts[1], opts[2] || "-", opts[3] || "-"],
-                    correctIndex,
-                    explanation
+                    question: cur.question,
+                    options: [cur.options[0], cur.options[1], cur.options[2] || "-", cur.options[3] || "-"],
+                    correctIndex: cur.correctIndex,
+                    explanation: cur.expLines.join("\n").trim()
                 });
             }
-        });
+            cur = null;
+            inExp = false;
+        }
+
+        for (let i = 0; i < rawLines.length; i++) {
+            const rawLine = rawLines[i];
+            const ln = rawLine.trim();
+
+            if (!ln) {
+                // Blank line ends question block ONLY if we haven't entered solution or next non-empty line starts a new question
+                let nextNonEmpty = "";
+                for (let k = i + 1; k < rawLines.length; k++) {
+                    if (rawLines[k].trim()) { nextNonEmpty = rawLines[k].trim(); break; }
+                }
+                if (!nextNonEmpty || qHeaderRe.test(nextNonEmpty) || (!inExp && numHeaderRe.test(nextNonEmpty))) {
+                    pushCurrent();
+                } else if (cur && inExp && optLineRe.test(nextNonEmpty) && !/^[•●▪▸\-\*]/.test(nextNonEmpty)) {
+                    // Looks like a new question block without Q prefix
+                    pushCurrent();
+                }
+                continue;
+            }
+
+            // Detect start of a new question (explicit Q1. / प्रश्न 1. or starting fresh)
+            const qM = ln.match(qHeaderRe);
+            if (qM) {
+                pushCurrent();
+                cur = { question: qM[1].trim(), options: ["", "", "", ""], correctIndex: 0, expLines: [] };
+                inExp = false;
+                continue;
+            }
+            if (!cur) {
+                const nM = ln.match(numHeaderRe);
+                cur = { question: nM ? nM[1].trim() : ln, options: ["", "", "", ""], correctIndex: 0, expLines: [] };
+                inExp = false;
+                continue;
+            }
+
+            // Inside Solution / Extra Notes mode: collect ALL subsequent lines until next Q
+            if (inExp) {
+                cur.expLines.push(ln);
+                continue;
+            }
+
+            const ansM = ln.match(ansLineRe);
+            if (ansM) {
+                const key = ansM[1].toUpperCase();
+                if (letterMap[key] !== undefined) cur.correctIndex = letterMap[key];
+                continue;
+            }
+
+            const expM = ln.match(expHeaderRe);
+            if (expM) {
+                inExp = true;
+                if (expM[1] && expM[1].trim()) {
+                    cur.expLines.push(expM[1].trim());
+                }
+                continue;
+            }
+
+            const optM = ln.match(optLineRe);
+            if (optM) {
+                const key = optM[1].toUpperCase();
+                const idx = letterMap[key];
+                if (idx !== undefined) cur.options[idx] = optM[2].trim();
+                continue;
+            }
+
+            // If user wrote bullets/notes right after Ans: without "Exp:" label, capture them automatically!
+            if (cur.options[0] && cur.options[1] && /^[•●▪▸\-\*→]/.test(ln)) {
+                inExp = true;
+                cur.expLines.push(ln);
+            }
+        }
+        pushCurrent();
         return parsed;
     }
 
@@ -711,11 +769,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const textParseStatus = document.getElementById("text-parse-status");
     if (quizTextArea && textParseStatus) {
         quizTextArea.addEventListener("input", () => {
-            const count = parseRawQuizText(quizTextArea.value).length;
-            if (count > 0) {
-                textParseStatus.innerHTML = `<strong style="color:#16a34a;">✓ ${count} Interactive MCQ questions detected!</strong> Click Convert or Save to publish as CBT Test.`;
+            const qs = parseRawQuizText(quizTextArea.value);
+            if (qs.length > 0) {
+                const withNotes = qs.filter(q => countExpPts(q.explanation) > 0).length;
+                textParseStatus.innerHTML = `<strong style="color:#16a34a;">✓ ${qs.length} Interactive MCQ questions detected!</strong> (${withNotes} में Point-Wise Solution Notes मिले) — Convert या Save दबाएं।`;
             } else {
-                textParseStatus.innerHTML = `Paste karne ke baad auto-detect hoga — <b>Save</b> dabane par interactive CBT quiz mein badal jayega!`;
+                textParseStatus.innerHTML = `Paste karne ke baad auto-detect hoga (5–10 point solution सहित) — <b>Save</b> dabane par interactive CBT quiz mein badal jayega!`;
             }
         });
     }
@@ -723,9 +782,37 @@ document.addEventListener("DOMContentLoaded", function () {
     const insertSampleBtn = document.getElementById("insert-sample-quiz-btn");
     if (insertSampleBtn) {
         insertSampleBtn.addEventListener("click", () => {
-            quizTextArea.value = `Q1. प्रकाश की चाल निर्वात में कितनी होती है?\nA) 3×10^6 m/s\nB) 3×10^7 m/s\nC) 3×10^8 m/s\nD) 3×10^9 m/s\nAns: C\nExp: निर्वात में प्रकाश की चाल 3×10^8 मीटर/सेकंड होती है।\n\nQ2. समतल दर्पण की फोकस दूरी कितनी होती है?\nA) शून्य\nB) अनंत (Infinity)\nC) 25 सेमी\nD) -25 सेमी\nAns: B\nExp: समतल दर्पण की वक्रता त्रिज्या अनंत होती है, इसलिए फोकस दूरी भी अनंत होती है।`;
+            quizTextArea.value = [
+                "Q1. प्रकाश की चाल निर्वात में कितनी होती है?",
+                "A) 3×10^6 m/s",
+                "B) 3×10^7 m/s",
+                "C) 3×10^8 m/s",
+                "D) 3×10^9 m/s",
+                "Ans: C",
+                "Solution:",
+                "• निर्वात (Vacuum) में प्रकाश की चाल अधिकतम 3×10^8 m/s होती है।",
+                "• Formula: c = λ × ν (चाल = तरंगदैर्ध्य × आवृत्ति)",
+                "• काँच में प्रकाश की चाल ≈ 2×10^8 m/s होती है।",
+                "• जल (पानी) में प्रकाश की चाल ≈ 2.25×10^8 m/s होती है।",
+                "• प्रकाश एक विद्युत चुम्बकीय तरंग है जो बिना माध्यम के चल सकती है।",
+                "• SI Unit: चाल का मात्रक मीटर/सेकंड (m/s) होता है।",
+                "• Note: सूर्य से पृथ्वी तक प्रकाश पहुँचने में लगभग 8 मिनट 20 सेकंड लगते हैं।",
+                "",
+                "Q2. समतल दर्पण की फोकस दूरी कितनी होती है?",
+                "A) शून्य",
+                "B) अनंत (Infinity)",
+                "C) 25 सेमी",
+                "D) -25 सेमी",
+                "Ans: B",
+                "Solution:",
+                "• समतल दर्पण की वक्रता त्रिज्या (R) अनंत होती है।",
+                "• Formula: f = R / 2, इसलिए फोकस दूरी भी अनंत (∞) होती है।",
+                "• समतल दर्पण में हमेशा सीधा, आभासी और वस्तु के बराबर प्रतिबिंब बनता है।",
+                "• प्रतिबिंब दर्पण के पीछे उतनी ही दूरी पर बनता है जितनी आगे वस्तु रखी हो।",
+                "• Trick: पूरा शरीर देखने के लिए दर्पण की न्यूनतम ऊँचाई = व्यक्ति की ऊँचाई / 2।"
+            ].join("\n");
             quizTextArea.dispatchEvent(new Event("input"));
-            showToast("Sample quiz text inserted!");
+            showToast("Sample quiz with 5-7 point solutions inserted!");
         });
     }
 
@@ -740,8 +827,30 @@ document.addEventListener("DOMContentLoaded", function () {
             builderQuestions = qs;
             renderQuestionBuilder();
             setQuizFormat("mcq");
-            showToast(`Converted ${qs.length} questions to Interactive MCQ!`);
+            showToast(`Converted ${qs.length} questions with point-wise solutions!`);
         });
+    }
+
+    function countExpPts(text) {
+        if (window.DJCCData && window.DJCCData.countSolutionPoints) {
+            return window.DJCCData.countSolutionPoints(text);
+        }
+        return String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+    }
+
+    function updateExpCounterBadge(badgeEl, text) {
+        if (!badgeEl) return;
+        const n = countExpPts(text);
+        if (n >= 5) {
+            badgeEl.className = "qb-pt-badge good";
+            badgeEl.innerHTML = `<i class="fas fa-circle-check"></i> ${n} Points`;
+        } else if (n > 0) {
+            badgeEl.className = "qb-pt-badge warn";
+            badgeEl.innerHTML = `${n} Point${n > 1 ? "s" : ""} (5–10 recommended)`;
+        } else {
+            badgeEl.className = "qb-pt-badge";
+            badgeEl.textContent = "0 Points (Optional)";
+        }
     }
 
     function createBlankQuestion() {
@@ -768,7 +877,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const isMcq = (quizFormatInput.value || "mcq") === "mcq";
         builderQCount.textContent = builderQuestions.length;
         const labels = ["A", "B", "C", "D"];
-        qBuilderList.innerHTML = builderQuestions.map((q, idx) => `
+        qBuilderList.innerHTML = builderQuestions.map((q, idx) => {
+            const ptCount = countExpPts(q.explanation || "");
+            const badgeCls = ptCount >= 5 ? "good" : (ptCount > 0 ? "warn" : "");
+            const badgeTxt = ptCount >= 5 ? `<i class="fas fa-circle-check"></i> ${ptCount} Points` : (ptCount > 0 ? `${ptCount} Point${ptCount > 1 ? "s" : ""} (5–10 recommended)` : "0 Points (Optional)");
+            return `
             <div class="q-builder-card">
                 <div class="q-builder-head">
                     <strong>Question ${idx + 1}</strong>
@@ -786,11 +899,21 @@ document.addEventListener("DOMContentLoaded", function () {
                         </label>
                     `).join("")}
                 </div>
-                <div class="form-field" style="margin-top:8px;">
-                    <input type="text" class="qb-exp" placeholder="व्याख्या / Explanation (Optional)" value="${esc(q.explanation || "")}">
+                <div class="form-field qb-exp-wrap">
+                    <div class="qb-exp-label-row">
+                        <label><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> Point-Wise Solution / Extra Notes (5–10 Points)</label>
+                        <div class="qb-exp-tools">
+                            <span class="qb-pt-badge ${badgeCls}">${badgeTxt}</span>
+                            <button type="button" class="btn-add-pt-tpl" data-tpl="• Formula: " title="Insert Formula point">+ Formula</button>
+                            <button type="button" class="btn-add-pt-tpl" data-tpl="• Note: " title="Insert Important Note">+ Note</button>
+                        </div>
+                    </div>
+                    <textarea class="qb-exp" rows="4" placeholder="हर line में 1 point लिखें (5–10 points ताकि related प्रश्न व formula आसानी से याद रहें):&#10;• Formula: c = λ × ν&#10;• SI Unit: मीटर/सेकंड (m/s)&#10;• Note: मुख्य तथ्य या trick यहाँ लिखें...">${esc(q.explanation || "")}</textarea>
+                    <small class="field-help">Tip: Enter दबाकर नया point लिखें। <code>Formula:</code>, <code>SI Unit:</code>, <code>Trick:</code>, <code>Note:</code> लिखने पर रिजल्ट में रंगीन टैग अपने आप लग जाएगा!</small>
                 </div>
             </div>
-        `).join("");
+        `;
+        }).join("");
 
         qBuilderList.querySelectorAll(".btn-remove-q").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -799,6 +922,25 @@ document.addEventListener("DOMContentLoaded", function () {
                 builderQuestions.splice(i, 1);
                 if (builderQuestions.length === 0) builderQuestions.push(createBlankQuestion());
                 renderQuestionBuilder();
+            });
+        });
+
+        qBuilderList.querySelectorAll(".qb-exp").forEach(ta => {
+            const wrap = ta.closest(".qb-exp-wrap");
+            const badge = wrap ? wrap.querySelector(".qb-pt-badge") : null;
+            ta.addEventListener("input", () => updateExpCounterBadge(badge, ta.value));
+        });
+
+        qBuilderList.querySelectorAll(".btn-add-pt-tpl").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const wrap = btn.closest(".qb-exp-wrap");
+                const ta = wrap ? wrap.querySelector(".qb-exp") : null;
+                if (!ta) return;
+                const tpl = btn.getAttribute("data-tpl") || "• ";
+                ta.value = ta.value.trim() ? (ta.value.replace(/\s*$/, "") + "\n" + tpl) : tpl;
+                ta.focus();
+                ta.setSelectionRange(ta.value.length, ta.value.length);
+                ta.dispatchEvent(new Event("input"));
             });
         });
     }
@@ -1826,11 +1968,20 @@ document.addEventListener("DOMContentLoaded", function () {
         titleEl.textContent = `${attempt.studentName}${attempt.studentRoll ? ` (${attempt.studentRoll})` : ""} — ${attempt.quizTitle || "Test"}`;
         subEl.textContent = `${h.className} • ${h.subjectName}${h.branchName ? ` • ${h.branchName}` : ""} • ${h.unitName} • ${window.DJCCData.formatDateTime(attempt.submittedAt)}`;
 
+        const fmtSol = (raw) => window.DJCCData.formatSolutionPointsHtml
+            ? window.DJCCData.formatSolutionPointsHtml(raw)
+            : "";
+        const sourceQuiz = (data.quizzes || []).find(qz => qz.id === attempt.quizId);
         const answersArr = Array.isArray(attempt.answersSummary) ? attempt.answersSummary : [];
         const answersHtml = answersArr.length ? answersArr.map((item, idx) => {
             const st = item.a === null || item.a === undefined ? "skip" : (Number(item.a) === Number(item.c) ? "ok" : "bad");
             const opts = Array.isArray(item.opts) ? item.opts : [];
             const tag = st === "ok" ? "Correct ✓" : st === "bad" ? "Wrong ✗" : "Skipped";
+            let expText = item.exp || "";
+            if (!expText && sourceQuiz && Array.isArray(sourceQuiz.questions)) {
+                const matchQ = sourceQuiz.questions.find(sq => sq && sq.question === item.q);
+                if (matchQ && matchQ.explanation) expText = matchQ.explanation;
+            }
             return `
                 <div class="adm-ans-card ${st}">
                     <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;">
@@ -1841,6 +1992,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         Correct: <strong>(${optLabels[item.c] || ""}) ${fmtSci(opts[item.c] || "")}</strong>
                         ${st === "bad" ? `<br><span style="color:#dc2626;">Selected: (${optLabels[item.a] || ""}) ${fmtSci(opts[item.a] || "")}</span>` : ""}
                     </div>
+                    ${expText ? fmtSol(expText) : ""}
                 </div>
             `;
         }).join("") : `<p style="color:#64748b;text-align:center;padding:12px;">इस अटेम्प्ट में प्रश्न-दर-प्रश्न उत्तर सेव नहीं हैं।</p>`;

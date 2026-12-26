@@ -1250,3 +1250,159 @@ h1, h2, h3, h4 {
 
 .adm-ans-card.ok { border-left-color: #16a34a; background: #f0fdf4; }
 .adm-ans-card.bad { border-left-color: #dc2626; background: #fef2f2; }
+
+/* ==========================================================================
+   Point-Wise Solution / Extra Notes Builder & Renderer (5-10 Points)
+   ========================================================================== */
+.qb-exp-wrap {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+}
+
+.qb-exp-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.qb-exp-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.qb-pt-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.qb-pt-badge.warn {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.qb-pt-badge.good {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.btn-add-pt-tpl {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: var(--secondary);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-add-pt-tpl:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-light);
+}
+
+.qb-exp {
+    resize: vertical;
+    min-height: 92px;
+    line-height: 1.55;
+    font-size: 0.86rem;
+    background: #fffbeb;
+    border-color: #fde68a !important;
+}
+
+.qb-exp:focus {
+    background: #fff;
+    border-color: var(--primary) !important;
+}
+
+/* Shared Point-Wise Solution Notes Display (Admin Attempt Detail Modal) */
+.sol-notes-box {
+    margin-top: 10px;
+    background: #fffdf5;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.sol-notes-head {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.sol-notes-sub {
+    font-size: 0.7rem;
+    font-weight: 600;
+    opacity: 0.85;
+}
+
+.sol-pts-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sol-pt-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #1e293b;
+}
+
+.sol-pt-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.sol-pt-item.formula .sol-pt-num { background: #dbeafe; color: #1d4ed8; }
+.sol-pt-item.trick .sol-pt-num { background: #ede9fe; color: #6d28d9; }
+.sol-pt-item.imp .sol-pt-num { background: #fee2e2; color: #b91c1c; }
+.sol-pt-item.example .sol-pt-num { background: #dcfce7; color: #15803d; }
+
+.sol-pt-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+.sol-pt-tag.formula { background: #dbeafe; color: #1d4ed8; }
+.sol-pt-tag.trick { background: #ede9fe; color: #6d28d9; }
+.sol-pt-tag.imp { background: #fee2e2; color: #b91c1c; }
+.sol-pt-tag.example { background: #dcfce7; color: #15803d; }

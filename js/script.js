@@ -1053,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         सही उत्तर: <b>(${labels[q.correctIndex]}) ${esc(q.options[q.correctIndex])}</b>
                         ${ans !== null && !isCorrect ? `<br>आपका उत्तर: <span class="text-wrong">(${labels[ans]}) ${esc(q.options[ans])}</span>` : ""}
                     </p>
-                    ${q.explanation ? `<p class="review-exp"><i class="fas fa-lightbulb"></i> ${esc(q.explanation)}</p>` : ""}
+                    ${q.explanation ? (window.DJCCData && window.DJCCData.formatSolutionPointsHtml ? window.DJCCData.formatSolutionPointsHtml(q.explanation) : `<p class="review-exp"><i class="fas fa-lightbulb"></i> ${esc(q.explanation)}</p>`) : ""}
                 </div>
             `;
         }).join("");

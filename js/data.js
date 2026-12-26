@@ -1496,6 +1496,97 @@
         });
     }
 
+    /**
+     * Splits a multi-line solution / extra notes text into clean structured points
+     * (handles bullets like •, -, *, 1., 2), and detects FORMULA/TRICK/NOTE/SI UNIT tags).
+     */
+    function parseSolutionPoints(raw) {
+        var text = String(raw == null ? '' : raw).replace(/\r\n/g, '\n').trim();
+        if (!text) return [];
+        var lines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        // If single line with multiple bullet separators ("• ... • ..."), split gracefully
+        if (lines.length === 1 && lines[0].indexOf('•') !== -1) {
+            var split = lines[0].split(/\s*•\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+            if (split.length > 1) lines = split;
+        }
+        var out = [];
+        for (var i = 0; i < lines.length; i++) {
+            var ln = lines[i];
+            // Strip leading bullets / numbering / arrows
+            ln = ln.replace(/^(?:[•●▪▸►✓✔★☆\-\*→]+|\(?\d+\)?[.):\-])\s*/, '').trim();
+            // Skip pure header lines like "Key Points:" or "Solution:" with no content
+            if (/^(?:solution|sol|explanation|exp|key\s*points|extra\s*notes|notes|महत्वपूर्ण\s*बिंदु|व्याख्या|हल)\s*[:\-]*$/i.test(ln)) {
+                continue;
+            }
+            if (!ln) continue;
+
+            var tag = '';
+            var kind = 'normal';
+            var mFormula = ln.match(/^(?:Formula|सूत्र|Sutra)\s*[:\-]\s*(.+)$/i);
+            var mUnit = ln.match(/^(?:SI\s*Unit|SI\s*मात्रक|Unit|मात्रक)\s*[:\-]\s*(.+)$/i);
+            var mTrick = ln.match(/^(?:Trick|Shortcut|ट्रिक|शॉर्टकट)\s*[:\-]\s*(.+)$/i);
+            var mImp = ln.match(/^(?:Note|Important|Imp|VVI|नोट|महत्वपूर्ण|याद\s*रखें)\s*[:\-]\s*(.+)$/i);
+            var mEx = ln.match(/^(?:Example|Ex|उदाहरण)\s*[:\-]\s*(.+)$/i);
+
+            if (mFormula) {
+                tag = 'FORMULA';
+                kind = 'formula';
+                ln = mFormula[1].trim();
+            } else if (mUnit) {
+                tag = 'SI UNIT';
+                kind = 'formula';
+                ln = mUnit[1].trim();
+            } else if (mTrick) {
+                tag = 'TRICK';
+                kind = 'trick';
+                ln = mTrick[1].trim();
+            } else if (mImp) {
+                tag = 'IMP NOTE';
+                kind = 'imp';
+                ln = mImp[1].trim();
+            } else if (mEx) {
+                tag = 'EXAMPLE';
+                kind = 'example';
+                ln = mEx[1].trim();
+            }
+
+            if (ln) {
+                out.push({ text: ln, tag: tag, kind: kind });
+            }
+        }
+        return out;
+    }
+
+    function countSolutionPoints(raw) {
+        return parseSolutionPoints(raw).length;
+    }
+
+    function formatSolutionPointsHtml(raw) {
+        var points = parseSolutionPoints(raw);
+        if (!points.length) return '';
+        var countLabel = points.length === 1 ? 'Solution Note' : ('Solution & Key Points (' + points.length + ' Points)');
+        var itemsHtml = points.map(function (pt, idx) {
+            var badgeHtml = pt.tag
+                ? '<span class="sol-pt-tag ' + pt.kind + '">' + escapeHtml(pt.tag) + '</span> '
+                : '';
+            return (
+                '<li class="sol-pt-item ' + pt.kind + '">' +
+                    '<span class="sol-pt-num">' + (idx + 1) + '</span>' +
+                    '<div class="sol-pt-text">' + badgeHtml + formatScienceText(pt.text) + '</div>' +
+                '</li>'
+            );
+        }).join('');
+        return (
+            '<div class="sol-notes-box">' +
+                '<div class="sol-notes-head">' +
+                    '<span><i class="fas fa-lightbulb"></i> ' + escapeHtml(countLabel) + '</span>' +
+                    '<span class="sol-notes-sub">Extra Notes &amp; Formulas</span>' +
+                '</div>' +
+                '<ul class="sol-pts-list">' + itemsHtml + '</ul>' +
+            '</div>'
+        );
+    }
+
     global.DJCCData = {
         STORAGE_KEY: STORAGE_KEY,
         DEFAULT_DATA: DEFAULT_DATA,
@@ -1516,6 +1607,9 @@
         getHierarchyLabels: getHierarchyLabels,
         escapeHtml: escapeHtml,
         formatScienceText: formatScienceText,
+        parseSolutionPoints: parseSolutionPoints,
+        countSolutionPoints: countSolutionPoints,
+        formatSolutionPointsHtml: formatSolutionPointsHtml,
         // Attempts & Testbook Rankings API
         makeStudentKey: makeStudentKey,
         getSavedStudentProfile: getSavedStudentProfile,

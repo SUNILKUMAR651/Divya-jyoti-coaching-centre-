@@ -813,6 +813,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     function renderSolutions() {
         const optLabels = ["A", "B", "C", "D"];
         const list = document.getElementById("res-solutions-list");
+        const fmtSol = (raw) => window.DJCCData.formatSolutionPointsHtml
+            ? window.DJCCData.formatSolutionPointsHtml(raw)
+            : (raw ? `<p class="sol-exp"><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> ${fmtSci(raw)}</p>` : "");
+
         const items = activeQuestions.map((q, i) => {
             const ans = answers[i];
             const st = ans === null ? "skipped" : (ans === Number(q.correctIndex) ? "correct" : "wrong");
@@ -831,7 +835,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         सही उत्तर: <strong>(${optLabels[q.correctIndex]}) ${fmtSci(q.options[q.correctIndex])}</strong>
                         ${st === "wrong" ? `<br><span style="color:#dc2626;">आपका उत्तर: (${optLabels[ans]}) ${fmtSci(q.options[ans])}</span>` : ""}
                     </div>
-                    ${showExp && q.explanation ? `<p class="sol-exp"><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> ${fmtSci(q.explanation)}</p>` : ""}
+                    ${showExp && q.explanation ? fmtSol(q.explanation) : ""}
                 </div>
             `;
         }).join("") : `<p style="text-align:center;color:#64748b;padding:16px;">इस फ़िल्टर में कोई प्रश्न नहीं है।</p>`;
