@@ -529,8 +529,12 @@ document.addEventListener("DOMContentLoaded", function () {
         quizPdfFields.style.display = fmt === "pdf" ? "grid" : "none";
         document.getElementById("quiz-url").required = fmt === "pdf";
         // Avoid HTML5 required validation blocking submit on hidden MCQ inputs
-        qBuilderList.querySelectorAll("input").forEach(inp => {
-            if (inp.type === "text") inp.required = (fmt === "mcq");
+        // IMPORTANT: Explanation (.qb-exp) is always OPTIONAL!
+        qBuilderList.querySelectorAll(".qb-question, .qb-opt").forEach(inp => {
+            inp.required = (fmt === "mcq");
+        });
+        qBuilderList.querySelectorAll(".qb-exp").forEach(inp => {
+            inp.required = false;
         });
     }
 

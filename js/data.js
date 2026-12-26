@@ -728,6 +728,49 @@
             .replace(/'/g, '&#39;');
     }
 
+    /**
+     * Safely formats scientific, mathematical, and chemical notations:
+     * - Powers: 10^8 -> 10<sup>8</sup>, x^2 -> x<sup>2</sup>, 10^(-3) -> 10<sup>-3</sup>, m/s^2 -> m/s<sup>2</sup>
+     * - Roots: sqrt(2) -> √2, sqrt(x+1) -> √(x+1)
+     * - Subscripts: H2O -> H<sub>2</sub>O, CO2 -> CO<sub>2</sub>, H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, X_2 -> X<sub>2</sub>
+     * - Arrows: -> -> →
+     */
+    function formatScienceText(str) {
+        let out = escapeHtml(str);
+        // 1. Reaction / implication arrows
+        out = out.replace(/--&gt;|-&gt;/g, '→');
+        // 2. Square roots: sqrt(expr)
+        out = out.replace(/sqrt\(\s*([^)]+?)\s*\)/gi, (_, inner) => {
+            return inner.length <= 2 ? `√${inner}` : `√(${inner})`;
+        });
+        // 3. Explicit braces superscript: ^{...}
+        out = out.replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>');
+        // 4. Parenthesized superscript: ^(-3)
+        out = out.replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>');
+        // 5. Simple superscript: 10^8, x^2, s^-2, 10^-3
+        out = out.replace(/([a-zA-Z0-9)\]])\^(-?[a-zA-Z0-9]+)/g, '$1<sup>$2</sup>');
+        // 6. Explicit subscript: _{...} or X_2
+        out = out.replace(/_\{([^}]+)\}/g, '<sub>$1</sub>');
+        out = out.replace(/([a-zA-Z)\]])_([0-9a-zA-Z]+)/g, '$1<sub>$2</sub>');
+        // 7. Common chemical formulas (only whole token matches so normal words/codes are untouched)
+        const CHEM_TOKENS = /\b(?:(?:H|Li|Na|K|Mg|Ca|Ba|Fe|Cu|Zn|Al|Ag|Pb|C|N|O|S|P|Cl|Br|I|F|Mn|Cr|Hg|Sn|Au|Pt|Si|B|He|Ne|Ar)(?:\d+)?(?:\([A-Za-z0-9]+\)\d*)*)+\b/g;
+        const SINGLE_ELEMENT_DIGITS = /\b([A-Z][a-z]?)(\d+)\b/g;
+        out = out.replace(CHEM_TOKENS, (token) => {
+            // Only convert if it actually contains digits AND looks like a formula (starts with element, has >=1 letter)
+            if (!/\d/.test(token)) return token;
+            if (/^Q\d+$/i.test(token)) return token;
+            return token.replace(/(\)|[A-Za-z])(\d+)/g, '$1<sub>$2</sub>');
+        });
+        out = out.replace(SINGLE_ELEMENT_DIGITS, (full, el, num) => {
+            if (el === 'Q' || el === 'q') return full;
+            if (/^(?:H|He|N|O|F|P|S|Cl|Br|I|C|Na|K|Mg|Ca|Fe|Cu|Zn|Al)$/.test(el)) {
+                return `${el}<sub>${num}</sub>`;
+            }
+            return full;
+        });
+        return out;
+    }
+
     global.DJCCData = {
         STORAGE_KEY,
         DEFAULT_DATA,
@@ -743,6 +786,7 @@
         findBranch,
         getUnitsForSelection,
         getHierarchyLabels,
-        escapeHtml
+        escapeHtml,
+        formatScienceText
     };
 })(window);

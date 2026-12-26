@@ -725,16 +725,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function formatReadableText(raw) {
+        const fmtSci = (s) => window.DJCCData && window.DJCCData.formatScienceText
+            ? window.DJCCData.formatScienceText(s) : esc(s);
         const lines = String(raw || "").split(/\r?\n/);
         return lines.map(line => {
-            const safe = esc(line);
             if (/^\s*#\s+/.test(line)) {
-                return `<span class="reader-heading">${esc(line.replace(/^\s*#\s+/, ""))}</span>`;
+                return `<span class="reader-heading">${fmtSci(line.replace(/^\s*#\s+/, ""))}</span>`;
             }
             if (/^\s*(?:Ans|Answer|उत्तर)\s*[:\-]/i.test(line)) {
-                return `<span class="reader-ans-line">${safe}</span>`;
+                return `<span class="reader-ans-line">${fmtSci(line)}</span>`;
             }
-            return safe;
+            return fmtSci(line);
         }).join("\n");
     }
 

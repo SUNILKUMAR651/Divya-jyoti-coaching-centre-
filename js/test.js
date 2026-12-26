@@ -11,6 +11,7 @@
 
 document.addEventListener("DOMContentLoaded", function () {
     const esc = (s) => window.DJCCData.escapeHtml(s);
+    const fmtSci = (s) => window.DJCCData.formatScienceText ? window.DJCCData.formatScienceText(s) : esc(s);
     const params = new URLSearchParams(window.location.search);
     const quizId = params.get("id");
 
@@ -180,14 +181,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const optLabels = ["A", "B", "C", "D"];
 
         document.getElementById("cbt-q-num").textContent = currentIdx + 1;
-        document.getElementById("cbt-question-text").textContent = q.question;
+        document.getElementById("cbt-question-text").innerHTML = fmtSci(q.question);
         document.getElementById("btn-prev-q").disabled = currentIdx === 0;
 
         const optsWrap = document.getElementById("cbt-options-list");
         optsWrap.innerHTML = q.options.map((opt, idx) => `
             <button type="button" class="cbt-option-card ${answers[currentIdx] === idx ? "selected" : ""}" data-opt="${idx}">
                 <span class="opt-radio">${optLabels[idx] || idx + 1}</span>
-                <span class="opt-label">${esc(opt)}</span>
+                <span class="opt-label">${fmtSci(opt)}</span>
             </button>
         `).join("");
 
@@ -361,14 +362,14 @@ document.addEventListener("DOMContentLoaded", function () {
             return `
                 <div class="sol-card ${st}">
                     <div class="sol-head">
-                        <strong>Q${i + 1}. ${esc(q.question)}</strong>
+                        <strong>Q${i + 1}. ${fmtSci(q.question)}</strong>
                         <span class="sol-tag">${tagText}</span>
                     </div>
                     <div style="font-size:0.86rem;">
-                        सही उत्तर: <strong>(${optLabels[q.correctIndex]}) ${esc(q.options[q.correctIndex])}</strong>
-                        ${st === "wrong" ? `<br><span style="color:#dc2626;">आपका उत्तर: (${optLabels[ans]}) ${esc(q.options[ans])}</span>` : ""}
+                        सही उत्तर: <strong>(${optLabels[q.correctIndex]}) ${fmtSci(q.options[q.correctIndex])}</strong>
+                        ${st === "wrong" ? `<br><span style="color:#dc2626;">आपका उत्तर: (${optLabels[ans]}) ${fmtSci(q.options[ans])}</span>` : ""}
                     </div>
-                    ${showExp && q.explanation ? `<p class="sol-exp"><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> ${esc(q.explanation)}</p>` : ""}
+                    ${showExp && q.explanation ? `<p class="sol-exp"><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> ${fmtSci(q.explanation)}</p>` : ""}
                 </div>
             `;
         }).join("") : `<p style="text-align:center;color:#64748b;padding:16px;">इस फ़िल्टर में कोई प्रश्न नहीं है।</p>`;
