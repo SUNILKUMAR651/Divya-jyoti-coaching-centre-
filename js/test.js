@@ -158,36 +158,63 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
         }, 1000);
 
+        buildPaletteOnce();
         renderCurrentQuestion();
     }
 
-    function renderPalette() {
+    const paletteGridEl = document.getElementById("cbt-palette-grid");
+    let paletteButtons = [];
+
+    function buildPaletteOnce() {
+        paletteGridEl.innerHTML = activeQuestions.map((_, i) =>
+            `<button type="button" class="p-badge palette-q-btn not-visited" data-idx="${i}">${i + 1}</button>`
+        ).join("");
+        paletteButtons = Array.from(paletteGridEl.querySelectorAll(".palette-q-btn"));
+    }
+
+    // Single delegated listener on the palette grid (instant even for 100+ questions!)
+    paletteGridEl.addEventListener("click", function (e) {
+        const btn = e.target.closest(".palette-q-btn");
+        if (!btn) return;
+        currentIdx = Number(btn.dataset.idx);
+        closeMobilePalette();
+        renderCurrentQuestion();
+    });
+
+    function updatePaletteCountsAndClasses() {
+        if (paletteButtons.length !== total) buildPaletteOnce();
         let cAns = 0, cNotAns = 0, cNotVis = 0, cMark = 0, cAnsMark = 0;
-        const grid = document.getElementById("cbt-palette-grid");
-        grid.innerHTML = activeQuestions.map((_, i) => {
+        for (let i = 0; i < total; i++) {
             const st = getQuestionState(i);
             if (st === "answered") cAns++;
             else if (st === "not-answered") cNotAns++;
             else if (st === "not-visited") cNotVis++;
             else if (st === "marked") cMark++;
             else if (st === "answered-marked") cAnsMark++;
-            return `<button type="button" class="p-badge palette-q-btn ${st} ${i === currentIdx ? "current" : ""}" data-idx="${i}">${i + 1}</button>`;
-        }).join("");
-
+            const btn = paletteButtons[i];
+            if (btn) {
+                btn.className = `p-badge palette-q-btn ${st}${i === currentIdx ? " current" : ""}`;
+            }
+        }
         document.getElementById("cnt-answered").textContent = cAns;
         document.getElementById("cnt-not-answered").textContent = cNotAns;
         document.getElementById("cnt-not-visited").textContent = cNotVis;
         document.getElementById("cnt-marked").textContent = cMark;
         document.getElementById("cnt-ans-marked").textContent = cAnsMark;
-
-        grid.querySelectorAll(".palette-q-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                currentIdx = Number(btn.dataset.idx);
-                closeMobilePalette();
-                renderCurrentQuestion();
-            });
-        });
     }
+
+    const optsWrapEl = document.getElementById("cbt-options-list");
+    optsWrapEl.addEventListener("click", function (e) {
+        const card = e.target.closest(".cbt-option-card");
+        if (!card) return;
+        answers[currentIdx] = Number(card.dataset.opt);
+        optsWrapEl.querySelectorAll(".cbt-option-card").forEach((c, idx) => {
+            c.classList.toggle("selected", idx === answers[currentIdx]);
+        });
+        updatePaletteCountsAndClasses();
+    });
+
+    const saveNextBtn = document.getElementById("btn-save-next");
 
     function renderCurrentQuestion() {
         visited[currentIdx] = true;
@@ -198,43 +225,78 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("cbt-question-text").innerHTML = fmtSci(q.question);
         document.getElementById("btn-prev-q").disabled = currentIdx === 0;
 
-        const optsWrap = document.getElementById("cbt-options-list");
-        optsWrap.innerHTML = q.options.map((opt, idx) => `
+        // Clear label on the last question so students can submit effortlessly
+        if (saveNextBtn) {
+            if (currentIdx === total - 1) {
+                saveNextBtn.innerHTML = `<i class="fas fa-paper-plane"></i> Save &amp; Submit`;
+                saveNextBtn.style.background = "#16a34a";
+            } else {
+                saveNextBtn.innerHTML = `Save &amp; Next <i class="fas fa-chevron-right"></i>`;
+                saveNextBtn.style.background = "";
+            }
+        }
+
+        optsWrapEl.innerHTML = q.options.map((opt, idx) => `
             <button type="button" class="cbt-option-card ${answers[currentIdx] === idx ? "selected" : ""}" data-opt="${idx}">
                 <span class="opt-radio">${optLabels[idx] || idx + 1}</span>
                 <span class="opt-label">${fmtSci(opt)}</span>
             </button>
         `).join("");
 
-        optsWrap.querySelectorAll(".cbt-option-card").forEach(card => {
-            card.addEventListener("click", () => {
-                answers[currentIdx] = Number(card.dataset.opt);
-                renderCurrentQuestion();
-            });
-        });
+        updatePaletteCountsAndClasses();
+        const qScrollEl = document.getElementById("cbt-q-scroll");
+        if (qScrollEl) qScrollEl.scrollTop = 0;
+    }
 
-        renderPalette();
+    function openSubmitConfirm() {
+        closeMobilePalette();
+        let cAns = 0, cNotAns = 0, cNotVis = 0, cMark = 0, cAnsMark = 0;
+        activeQuestions.forEach((_, i) => {
+            const st = getQuestionState(i);
+            if (st === "answered") cAns++;
+            else if (st === "not-answered") cNotAns++;
+            else if (st === "not-visited") cNotVis++;
+            else if (st === "marked") cMark++;
+            else if (st === "answered-marked") cAnsMark++;
+        });
+        document.getElementById("confirm-summary-grid").innerHTML = `
+            <div class="conf-stat"><span>Answered</span><strong style="color:#16a34a;">${cAns + cAnsMark}</strong></div>
+            <div class="conf-stat"><span>Not Answered</span><strong style="color:#dc2626;">${cNotAns}</strong></div>
+            <div class="conf-stat"><span>Marked Review</span><strong style="color:#7c3aed;">${cMark + cAnsMark}</strong></div>
+            <div class="conf-stat"><span>Not Visited</span><strong style="color:#475569;">${cNotVis}</strong></div>
+        `;
+        confirmModal.classList.add("active");
     }
 
     // Action Bar Controls
     document.getElementById("btn-start-cbt").addEventListener("click", startExam);
 
-    document.getElementById("btn-save-next").addEventListener("click", () => {
+    saveNextBtn.addEventListener("click", () => {
         marked[currentIdx] = false;
-        if (currentIdx < total - 1) currentIdx += 1;
-        renderCurrentQuestion();
+        if (currentIdx < total - 1) {
+            currentIdx += 1;
+            renderCurrentQuestion();
+        } else {
+            updatePaletteCountsAndClasses();
+            openSubmitConfirm();
+        }
     });
 
     document.getElementById("btn-mark-review").addEventListener("click", () => {
         marked[currentIdx] = true;
-        if (currentIdx < total - 1) currentIdx += 1;
-        renderCurrentQuestion();
+        if (currentIdx < total - 1) {
+            currentIdx += 1;
+            renderCurrentQuestion();
+        } else {
+            updatePaletteCountsAndClasses();
+        }
     });
 
     document.getElementById("btn-clear-resp").addEventListener("click", () => {
         answers[currentIdx] = null;
         marked[currentIdx] = false;
-        renderCurrentQuestion();
+        optsWrapEl.querySelectorAll(".cbt-option-card").forEach(c => c.classList.remove("selected"));
+        updatePaletteCountsAndClasses();
     });
 
     document.getElementById("btn-prev-q").addEventListener("click", () => {
@@ -290,25 +352,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // Submit Confirm Modal
     const confirmModal = document.getElementById("submit-confirm-modal");
-    document.getElementById("btn-submit-exam").addEventListener("click", () => {
-        closeMobilePalette();
-        let cAns = 0, cNotAns = 0, cNotVis = 0, cMark = 0, cAnsMark = 0;
-        activeQuestions.forEach((_, i) => {
-            const st = getQuestionState(i);
-            if (st === "answered") cAns++;
-            else if (st === "not-answered") cNotAns++;
-            else if (st === "not-visited") cNotVis++;
-            else if (st === "marked") cMark++;
-            else if (st === "answered-marked") cAnsMark++;
-        });
-        document.getElementById("confirm-summary-grid").innerHTML = `
-            <div class="conf-stat"><span>Answered</span><strong style="color:#16a34a;">${cAns + cAnsMark}</strong></div>
-            <div class="conf-stat"><span>Not Answered</span><strong style="color:#dc2626;">${cNotAns}</strong></div>
-            <div class="conf-stat"><span>Marked Review</span><strong style="color:#7c3aed;">${cMark + cAnsMark}</strong></div>
-            <div class="conf-stat"><span>Not Visited</span><strong style="color:#475569;">${cNotVis}</strong></div>
-        `;
-        confirmModal.classList.add("active");
-    });
+    document.getElementById("btn-submit-exam").addEventListener("click", openSubmitConfirm);
 
     document.getElementById("btn-cancel-submit").addEventListener("click", () => {
         confirmModal.classList.remove("active");

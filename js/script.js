@@ -832,6 +832,11 @@ document.addEventListener("DOMContentLoaded", function () {
             if (e.target === notePreviewModal) closeNotePreviewModal();
         });
     }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && notePreviewModal && notePreviewModal.classList.contains("active")) {
+            closeNotePreviewModal();
+        }
+    });
 
     function renderStudyHub() {
         renderHubSection("notes", notesState);
