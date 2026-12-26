@@ -637,58 +637,104 @@
         quizzes: []
     };
 
+    const CLOUD_UPDATED_KEY = 'djcc_cloud_updated_at_v3';
+    const ATTEMPTS_KEY = 'djcc_attempts_v1';
+    const STUDENT_PROFILE_KEY = 'djcc_student_profile_v1';
+    const ATTEMPT_PREFIX = 'att-';
+
+    let _memData = null;
+    let _inflightSync = null;
+    let _memAttempts = null;
+
+    function safeLsGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeLsSet(key, val) {
+        try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
+
     function deepClone(obj) {
         return JSON.parse(JSON.stringify(obj));
     }
 
+    function fetchWithTimeout(url, options, timeoutMs) {
+        var ms = timeoutMs || 10000;
+        if (typeof AbortController !== 'function') {
+            return fetch(url, options);
+        }
+        var controller = new AbortController();
+        var timer = setTimeout(function () {
+            try { controller.abort(); } catch (e) {}
+        }, ms);
+        var opts = Object.assign({}, options || {}, { signal: controller.signal });
+        return fetch(url, opts).finally(function () {
+            clearTimeout(timer);
+        });
+    }
+
     function loadData() {
+        if (_memData) return _memData;
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            var raw = safeLsGet(STORAGE_KEY);
             if (!raw) {
-                const seeded = deepClone(DEFAULT_DATA);
-                saveData(seeded);
+                var seeded = deepClone(DEFAULT_DATA);
+                _memData = seeded;
+                safeLsSet(STORAGE_KEY, JSON.stringify(seeded));
                 return seeded;
             }
-            const parsed = JSON.parse(raw);
+            var parsed = JSON.parse(raw);
             if (!parsed || !Array.isArray(parsed.classes) || !Array.isArray(parsed.notes) || !Array.isArray(parsed.quizzes)) {
                 throw new Error('Invalid stored schema');
             }
+            _memData = parsed;
             return parsed;
         } catch (err) {
             console.warn('Resetting DJCC data store to defaults:', err);
-            const seeded = deepClone(DEFAULT_DATA);
-            saveData(seeded);
-            return seeded;
+            var fallback = deepClone(DEFAULT_DATA);
+            _memData = fallback;
+            safeLsSet(STORAGE_KEY, JSON.stringify(fallback));
+            return fallback;
         }
     }
 
     function dispatchSyncStatus(state, message) {
         try {
-            window.dispatchEvent(new CustomEvent('djcc:sync', { detail: { state, message } }));
-        } catch {
+            window.dispatchEvent(new CustomEvent('djcc:sync', { detail: { state: state, message: message } }));
+        } catch (e) {
             // ignore in non-browser environments
         }
+    }
+
+    function supabaseHeaders(extra) {
+        var h = {
+            apikey: SUPABASE_KEY,
+            Authorization: 'Bearer ' + SUPABASE_KEY
+        };
+        if (extra) {
+            Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+        }
+        return h;
     }
 
     async function pushToCloud(data) {
         if (typeof fetch !== 'function') return false;
         dispatchSyncStatus('saving', 'Syncing to Supabase...');
+        var nowIso = new Date().toISOString();
         try {
-            const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`, {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
                 method: 'POST',
-                headers: {
-                    apikey: SUPABASE_KEY,
-                    Authorization: `Bearer ${SUPABASE_KEY}`,
+                headers: supabaseHeaders({
                     'Content-Type': 'application/json',
                     Prefer: 'resolution=merge-duplicates,return=minimal'
-                },
+                }),
                 body: JSON.stringify({
                     id: CLOUD_DOC_ID,
                     payload: data,
-                    updated_at: new Date().toISOString()
+                    updated_at: nowIso
                 })
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            }, 15000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            safeLsSet(CLOUD_UPDATED_KEY, nowIso);
             dispatchSyncStatus('synced', 'Cloud Synced');
             return true;
         } catch (err) {
@@ -698,71 +744,88 @@
         }
     }
 
-    async function syncFromCloud() {
+    async function syncFromCloud(options) {
         if (typeof fetch !== 'function') return loadData();
-        dispatchSyncStatus('saving', 'Loading from Cloud...');
-        try {
-            const res = await fetch(
-                `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(CLOUD_DOC_ID)}&select=payload,updated_at`,
-                {
-                    method: 'GET',
-                    headers: {
-                        apikey: SUPABASE_KEY,
-                        Authorization: `Bearer ${SUPABASE_KEY}`,
-                        Accept: 'application/json'
-                    },
-                    cache: 'no-store'
+        var force = Boolean(options && options.force);
+        if (_inflightSync && !force) return _inflightSync;
+
+        var run = (async function () {
+            var local = loadData();
+            var localUpdated = safeLsGet(CLOUD_UPDATED_KEY) || '';
+            var localHasContent = (local.notes || []).length > 0 || (local.quizzes || []).length > 0;
+
+            try {
+                // Fast-path: check tiny updated_at timestamp first when local cache exists
+                if (!force && localUpdated && localHasContent) {
+                    var metaRes = await fetchWithTimeout(
+                        SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=eq.' + encodeURIComponent(CLOUD_DOC_ID) + '&select=updated_at',
+                        { method: 'GET', headers: supabaseHeaders({ Accept: 'application/json' }), cache: 'no-store' },
+                        6000
+                    );
+                    if (metaRes.ok) {
+                        var metaRows = await metaRes.json();
+                        if (Array.isArray(metaRows) && metaRows.length > 0 && metaRows[0].updated_at === localUpdated) {
+                            dispatchSyncStatus('synced', 'Cloud Synced (Fast)');
+                            return local;
+                        }
+                    }
                 }
-            );
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const rows = await res.json();
-            const local = loadData();
-            const localHasContent = (local.notes || []).length > 0 || (local.quizzes || []).length > 0;
 
-            if (Array.isArray(rows) && rows.length > 0 && rows[0].payload && Array.isArray(rows[0].payload.classes)) {
-                const cloudData = rows[0].payload;
-                const cloudHasContent = (cloudData.notes || []).length > 0 || (cloudData.quizzes || []).length > 0;
+                dispatchSyncStatus('saving', 'Loading from Cloud...');
+                var res = await fetchWithTimeout(
+                    SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=eq.' + encodeURIComponent(CLOUD_DOC_ID) + '&select=payload,updated_at',
+                    { method: 'GET', headers: supabaseHeaders({ Accept: 'application/json' }), cache: 'no-store' },
+                    12000
+                );
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var rows = await res.json();
 
-                // Protect user's local uploads: if cloud is empty but local has items, push local UP!
-                if (!cloudHasContent && localHasContent) {
+                if (Array.isArray(rows) && rows.length > 0 && rows[0].payload && Array.isArray(rows[0].payload.classes)) {
+                    var cloudData = rows[0].payload;
+                    var cloudUpdated = rows[0].updated_at || new Date().toISOString();
+                    var cloudHasContent = (cloudData.notes || []).length > 0 || (cloudData.quizzes || []).length > 0;
+
+                    if (!cloudHasContent && localHasContent) {
+                        await pushToCloud(local);
+                        return local;
+                    }
+
+                    _memData = cloudData;
+                    safeLsSet(STORAGE_KEY, JSON.stringify(cloudData));
+                    safeLsSet(CLOUD_UPDATED_KEY, cloudUpdated);
+                    dispatchSyncStatus('synced', 'Cloud Synced');
+                    try {
+                        window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
+                    } catch (e) {}
+                    return cloudData;
+                } else {
                     await pushToCloud(local);
                     return local;
                 }
-
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
-                } catch (storageErr) {
-                    console.warn('localStorage write skipped:', storageErr);
-                }
-                dispatchSyncStatus('synced', 'Cloud Synced');
-                window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
-                return cloudData;
-            } else {
-                // Cloud is empty on first run -> migrate current local data up to Supabase!
-                await pushToCloud(local);
-                return local;
+            } catch (err) {
+                console.warn('Supabase fetch failed (using local cache):', err);
+                dispatchSyncStatus('error', 'Local Only (Offline)');
+                return loadData();
+            } finally {
+                _inflightSync = null;
             }
-        } catch (err) {
-            console.warn('Supabase fetch failed (using local cache):', err);
-            dispatchSyncStatus('error', 'Local Only (Offline)');
-            return loadData();
-        }
+        })();
+
+        _inflightSync = run;
+        return run;
     }
 
     function saveData(data, options) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (storageErr) {
-            console.warn('localStorage write skipped:', storageErr);
-        }
-        const skipCloud = options && options.skipCloud;
+        _memData = data;
+        safeLsSet(STORAGE_KEY, JSON.stringify(data));
+        var skipCloud = options && options.skipCloud;
         if (!skipCloud) {
             pushToCloud(data);
         }
     }
 
     function resetData() {
-        const fresh = deepClone(DEFAULT_DATA);
+        var fresh = deepClone(DEFAULT_DATA);
         saveData(fresh);
         return fresh;
     }
@@ -914,25 +977,558 @@
         return { data: current, recoveredNotes, recoveredQuizzes };
     }
 
+    // =========================================================================
+    // Student Test Attempts Database (Atomic per-attempt rows in Supabase)
+    // Row ID format: att-<safeQuizId>--<timestamp>--<rand>
+    // Soft-delete sets payload.deleted = true (works without SQL DELETE grant)
+    // =========================================================================
+    function safeKey(str) {
+        return String(str == null ? '' : str).replace(/[^a-zA-Z0-9-]/g, '');
+    }
+
+    function normalizeStudentName(name) {
+        return String(name == null ? '' : name).trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function makeStudentKey(name, roll) {
+        var n = normalizeStudentName(name) || 'student';
+        var r = String(roll == null ? '' : roll).trim().toLowerCase().replace(/\s+/g, '');
+        return r ? (n + '|' + r) : n;
+    }
+
+    function getSavedStudentProfile() {
+        try {
+            var raw = safeLsGet(STUDENT_PROFILE_KEY);
+            if (!raw) return { name: '', roll: '' };
+            var p = JSON.parse(raw);
+            return {
+                name: (p && p.name) ? String(p.name) : '',
+                roll: (p && p.roll) ? String(p.roll) : ''
+            };
+        } catch (e) {
+            return { name: '', roll: '' };
+        }
+    }
+
+    function saveStudentProfile(name, roll) {
+        safeLsSet(STUDENT_PROFILE_KEY, JSON.stringify({
+            name: String(name || '').trim(),
+            roll: String(roll || '').trim()
+        }));
+    }
+
+    function loadLocalAttempts() {
+        if (_memAttempts) return _memAttempts;
+        try {
+            var raw = safeLsGet(ATTEMPTS_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            _memAttempts = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            _memAttempts = [];
+        }
+        return _memAttempts;
+    }
+
+    function saveLocalAttempts(list) {
+        // Keep newest 500 attempts locally to avoid blowing localStorage quota
+        var trimmed = list.slice(0, 500);
+        _memAttempts = trimmed;
+        safeLsSet(ATTEMPTS_KEY, JSON.stringify(trimmed));
+    }
+
+    function mergeAttempts(cloudList, localList) {
+        var map = {};
+        var deletedIds = {};
+        var all = [];
+
+        // Cloud rows first (source of truth for deleted flags & cross-device data)
+        for (var i = 0; i < (cloudList || []).length; i++) {
+            var c = cloudList[i];
+            if (!c) continue;
+            var id = c.attemptId || c._rowId;
+            if (!id) continue;
+            if (c.deleted) {
+                deletedIds[id] = true;
+                continue;
+            }
+            map[id] = c;
+        }
+        // Merge local attempts not yet in cloud
+        for (var j = 0; j < (localList || []).length; j++) {
+            var l = localList[j];
+            if (!l) continue;
+            var lid = l.attemptId || l._rowId;
+            if (!lid || deletedIds[lid]) continue;
+            if (l.deleted) {
+                deletedIds[lid] = true;
+                delete map[lid];
+                continue;
+            }
+            if (!map[lid]) {
+                map[lid] = l;
+            }
+        }
+        Object.keys(map).forEach(function (k) { all.push(map[k]); });
+        all.sort(function (a, b) {
+            return String(b.submittedAt || '').localeCompare(String(a.submittedAt || ''));
+        });
+        return all;
+    }
+
+    async function pushAttemptRow(attempt) {
+        if (typeof fetch !== 'function') return false;
+        var rowId = attempt._rowId || (ATTEMPT_PREFIX + safeKey(attempt.quizId) + '--' + Date.now() + '--' + Math.random().toString(36).slice(2, 7));
+        attempt._rowId = rowId;
+        var payloadCopy = deepClone(attempt);
+        payloadCopy.synced = true;
+        try {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+                method: 'POST',
+                headers: supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    id: rowId,
+                    payload: payloadCopy,
+                    updated_at: attempt.submittedAt || new Date().toISOString()
+                })
+            }, 12000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return true;
+        } catch (err) {
+            console.warn('Attempt cloud save failed (saved locally):', err);
+            return false;
+        }
+    }
+
+    async function saveAttempt(attemptInput) {
+        var nowIso = new Date().toISOString();
+        var sName = String(attemptInput.studentName || 'Student').trim() || 'Student';
+        var sRoll = String(attemptInput.studentRoll || '').trim();
+        var sKey = makeStudentKey(sName, sRoll);
+        var rand = Math.random().toString(36).slice(2, 7);
+        var rowId = ATTEMPT_PREFIX + safeKey(attemptInput.quizId) + '--' + Date.now() + '--' + rand;
+
+        var record = Object.assign({}, attemptInput, {
+            attemptId: rowId,
+            _rowId: rowId,
+            studentName: sName,
+            studentRoll: sRoll,
+            studentKey: sKey,
+            submittedAt: nowIso,
+            synced: false,
+            deleted: false
+        });
+
+        // Compute attempt number quickly from local cache first
+        var local = loadLocalAttempts().slice();
+        var prevLocalCount = 0;
+        for (var i = 0; i < local.length; i++) {
+            var it = local[i];
+            if (!it.deleted && it.quizId === record.quizId && it.studentKey === sKey) prevLocalCount++;
+        }
+        record.attemptNumber = prevLocalCount + 1;
+
+        local.unshift(record);
+        saveLocalAttempts(local);
+
+        // Push atomically to Supabase
+        var ok = await pushAttemptRow(record);
+        if (ok) {
+            record.synced = true;
+            var latest = loadLocalAttempts();
+            for (var j = 0; j < latest.length; j++) {
+                if (latest[j].attemptId === record.attemptId) {
+                    latest[j].synced = true;
+                    break;
+                }
+            }
+            saveLocalAttempts(latest);
+        }
+
+        // Also flush any older unsynced local attempts in background
+        flushPendingAttempts();
+
+        return { record: record, cloudSaved: ok };
+    }
+
+    async function flushPendingAttempts() {
+        if (typeof fetch !== 'function') return 0;
+        var local = loadLocalAttempts();
+        var pending = [];
+        for (var i = 0; i < local.length; i++) {
+            if (!local[i].synced && !local[i].deleted && local[i].quizId && local[i].studentName) {
+                pending.push(local[i]);
+            }
+        }
+        if (!pending.length) return 0;
+        var syncedCount = 0;
+        for (var p = 0; p < Math.min(pending.length, 5); p++) {
+            var ok = await pushAttemptRow(pending[p]);
+            if (ok) {
+                pending[p].synced = true;
+                syncedCount++;
+            }
+        }
+        if (syncedCount > 0) saveLocalAttempts(local);
+        return syncedCount;
+    }
+
+    async function fetchQuizAttempts(quizId) {
+        var localForQuiz = loadLocalAttempts().filter(function (a) {
+            return a && a.quizId === quizId;
+        });
+        if (typeof fetch !== 'function') return mergeAttempts([], localForQuiz);
+        try {
+            var pattern = ATTEMPT_PREFIX + safeKey(quizId) + '--*';
+            var url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE +
+                '?id=like.' + encodeURIComponent(pattern) +
+                '&select=id,payload,updated_at&order=updated_at.desc&limit=500';
+            var res = await fetchWithTimeout(url, {
+                method: 'GET',
+                headers: supabaseHeaders({ Accept: 'application/json' }),
+                cache: 'no-store'
+            }, 10000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var rows = await res.json();
+            var cloudList = [];
+            for (var i = 0; i < (rows || []).length; i++) {
+                var r = rows[i];
+                if (!r || !r.payload) continue;
+                var pl = Object.assign({}, r.payload, { _rowId: r.id, synced: true });
+                if (!pl.submittedAt && r.updated_at) pl.submittedAt = r.updated_at;
+                cloudList.push(pl);
+            }
+            return mergeAttempts(cloudList, localForQuiz);
+        } catch (err) {
+            console.warn('Quiz attempts fetch failed (using local):', err);
+            return mergeAttempts([], localForQuiz);
+        }
+    }
+
+    async function fetchAllAttempts(options) {
+        var limit = (options && options.limit) ? options.limit : 1000;
+        var localAll = loadLocalAttempts();
+        if (typeof fetch !== 'function') return mergeAttempts([], localAll);
+        try {
+            var url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE +
+                '?id=like.' + encodeURIComponent(ATTEMPT_PREFIX + '*') +
+                '&select=id,payload,updated_at&order=updated_at.desc&limit=' + limit;
+            var res = await fetchWithTimeout(url, {
+                method: 'GET',
+                headers: supabaseHeaders({ Accept: 'application/json' }),
+                cache: 'no-store'
+            }, 12000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var rows = await res.json();
+            var cloudList = [];
+            for (var i = 0; i < (rows || []).length; i++) {
+                var r = rows[i];
+                if (!r || !r.payload) continue;
+                var pl = Object.assign({}, r.payload, { _rowId: r.id, synced: true });
+                if (!pl.submittedAt && r.updated_at) pl.submittedAt = r.updated_at;
+                cloudList.push(pl);
+            }
+            var merged = mergeAttempts(cloudList, localAll);
+            // Update local cache with synced cloud metadata (keep fast!)
+            if (cloudList.length > 0 || localAll.length > 0) {
+                saveLocalAttempts(merged);
+            }
+            return merged;
+        } catch (err) {
+            console.warn('All attempts fetch failed (using local):', err);
+            return mergeAttempts([], localAll);
+        }
+    }
+
+    async function fetchAttemptCountsSummary() {
+        var all = await fetchAllAttempts({ limit: 1500 });
+        var map = {};
+        var studentSets = {};
+        for (var i = 0; i < all.length; i++) {
+            var a = all[i];
+            if (!a || a.deleted || !a.quizId) continue;
+            if (!map[a.quizId]) {
+                map[a.quizId] = { totalAttempts: 0, uniqueStudents: 0, latestAt: a.submittedAt || '' };
+                studentSets[a.quizId] = {};
+            }
+            map[a.quizId].totalAttempts += 1;
+            var sk = a.studentKey || makeStudentKey(a.studentName, a.studentRoll);
+            studentSets[a.quizId][sk] = true;
+            if (String(a.submittedAt || '') > String(map[a.quizId].latestAt || '')) {
+                map[a.quizId].latestAt = a.submittedAt;
+            }
+        }
+        Object.keys(map).forEach(function (qid) {
+            map[qid].uniqueStudents = Object.keys(studentSets[qid] || {}).length;
+        });
+        return map;
+    }
+
+    async function deleteAttempt(rowId, attemptId) {
+        var idToDelete = rowId || attemptId;
+        if (!idToDelete) return false;
+        // Remove from local cache immediately
+        var local = loadLocalAttempts().map(function (a) {
+            if (a._rowId === idToDelete || a.attemptId === idToDelete) {
+                return Object.assign({}, a, { deleted: true });
+            }
+            return a;
+        });
+        saveLocalAttempts(local);
+
+        if (typeof fetch !== 'function') return true;
+        try {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+                method: 'POST',
+                headers: supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    id: idToDelete,
+                    payload: { deleted: true, attemptId: idToDelete },
+                    updated_at: new Date().toISOString()
+                })
+            }, 10000);
+            return res.ok;
+        } catch (err) {
+            console.warn('Soft-delete attempt failed:', err);
+            return false;
+        }
+    }
+
+    function compareBestAttempt(a, b) {
+        var scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+        if (Math.abs(scoreDiff) > 0.0001) return scoreDiff;
+        var pctDiff = Number(b.percent || 0) - Number(a.percent || 0);
+        if (Math.abs(pctDiff) > 0.0001) return pctDiff;
+        var accDiff = Number(b.accuracy || 0) - Number(a.accuracy || 0);
+        if (Math.abs(accDiff) > 0.0001) return accDiff;
+        var timeDiff = Number(a.timeTakenSec || 999999) - Number(b.timeTakenSec || 999999);
+        if (timeDiff !== 0) return timeDiff;
+        return String(a.submittedAt || '').localeCompare(String(b.submittedAt || ''));
+    }
+
+    /**
+     * Computes exact Testbook-style leaderboard, ranks, percentiles, averages, and per-student attempt counts
+     * for a given quizId (or all passed attempts if quizId is omitted).
+     */
+    function computeRankings(rawAttempts, quizId) {
+        var list = (rawAttempts || []).filter(function (a) {
+            if (!a || a.deleted || !a.studentName) return false;
+            if (quizId && a.quizId !== quizId) return false;
+            return true;
+        });
+
+        // Sort chronologically to assign accurate per-student attemptNumber (1, 2, 3...)
+        var chrono = list.slice().sort(function (a, b) {
+            return String(a.submittedAt || '').localeCompare(String(b.submittedAt || ''));
+        });
+
+        var byStudent = {};
+        var attemptCountPerStudent = {};
+        var enrichedById = {};
+
+        for (var i = 0; i < chrono.length; i++) {
+            var a = chrono[i];
+            var sk = a.studentKey || makeStudentKey(a.studentName, a.studentRoll);
+            var qk = quizId ? sk : (a.quizId + '::' + sk);
+            attemptCountPerStudent[qk] = (attemptCountPerStudent[qk] || 0) + 1;
+            var copy = Object.assign({}, a, {
+                studentKey: sk,
+                computedAttemptNumber: attemptCountPerStudent[qk]
+            });
+            enrichedById[copy.attemptId || copy._rowId] = copy;
+
+            if (!byStudent[sk]) {
+                byStudent[sk] = {
+                    studentKey: sk,
+                    studentName: copy.studentName,
+                    studentRoll: copy.studentRoll || '',
+                    attempts: [],
+                    bestAttempt: copy,
+                    latestAttempt: copy,
+                    totalScoreSum: 0,
+                    totalPctSum: 0
+                };
+            }
+            byStudent[sk].attempts.push(copy);
+            byStudent[sk].totalScoreSum += Number(copy.score || 0);
+            byStudent[sk].totalPctSum += Number(copy.percent || 0);
+            if (copy.studentRoll && !byStudent[sk].studentRoll) {
+                byStudent[sk].studentRoll = copy.studentRoll;
+            }
+            if (String(copy.submittedAt || '') >= String(byStudent[sk].latestAttempt.submittedAt || '')) {
+                byStudent[sk].latestAttempt = copy;
+                byStudent[sk].studentName = copy.studentName;
+            }
+            if (compareBestAttempt(copy, byStudent[sk].bestAttempt) < 0) {
+                byStudent[sk].bestAttempt = copy;
+            }
+        }
+
+        // Build leaderboard sorted by each student's best attempt
+        var leaderboard = Object.keys(byStudent).map(function (sk) {
+            var g = byStudent[sk];
+            var best = g.bestAttempt;
+            return {
+                studentKey: sk,
+                studentName: g.studentName,
+                studentRoll: g.studentRoll,
+                attemptCount: g.attempts.length,
+                bestScore: Number(best.score || 0),
+                maxMarks: Number(best.maxMarks || 0),
+                bestPercent: Number(best.percent || 0),
+                bestAccuracy: Number(best.accuracy || 0),
+                bestTimeSec: Number(best.timeTakenSec || 0),
+                correct: Number(best.correct || 0),
+                wrong: Number(best.wrong || 0),
+                skipped: Number(best.skipped || 0),
+                passed: Boolean(best.passed),
+                avgScore: Math.round((g.totalScoreSum / g.attempts.length) * 100) / 100,
+                avgPercent: Math.round((g.totalPctSum / g.attempts.length) * 10) / 10,
+                latestAt: g.latestAttempt.submittedAt || '',
+                bestAttempt: best,
+                attempts: g.attempts.slice().reverse()
+            };
+        });
+
+        leaderboard.sort(function (x, y) {
+            return compareBestAttempt(x.bestAttempt, y.bestAttempt);
+        });
+
+        var totalStudents = leaderboard.length;
+        var sumScore = 0, sumPct = 0, sumAcc = 0, sumTime = 0, passCount = 0;
+
+        for (var r = 0; r < totalStudents; r++) {
+            var entry = leaderboard[r];
+            entry.rank = r + 1;
+            // Testbook-style percentile
+            if (totalStudents <= 1) {
+                entry.percentile = 100;
+            } else {
+                entry.percentile = Math.round(((totalStudents - entry.rank) / totalStudents) * 1000) / 10;
+            }
+            sumScore += entry.bestScore;
+            sumPct += entry.bestPercent;
+            sumAcc += entry.bestAccuracy;
+            sumTime += entry.bestTimeSec;
+            if (entry.passed) passCount++;
+        }
+
+        // Rank individual attempt helper (against the unique leaderboard pool)
+        function getAttemptRankInfo(attempt) {
+            if (!attempt) return { rank: 1, totalStudents: 1, percentile: 100 };
+            var beatsCount = 0;
+            for (var k = 0; k < leaderboard.length; k++) {
+                var e = leaderboard[k];
+                if (e.studentKey === (attempt.studentKey || makeStudentKey(attempt.studentName, attempt.studentRoll))) {
+                    continue;
+                }
+                if (compareBestAttempt(e.bestAttempt, attempt) < 0) {
+                    beatsCount++;
+                }
+            }
+            var rank = beatsCount + 1;
+            var denom = Math.max(1, totalStudents);
+            var percentile = denom <= 1 ? 100 : Math.round(((denom - rank) / denom) * 1000) / 10;
+            return {
+                rank: rank,
+                totalStudents: denom,
+                percentile: Math.max(0, Math.min(100, percentile))
+            };
+        }
+
+        var topper = totalStudents > 0 ? leaderboard[0] : null;
+        var avg = totalStudents > 0 ? {
+            score: Math.round((sumScore / totalStudents) * 100) / 100,
+            percent: Math.round((sumPct / totalStudents) * 10) / 10,
+            accuracy: Math.round((sumAcc / totalStudents) * 10) / 10,
+            timeSec: Math.round(sumTime / totalStudents)
+        } : { score: 0, percent: 0, accuracy: 0, timeSec: 0 };
+
+        // Map enriched attempts newest-first with computed attemptNumber
+        var enrichedNewest = chrono.slice().reverse().map(function (a) {
+            var e = enrichedById[a.attemptId || a._rowId] || a;
+            var rInfo = getAttemptRankInfo(e);
+            e.rankInfo = rInfo;
+            return e;
+        });
+
+        return {
+            leaderboard: leaderboard,
+            attempts: enrichedNewest,
+            totalAttempts: list.length,
+            totalStudents: totalStudents,
+            topper: topper,
+            average: avg,
+            passCount: passCount,
+            passRate: totalStudents > 0 ? Math.round((passCount / totalStudents) * 100) : 0,
+            getAttemptRankInfo: getAttemptRankInfo
+        };
+    }
+
+    function formatTimeAgo(isoStr) {
+        if (!isoStr) return '-';
+        var t = new Date(isoStr).getTime();
+        if (isNaN(t)) return '-';
+        var diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (diffSec < 45) return 'Just now';
+        if (diffSec < 3600) return Math.floor(diffSec / 60) + 'm ago';
+        if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'h ago';
+        if (diffSec < 604800) return Math.floor(diffSec / 86400) + 'd ago';
+        return new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+
+    function formatDateTime(isoStr) {
+        if (!isoStr) return '-';
+        var d = new Date(isoStr);
+        if (isNaN(d.getTime())) return String(isoStr);
+        return d.toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+    }
+
     global.DJCCData = {
-        STORAGE_KEY,
-        DEFAULT_DATA,
-        DEFAULT_ADMIN_PASSWORD,
-        loadData,
-        saveData,
-        resetData,
-        pushToCloud,
-        syncFromCloud,
-        recoverOldLocalItems,
-        getAdminPassword,
-        setAdminPassword,
-        generateId,
-        findClass,
-        findSubject,
-        findBranch,
-        getUnitsForSelection,
-        getHierarchyLabels,
-        escapeHtml,
-        formatScienceText
+        STORAGE_KEY: STORAGE_KEY,
+        DEFAULT_DATA: DEFAULT_DATA,
+        DEFAULT_ADMIN_PASSWORD: DEFAULT_ADMIN_PASSWORD,
+        loadData: loadData,
+        saveData: saveData,
+        resetData: resetData,
+        pushToCloud: pushToCloud,
+        syncFromCloud: syncFromCloud,
+        recoverOldLocalItems: recoverOldLocalItems,
+        getAdminPassword: getAdminPassword,
+        setAdminPassword: setAdminPassword,
+        generateId: generateId,
+        findClass: findClass,
+        findSubject: findSubject,
+        findBranch: findBranch,
+        getUnitsForSelection: getUnitsForSelection,
+        getHierarchyLabels: getHierarchyLabels,
+        escapeHtml: escapeHtml,
+        formatScienceText: formatScienceText,
+        // Attempts & Testbook Rankings API
+        makeStudentKey: makeStudentKey,
+        getSavedStudentProfile: getSavedStudentProfile,
+        saveStudentProfile: saveStudentProfile,
+        loadLocalAttempts: loadLocalAttempts,
+        saveAttempt: saveAttempt,
+        flushPendingAttempts: flushPendingAttempts,
+        fetchQuizAttempts: fetchQuizAttempts,
+        fetchAllAttempts: fetchAllAttempts,
+        fetchAttemptCountsSummary: fetchAttemptCountsSummary,
+        deleteAttempt: deleteAttempt,
+        computeRankings: computeRankings,
+        formatTimeAgo: formatTimeAgo,
+        formatDateTime: formatDateTime
     };
 })(window);

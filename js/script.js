@@ -150,11 +150,28 @@ document.addEventListener("DOMContentLoaded", function () {
             startProgress();
         }
 
-        // Pause on Hover
+        // Pause on Hover & Hidden Tab
         if (heroSliderSection) {
             heroSliderSection.addEventListener("mouseenter", () => { isPaused = true; });
             heroSliderSection.addEventListener("mouseleave", () => { isPaused = false; });
         }
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                isPaused = true;
+            } else {
+                isPaused = false;
+                resetTimer();
+            }
+        });
+
+        // Preload slide images for instant flicker-free transitions
+        heroSlides.forEach(slide => {
+            const img = slide.querySelector("img");
+            if (img && img.src) {
+                const p = new Image();
+                p.src = img.src;
+            }
+        });
 
         // Touch Swipe on Mobile
         let touchStartX = 0;
@@ -198,6 +215,8 @@ document.addEventListener("DOMContentLoaded", function () {
         category: "all", // 'all' | 'unit' | 'full' | 'pyq' | 'model'
         openUnits: new Set()
     };
+
+    let quizStatsSummary = {};
 
     const CAT_LABELS = {
         unit: "Unit-Wise",
@@ -454,6 +473,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 `;
             }
+            const stats = quizStatsSummary[quiz.id];
+            const statsBadgeHtml = (stats && stats.totalAttempts > 0)
+                ? `<div class="quiz-live-meta"><i class="fas fa-users"></i> ${stats.uniqueStudents} Students • ${stats.totalAttempts} Attempts</div>`
+                : "";
             return `
             <div class="note-card quiz-card-item">
                 <div class="note-card-top">
@@ -462,11 +485,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 <h4>${esc(quiz.title)}</h4>
                 <p>${esc(quiz.description)}</p>
+                ${statsBadgeHtml}
                 <div class="note-card-bottom">
                     <span class="note-meta"><i class="fas fa-list-ol"></i> ${qCount} Qs • ${esc(quiz.badge || "CBT")}</span>
-                    <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz">
-                        <i class="fas fa-play"></i> Start Test
-                    </a>
+                    <div class="quiz-card-actions-right">
+                        <button type="button" class="btn-quiz-rank" data-rank-quiz-id="${esc(quiz.id)}" title="View Live Ranking">
+                            <i class="fas fa-trophy"></i> Rank
+                        </button>
+                        <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz">
+                            <i class="fas fa-play"></i> Start Test
+                        </a>
+                    </div>
                 </div>
             </div>
             `;
@@ -1063,10 +1092,147 @@ document.addEventListener("DOMContentLoaded", function () {
         if (doneBtn) doneBtn.addEventListener("click", closeQuizModal);
     }
 
-    // Initial render (instant from cache, then live refresh from Supabase Cloud!)
+    // =========================================================================
+    // 3c. Live Quiz Leaderboard Modal (Testbook-Style Ranking View on Site)
+    // =========================================================================
+    const lbModal = document.getElementById("quiz-leaderboard-modal");
+    const lbModalTitle = document.getElementById("lb-modal-title");
+    const lbModalSub = document.getElementById("lb-modal-sub");
+    const lbModalBody = document.getElementById("lb-modal-body");
+    const lbModalClose = document.getElementById("lb-modal-close");
+
+    function closeLbModal() {
+        if (!lbModal) return;
+        lbModal.classList.remove("active");
+        lbModal.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    if (lbModalClose) lbModalClose.addEventListener("click", closeLbModal);
+    if (lbModal) {
+        lbModal.addEventListener("click", (e) => {
+            if (e.target === lbModal) closeLbModal();
+        });
+    }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && lbModal && lbModal.classList.contains("active")) {
+            closeLbModal();
+        }
+    });
+
+    function fmtScoreShort(n) {
+        const num = Number(n || 0);
+        return Number.isInteger(num) ? String(num) : (Math.round(num * 100) / 100).toString();
+    }
+
+    function fmtMSShort(sec) {
+        const s = Math.max(0, Math.round(Number(sec || 0)));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    async function openQuizLeaderboardModal(quizId) {
+        if (!lbModal || !window.DJCCData) return;
+        const data = getStudyData();
+        const quiz = (data.quizzes || []).find(q => q.id === quizId);
+        if (!quiz) return;
+        const labels = window.DJCCData.getHierarchyLabels(data, quiz);
+
+        lbModalTitle.textContent = quiz.title;
+        lbModalSub.textContent = [labels.className, labels.subjectName, labels.branchName, labels.unitName].filter(Boolean).join(" • ");
+        lbModalBody.innerHTML = `<p style="text-align:center;color:#64748b;padding:24px;"><i class="fas fa-spinner fa-spin"></i> Live ranking लोड हो रही है...</p>`;
+        lbModal.classList.add("active");
+        lbModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+
+        try {
+            const attempts = await window.DJCCData.fetchQuizAttempts(quizId);
+            const r = window.DJCCData.computeRankings(attempts, quizId);
+            if (!r.leaderboard.length) {
+                lbModalBody.innerHTML = `
+                    <div style="text-align:center;padding:28px 16px;">
+                        <i class="fas fa-trophy" style="font-size:2.4rem;color:#f59e0b;margin-bottom:10px;"></i>
+                        <h4 style="margin-bottom:6px;color:#0b132b;">अभी तक किसी छात्र ने यह टेस्ट नहीं दिया है!</h4>
+                        <p style="color:#64748b;font-size:0.88rem;margin-bottom:16px;">सबसे पहले टेस्ट देकर Rank #1 हासिल करें।</p>
+                        <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz" style="display:inline-flex;">
+                            <i class="fas fa-play"></i> Start Test Now
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+            const medal = (rk) => {
+                if (rk === 1) return `<span class="lb-modal-medal r1">🥇</span>`;
+                if (rk === 2) return `<span class="lb-modal-medal r2">🥈</span>`;
+                if (rk === 3) return `<span class="lb-modal-medal r3">🥉</span>`;
+                return `<span class="lb-modal-medal">#${rk}</span>`;
+            };
+            lbModalBody.innerHTML = `
+                <div class="lb-modal-stats">
+                    <div class="lb-modal-stat"><strong>${r.totalStudents}</strong><span>Students</span></div>
+                    <div class="lb-modal-stat"><strong>${r.totalAttempts}</strong><span>Total Attempts</span></div>
+                    <div class="lb-modal-stat"><strong>${r.topper ? fmtScoreShort(r.topper.bestScore) : 0}/${r.topper ? fmtScoreShort(r.topper.maxMarks) : 0}</strong><span>Topper Score</span></div>
+                    <div class="lb-modal-stat"><strong>${r.average.percent}%</strong><span>Avg Score</span></div>
+                </div>
+                <div class="lb-modal-table-wrap">
+                    <table class="lb-modal-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student</th>
+                                <th>Best Score</th>
+                                <th>Accuracy</th>
+                                <th>Time</th>
+                                <th>%ile</th>
+                                <th>Attempts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${r.leaderboard.map(e => `
+                                <tr>
+                                    <td>${medal(e.rank)}</td>
+                                    <td><strong>${esc(e.studentName)}</strong></td>
+                                    <td><strong>${fmtScoreShort(e.bestScore)}</strong>/${fmtScoreShort(e.maxMarks)} <small>(${e.bestPercent}%)</small></td>
+                                    <td>${e.bestAccuracy}%</td>
+                                    <td>${fmtMSShort(e.bestTimeSec)}</td>
+                                    <td><strong>${e.percentile}%</strong></td>
+                                    <td>${e.attemptCount}x</td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="text-align:center;margin-top:16px;">
+                    <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz" style="display:inline-flex;">
+                        <i class="fas fa-play"></i> अभी टेस्ट दें और अपनी रैंक देखें
+                    </a>
+                </div>
+            `;
+        } catch (err) {
+            lbModalBody.innerHTML = `<p style="text-align:center;color:#dc2626;padding:24px;">रैंकिंग लोड नहीं हो सकी। कृपया इंटरनेट जांचें।</p>`;
+        }
+    }
+
+    // Delegated listener for Rank buttons inside Quiz Hub
+    const quizHubSection = document.getElementById("quiz-hub");
+    if (quizHubSection) {
+        quizHubSection.addEventListener("click", (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest(".btn-quiz-rank") : null;
+            if (!btn) return;
+            const qid = btn.getAttribute("data-rank-quiz-id");
+            if (qid) openQuizLeaderboardModal(qid);
+        });
+    }
+
+    // Initial render (instant from memory/local cache, then fast parallel cloud refresh!)
     renderStudyHub();
     if (window.DJCCData && typeof window.DJCCData.syncFromCloud === "function") {
-        window.DJCCData.syncFromCloud().then(() => renderStudyHub());
+        window.DJCCData.syncFromCloud();
+    }
+    if (window.DJCCData && typeof window.DJCCData.fetchAttemptCountsSummary === "function") {
+        window.DJCCData.fetchAttemptCountsSummary().then((summary) => {
+            quizStatsSummary = summary || {};
+            renderHubSection("quiz", quizHubState);
+        }).catch(() => {});
     }
 
     // Auto-refresh hub if admin updates data in another tab or cloud sync finishes

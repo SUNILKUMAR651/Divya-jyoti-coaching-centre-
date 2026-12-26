@@ -71,6 +71,10 @@
                 <button type="button" class="nav-item" data-tab="quizzes">
                     <i class="fas fa-clipboard-question"></i> <span>Test Quizzes</span>
                 </button>
+                <button type="button" class="nav-item" data-tab="results">
+                    <i class="fas fa-trophy"></i> <span>Student Results</span>
+                    <em class="nav-badge" id="nav-results-badge" style="display:none;">0</em>
+                </button>
                 <button type="button" class="nav-item" data-tab="structure">
                     <i class="fas fa-sitemap"></i> <span>Units &amp; Subjects</span>
                 </button>
@@ -124,6 +128,36 @@
                             </button>
                         </div>
                         <div class="branch-overview-grid" id="science-breakdown-grid"></div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-trophy text-primary"></i> Latest Student Test Activity (हाल के टेस्ट रिजल्ट)</h3>
+                                <p class="card-sub">किस छात्र ने अभी कौन सा टेस्ट दिया — लाइव Supabase डेटाबेस से</p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" id="dash-view-all-results-btn">
+                                <i class="fas fa-ranking-star"></i> View All Results &amp; Rankings
+                            </button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Test / Quiz</th>
+                                        <th>Class / Subject / Unit</th>
+                                        <th>Attempt</th>
+                                        <th>Score</th>
+                                        <th>Status</th>
+                                        <th>When</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dash-latest-results-tbody">
+                                    <tr><td colspan="7" style="text-align:center;color:#64748b;">Loading latest attempts...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <div class="panel-card">
@@ -493,6 +527,66 @@
                     </div>
                 </section>
 
+                <!-- TAB 3b: Student Results & Rankings (Live Database) -->
+                <section class="tab-panel" id="tab-results">
+                    <div class="stats-grid" id="results-stats-grid"></div>
+
+                    <div class="latest-test-strip" id="latest-test-strip" style="display:none;"></div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-ranking-star text-primary"></i> Student Results &amp; Live Rankings Database</h3>
+                                <p class="card-sub" id="results-last-sync">हर छात्र के टेस्ट अटेम्प्ट, रैंक, परसेंटाइल, एक्यूरेसी और समय का पूरा लाइव रिकॉर्ड।</p>
+                            </div>
+                            <div class="results-head-actions">
+                                <button type="button" class="btn btn-primary btn-sm" id="results-refresh-btn">
+                                    <i class="fas fa-rotate"></i> Refresh Live DB
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm" id="results-export-csv-btn">
+                                    <i class="fas fa-file-csv"></i> Export CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- View Mode Tabs -->
+                        <div class="results-mode-tabs" id="results-mode-tabs">
+                            <button type="button" class="results-mode-btn active" data-mode="attempts">
+                                <i class="fas fa-clock-rotate-left"></i> Latest Attempts (सभी अटेम्प्ट)
+                            </button>
+                            <button type="button" class="results-mode-btn" data-mode="leaderboard">
+                                <i class="fas fa-trophy"></i> Testbook Leaderboard (रैंकिंग)
+                            </button>
+                            <button type="button" class="results-mode-btn" data-mode="students">
+                                <i class="fas fa-user-graduate"></i> Student Summary (छात्र रिपोर्ट)
+                            </button>
+                        </div>
+
+                        <!-- Filters -->
+                        <div class="results-filters-bar">
+                            <select id="res-filter-class">
+                                <option value="all">All Classes</option>
+                            </select>
+                            <select id="res-filter-subject">
+                                <option value="all">All Subjects</option>
+                            </select>
+                            <select id="res-filter-quiz">
+                                <option value="all">All Tests / Quizzes</option>
+                            </select>
+                            <input type="search" id="res-filter-search" placeholder="Search name, unit, test...">
+                        </div>
+
+                        <div class="table-wrap" style="margin-top:14px;">
+                            <table class="data-table" id="results-main-table">
+                                <thead id="results-table-thead"></thead>
+                                <tbody id="results-table-tbody">
+                                    <tr><td colspan="10" style="text-align:center;color:#64748b;padding:24px;">Loading live student results...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- TAB 4: Manage Structure (Units & Subjects) -->
                 <section class="tab-panel" id="tab-structure">
                     <div class="panel-card">
@@ -604,12 +698,26 @@
         </div>
     </div>
 
+    <!-- Student Attempt Detail Modal -->
+    <div class="admin-modal-overlay" id="attempt-detail-modal" aria-hidden="true">
+        <div class="admin-modal-box">
+            <div class="admin-modal-head">
+                <div>
+                    <h3 id="adm-det-title">Student Scorecard</h3>
+                    <p id="adm-det-sub"></p>
+                </div>
+                <button type="button" class="admin-modal-close" id="adm-det-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="admin-modal-body" id="adm-det-body"></div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261226"></script>
-    <script src="js/admin.js?v=20261226"></script>
+    <script src="js/data.js?v=20261226e"></script>
+    <script src="js/admin.js?v=20261226e"></script>
 </body>
 
 </html>

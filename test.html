@@ -91,14 +91,25 @@
                         <div class="legend-item"><span class="p-badge answered-marked">5</span> उत्तर दिया और समीक्षा हेतु चिह्नित (Answered &amp; Marked)</div>
                     </div>
 
-                    <div class="inst-student-input">
-                        <label for="candidate-name-input"><i class="fas fa-user-graduate"></i> आपका नाम (Student Name — Optional):</label>
-                        <input type="text" id="candidate-name-input" placeholder="उदा. राहुल कुमार">
+                    <div class="inst-live-bar" id="inst-live-bar" style="display:none;">
+                        <span id="inst-live-students"><i class="fas fa-users"></i> 0 Students Attempted</span>
+                        <span id="inst-my-prev" style="display:none;"></span>
+                    </div>
+
+                    <div class="inst-student-grid">
+                        <div class="inst-student-input">
+                            <label for="candidate-name-input"><i class="fas fa-user-graduate"></i> आपका पूरा नाम (Student Name) *</label>
+                            <input type="text" id="candidate-name-input" placeholder="उदा. राहुल कुमार" maxlength="60" required>
+                        </div>
+                        <div class="inst-student-input">
+                            <label for="candidate-roll-input"><i class="fas fa-id-card"></i> Roll No. / Mobile (Optional)</label>
+                            <input type="text" id="candidate-roll-input" placeholder="उदा. 101 या 9876543210" maxlength="20">
+                        </div>
                     </div>
 
                     <label class="inst-agree">
                         <input type="checkbox" id="inst-agree-checkbox" checked>
-                        <span>मैंने सभी निर्देश पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए तैयार हूँ।</span>
+                        <span>मैंने सभी निर्देश पढ़ और समझ लिए हैं। मैं परीक्षा शुरू करने के लिए तैयार हूँ। (मेरा रिजल्ट रैंकिंग के लिए सेव होगा।)</span>
                     </label>
 
                     <div class="inst-actions">
@@ -257,21 +268,69 @@
         </header>
 
         <main class="result-container">
+            <!-- Live DB Save Banner -->
+            <div class="res-save-banner" id="res-save-banner">
+                <i class="fas fa-spinner fa-spin"></i> <span>आपका रिजल्ट लाइव डेटाबेस में सेव हो रहा है और रैंक निकल रही है...</span>
+            </div>
+
+            <!-- Testbook 5-KPI Performance Summary Strip -->
+            <div class="tb-kpi-grid" id="tb-kpi-grid">
+                <div class="tb-kpi-card rank">
+                    <div class="tb-kpi-icon"><i class="fas fa-trophy"></i></div>
+                    <div>
+                        <strong id="res-rank">-- / --</strong>
+                        <span>Rank (Best Attempt)</span>
+                    </div>
+                </div>
+                <div class="tb-kpi-card score">
+                    <div class="tb-kpi-icon"><i class="fas fa-star"></i></div>
+                    <div>
+                        <strong id="res-score-kpi">0 / 0</strong>
+                        <span>Score</span>
+                    </div>
+                </div>
+                <div class="tb-kpi-card attempted">
+                    <div class="tb-kpi-icon"><i class="fas fa-pen-to-square"></i></div>
+                    <div>
+                        <strong id="res-attempted-kpi">0 / 0</strong>
+                        <span>Attempted</span>
+                    </div>
+                </div>
+                <div class="tb-kpi-card accuracy">
+                    <div class="tb-kpi-icon"><i class="fas fa-bullseye"></i></div>
+                    <div>
+                        <strong id="res-accuracy">0%</strong>
+                        <span>Accuracy</span>
+                    </div>
+                </div>
+                <div class="tb-kpi-card percentile">
+                    <div class="tb-kpi-icon"><i class="fas fa-chart-line"></i></div>
+                    <div>
+                        <strong id="res-percentile">--%</strong>
+                        <span>Percentile</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Score Card -->
             <div class="res-hero-card">
                 <div class="res-score-ring" id="res-score-ring">
                     <strong id="res-percent">0%</strong>
                     <span id="res-score-frac">0 / 0</span>
                 </div>
                 <div class="res-hero-info">
-                    <span class="res-status-pill" id="res-status-pill">PASS</span>
+                    <div class="res-badges-line">
+                        <span class="res-status-pill" id="res-status-pill">PASS</span>
+                        <span class="res-attempt-pill" id="res-attempt-pill"><i class="fas fa-repeat"></i> Attempt #1</span>
+                    </div>
                     <h2 id="res-title">Test Result</h2>
                     <p id="res-candidate-line"></p>
                     <div class="res-stats-row">
                         <div class="res-stat ok"><strong id="res-correct">0</strong><span>Correct</span></div>
                         <div class="res-stat bad"><strong id="res-wrong">0</strong><span>Wrong</span></div>
                         <div class="res-stat skip"><strong id="res-skipped">0</strong><span>Skipped</span></div>
-                        <div class="res-stat time"><strong id="res-accuracy">0%</strong><span>Accuracy</span></div>
                         <div class="res-stat time"><strong id="res-time-taken">00:00</strong><span>Time Taken</span></div>
+                        <div class="res-stat time"><strong id="res-total-attempts-count">1</strong><span>Your Attempts</span></div>
                     </div>
                 </div>
             </div>
@@ -282,6 +341,61 @@
                 <div class="res-bar-skip" id="res-bar-skip"></div>
             </div>
 
+            <!-- Testbook Compare: You vs Average vs Topper -->
+            <div class="tb-section-card" id="tb-compare-card">
+                <div class="tb-card-head">
+                    <h3><i class="fas fa-scale-balanced"></i> Compare Performance (You vs Average vs Topper)</h3>
+                    <span class="tb-head-chip" id="tb-pool-chip">Loading...</span>
+                </div>
+                <div class="tb-compare-grid" id="tb-compare-grid"></div>
+            </div>
+
+            <!-- Live Testbook Leaderboard -->
+            <div class="tb-section-card" id="tb-leaderboard-card">
+                <div class="tb-card-head">
+                    <div>
+                        <h3><i class="fas fa-ranking-star"></i> Live Test Leaderboard (रैंकिंग)</h3>
+                        <p class="tb-card-sub">प्रत्येक छात्र का सबसे अच्छा स्कोर (Best Attempt) रैंक के लिए गिना जाता है।</p>
+                    </div>
+                    <div class="res-filter-tabs" id="lb-mode-tabs">
+                        <button type="button" class="res-filter-btn active" data-lb-mode="best">Top Rankers</button>
+                        <button type="button" class="res-filter-btn" data-lb-mode="all">All Attempts</button>
+                    </div>
+                </div>
+                <div class="tb-table-wrap">
+                    <table class="tb-table" id="tb-leaderboard-table">
+                        <thead id="tb-lb-thead"></thead>
+                        <tbody id="tb-lb-tbody">
+                            <tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Loading live leaderboard...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- My Attempt History for this Test -->
+            <div class="tb-section-card" id="tb-my-history-card" style="display:none;">
+                <div class="tb-card-head">
+                    <h3><i class="fas fa-clock-rotate-left"></i> My Attempt History (इस टेस्ट में आपके प्रयास)</h3>
+                    <span class="tb-head-chip" id="tb-my-attempts-chip">1 Attempt</span>
+                </div>
+                <div class="tb-table-wrap">
+                    <table class="tb-table">
+                        <thead>
+                            <tr>
+                                <th>Attempt</th>
+                                <th>Score</th>
+                                <th>Accuracy</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Date &amp; Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb-my-history-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detailed Solutions & Answer Review -->
             <div class="res-review-panel">
                 <div class="res-review-header">
                     <h3><i class="fas fa-list-check"></i> Solutions &amp; Answer Review</h3>
@@ -296,6 +410,7 @@
             </div>
 
             <div class="res-bottom-actions">
+                <button type="button" class="btn-share-wa" id="btn-share-whatsapp"><i class="fab fa-whatsapp"></i> Share Rank on WhatsApp</button>
                 <button type="button" class="btn-start-cbt" id="btn-retake-bottom"><i class="fas fa-rotate-right"></i> फिर से टेस्ट दें (Retake Test)</button>
                 <a href="index.html#quiz-hub" class="btn-back-site dark"><i class="fas fa-arrow-left"></i> सभी क्विज़ पर वापस जाएं</a>
             </div>
@@ -315,8 +430,8 @@
     </div>
 
     <!-- Shared Data & CBT Logic (cache-busted for mobile & digital board browsers) -->
-    <script src="js/data.js?v=20261226d"></script>
-    <script src="js/test.js?v=20261226d"></script>
+    <script src="js/data.js?v=20261226e"></script>
+    <script src="js/test.js?v=20261226e"></script>
 </body>
 
 </html>

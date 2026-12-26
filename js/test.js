@@ -93,7 +93,67 @@ document.addEventListener("DOMContentLoaded", async function () {
     let timerHandle = null;
     let fontSizePx = 16;
     let candidateName = "Student";
+    let candidateRoll = "";
     let reviewFilter = "all";
+    let lbMode = "best";
+    let cachedRankings = null;
+    let latestSavedRecord = null;
+    let isSubmitting = false;
+
+    // Prefill saved student profile (so students don't retype every time)
+    const nameInputEl = document.getElementById("candidate-name-input");
+    const rollInputEl = document.getElementById("candidate-roll-input");
+    if (window.DJCCData.getSavedStudentProfile) {
+        const prof = window.DJCCData.getSavedStudentProfile();
+        if (nameInputEl && prof.name) nameInputEl.value = prof.name;
+        if (rollInputEl && prof.roll) rollInputEl.value = prof.roll;
+    }
+
+    // Load live quiz attempt count on Instructions screen (non-blocking)
+    let quizAttemptsCache = [];
+    async function refreshInstructionsLiveStats() {
+        if (!window.DJCCData.fetchQuizAttempts) return;
+        const bar = document.getElementById("inst-live-bar");
+        const stuEl = document.getElementById("inst-live-students");
+        const myPrevEl = document.getElementById("inst-my-prev");
+        try {
+            quizAttemptsCache = await window.DJCCData.fetchQuizAttempts(quiz.id);
+            const r = window.DJCCData.computeRankings(quizAttemptsCache, quiz.id);
+            if (bar && stuEl && r.totalAttempts > 0) {
+                bar.style.display = "flex";
+                stuEl.innerHTML = `<i class="fas fa-users"></i> Live: ${r.totalStudents} Students • ${r.totalAttempts} Total Attempts`;
+            }
+            updateMyPreviousHint();
+        } catch (e) {}
+    }
+
+    function updateMyPreviousHint() {
+        const myPrevEl = document.getElementById("inst-my-prev");
+        const bar = document.getElementById("inst-live-bar");
+        if (!myPrevEl || !quizAttemptsCache.length) return;
+        const nm = nameInputEl ? nameInputEl.value.trim() : "";
+        const rl = rollInputEl ? rollInputEl.value.trim() : "";
+        if (!nm) { myPrevEl.style.display = "none"; return; }
+        const sk = window.DJCCData.makeStudentKey(nm, rl);
+        const r = window.DJCCData.computeRankings(quizAttemptsCache, quiz.id);
+        const me = r.leaderboard.find(function (e) { return e.studentKey === sk; });
+        if (me) {
+            if (bar) bar.style.display = "flex";
+            myPrevEl.style.display = "inline-block";
+            myPrevEl.innerHTML = `<i class="fas fa-award"></i> आप पहले ${me.attemptCount} बार दे चुके हैं • Best: ${formatScoreNum(me.bestScore)}/${formatScoreNum(me.maxMarks)} (Rank #${me.rank})`;
+        } else {
+            myPrevEl.style.display = "none";
+        }
+    }
+
+    if (nameInputEl) nameInputEl.addEventListener("input", updateMyPreviousHint);
+    if (rollInputEl) rollInputEl.addEventListener("input", updateMyPreviousHint);
+    refreshInstructionsLiveStats();
+
+    function formatScoreNum(n) {
+        const num = Number(n || 0);
+        return Number.isInteger(num) ? String(num) : (Math.round(num * 100) / 100).toString();
+    }
 
     function formatHMS(sec) {
         const s = Math.max(0, sec);
@@ -125,18 +185,28 @@ document.addEventListener("DOMContentLoaded", async function () {
             alert("कृपया परीक्षा शुरू करने से पहले निर्देशों से सहमति वाला बॉक्स चेक करें।");
             return;
         }
-        const nameInput = document.getElementById("candidate-name-input").value.trim();
-        candidateName = nameInput || "Student";
+        const rawName = nameInputEl ? nameInputEl.value.trim() : "";
+        if (!rawName) {
+            alert("कृपया रैंकिंग और रिजल्ट सेव करने के लिए अपना पूरा नाम दर्ज करें।");
+            if (nameInputEl) nameInputEl.focus();
+            return;
+        }
+        candidateName = rawName;
+        candidateRoll = rollInputEl ? rollInputEl.value.trim() : "";
+        if (window.DJCCData.saveStudentProfile) {
+            window.DJCCData.saveStudentProfile(candidateName, candidateRoll);
+        }
 
         answers = new Array(total).fill(null);
         visited = new Array(total).fill(false);
         marked = new Array(total).fill(false);
         currentIdx = 0;
         secondsLeft = totalSeconds;
+        isSubmitting = false;
 
         document.getElementById("cbt-test-title").textContent = quiz.title;
         document.getElementById("cbt-test-sub").textContent = hierarchyText;
-        document.getElementById("cbt-candidate-name").textContent = candidateName;
+        document.getElementById("cbt-candidate-name").textContent = candidateRoll ? `${candidateName} (${candidateRoll})` : candidateName;
         document.getElementById("cbt-q-total").textContent = total;
         document.getElementById("cbt-timer-box").classList.remove("warning");
         document.getElementById("cbt-timer").textContent = formatHMS(secondsLeft);
@@ -375,25 +445,36 @@ document.addEventListener("DOMContentLoaded", async function () {
         finalizeSubmit();
     });
 
-    // Result & Solutions Screen
-    function finalizeSubmit() {
+    // Result & Testbook-Style Analysis Screen
+    async function finalizeSubmit() {
+        if (isSubmitting) return;
+        isSubmitting = true;
         if (timerHandle) clearInterval(timerHandle);
         const timeTaken = Math.max(1, totalSeconds - secondsLeft);
         let correct = 0, wrong = 0, skipped = 0;
+        const answersSummary = [];
 
         activeQuestions.forEach((q, i) => {
+            const cIdx = Number(q.correctIndex);
+            answersSummary.push({
+                q: q.question,
+                opts: q.options,
+                a: answers[i],
+                c: cIdx,
+                exp: showExp ? (q.explanation || "") : ""
+            });
             if (answers[i] === null) skipped++;
-            else if (answers[i] === Number(q.correctIndex)) correct++;
+            else if (answers[i] === cIdx) correct++;
             else wrong++;
         });
 
         const maxMarks = total * posMarks;
-        const scoreRaw = Math.max(0, (correct * posMarks) - (wrong * negMarks));
-        const scoreDisplay = Number.isInteger(scoreRaw) ? scoreRaw : scoreRaw.toFixed(2);
-        const maxDisplay = Number.isInteger(maxMarks) ? maxMarks : maxMarks.toFixed(1);
+        const scoreRaw = Math.max(0, Math.round(((correct * posMarks) - (wrong * negMarks)) * 100) / 100);
+        const scoreDisplay = formatScoreNum(scoreRaw);
+        const maxDisplay = formatScoreNum(maxMarks);
         const percent = maxMarks > 0 ? Math.round((scoreRaw / maxMarks) * 100) : 0;
         const attempted = correct + wrong;
-        const accuracy = attempted ? Math.round((correct / attempted) * 100) : 0;
+        const accuracy = attempted ? Math.round((correct / attempted) * 1000) / 10 : 0;
         const passed = percent >= passPct;
 
         document.getElementById("res-test-sub").textContent = `${quiz.title} • ${hierarchyText}`;
@@ -408,23 +489,325 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("res-title").textContent = passed
             ? "शानदार प्रदर्शन! बधाई हो!"
             : "अच्छा प्रयास! और अभ्यास करें।";
-        document.getElementById("res-candidate-line").textContent = `Candidate: ${candidateName}`;
+        document.getElementById("res-candidate-line").textContent = candidateRoll
+            ? `Candidate: ${candidateName} • Roll/Mob: ${candidateRoll}`
+            : `Candidate: ${candidateName}`;
         document.getElementById("res-correct").textContent = correct;
         document.getElementById("res-wrong").textContent = wrong;
         document.getElementById("res-skipped").textContent = skipped;
         document.getElementById("res-accuracy").textContent = `${accuracy}%`;
         document.getElementById("res-time-taken").textContent = formatMS(timeTaken);
 
+        // KPI instant fill before cloud ranking arrives
+        document.getElementById("res-score-kpi").textContent = `${scoreDisplay} / ${maxDisplay}`;
+        document.getElementById("res-attempted-kpi").textContent = `${attempted} / ${total}`;
+        document.getElementById("res-rank").textContent = "...";
+        document.getElementById("res-percentile").textContent = "...";
+
         document.getElementById("res-bar-ok").style.width = `${(correct / total) * 100}%`;
         document.getElementById("res-bar-bad").style.width = `${(wrong / total) * 100}%`;
         document.getElementById("res-bar-skip").style.width = `${(skipped / total) * 100}%`;
 
+        // Update filter tab counts
+        const fTabs = document.querySelectorAll("#res-filter-tabs .res-filter-btn");
+        fTabs.forEach(btn => {
+            const f = btn.getAttribute("data-filter");
+            if (f === "all") btn.textContent = `All (${total})`;
+            else if (f === "correct") btn.textContent = `Correct (${correct})`;
+            else if (f === "wrong") btn.textContent = `Wrong (${wrong})`;
+            else if (f === "skipped") btn.textContent = `Skipped (${skipped})`;
+        });
+
         reviewFilter = "all";
+        fTabs.forEach(b => b.classList.toggle("active", b.getAttribute("data-filter") === "all"));
         renderSolutions();
 
+        // Switch immediately to Result screen so student sees score with zero lag!
         cbtScreen.style.display = "none";
         resultScreen.style.display = "block";
         window.scrollTo({ top: 0, behavior: "smooth" });
+
+        // Save attempt atomically to Supabase + compute REAL Testbook rankings
+        const saveBanner = document.getElementById("res-save-banner");
+        if (saveBanner) {
+            saveBanner.className = "res-save-banner";
+            saveBanner.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>आपका रिजल्ट लाइव डेटाबेस में सेव हो रहा है और रैंक निकल रही है...</span>`;
+        }
+
+        const attemptPayload = {
+            quizId: quiz.id,
+            quizTitle: quiz.title,
+            quizBadge: quiz.badge || "CBT Test",
+            category: quiz.category || "unit",
+            classId: quiz.classId || "",
+            className: labels.className || "",
+            subjectId: quiz.subjectId || "",
+            subjectName: labels.subjectName || "",
+            branchId: quiz.branchId || "",
+            branchName: labels.branchName || "",
+            unitId: quiz.unitId || "",
+            unitName: (quiz.category && quiz.category !== "unit") ? (quiz.category.toUpperCase() + " Test") : (labels.unitName || "General"),
+            studentName: candidateName,
+            studentRoll: candidateRoll,
+            totalQuestions: total,
+            attemptedCount: attempted,
+            correct: correct,
+            wrong: wrong,
+            skipped: skipped,
+            score: scoreRaw,
+            maxMarks: maxMarks,
+            percent: percent,
+            accuracy: accuracy,
+            timeTakenSec: timeTaken,
+            timeLimitMin: Number(quiz.timeLimit || 10),
+            posMarks: posMarks,
+            negMarks: negMarks,
+            passed: passed,
+            answersSummary: answersSummary.slice(0, 120)
+        };
+
+        try {
+            const saved = await window.DJCCData.saveAttempt(attemptPayload);
+            latestSavedRecord = saved.record;
+            const allQuizAttempts = await window.DJCCData.fetchQuizAttempts(quiz.id);
+            quizAttemptsCache = allQuizAttempts;
+            cachedRankings = window.DJCCData.computeRankings(allQuizAttempts, quiz.id);
+
+            const mySk = saved.record.studentKey;
+            const me = cachedRankings.leaderboard.find(function (e) { return e.studentKey === mySk; });
+            const myAttemptCount = me ? me.attemptCount : 1;
+            const myRank = me ? me.rank : 1;
+            const myPercentile = me ? me.percentile : 100;
+
+            document.getElementById("res-rank").textContent = `#${myRank} / ${cachedRankings.totalStudents}`;
+            document.getElementById("res-percentile").textContent = `${myPercentile}%`;
+            document.getElementById("res-attempt-pill").innerHTML = `<i class="fas fa-repeat"></i> Attempt #${myAttemptCount} • Latest`;
+            document.getElementById("res-total-attempts-count").textContent = myAttemptCount;
+
+            renderCompareSection(cachedRankings, scoreRaw, maxMarks, accuracy, timeTaken);
+            renderLeaderboard(mySk);
+            renderMyAttemptHistory(me);
+
+            if (saveBanner) {
+                if (saved.cloudSaved) {
+                    saveBanner.className = "res-save-banner saved";
+                    saveBanner.innerHTML = `<i class="fas fa-circle-check"></i> <span>रिजल्ट लाइव डेटाबेस में सेव हो गया! Rank #${myRank} / ${cachedRankings.totalStudents} • Percentile ${myPercentile}% • Attempt #${myAttemptCount}</span>`;
+                } else {
+                    saveBanner.className = "res-save-banner local";
+                    saveBanner.innerHTML = `<i class="fas fa-wifi"></i> <span>इंटरनेट धीमा है — रिजल्ट इस फ़ोन में सेव हो गया है। ऑनलाइन आते ही डेटाबेस में सिंक हो जाएगा।</span>`;
+                }
+            }
+        } catch (err) {
+            console.warn("Ranking sync error:", err);
+            if (saveBanner) {
+                saveBanner.className = "res-save-banner local";
+                saveBanner.innerHTML = `<i class="fas fa-triangle-exclamation"></i> <span>रैंकिंग लोड नहीं हो सकी (ऑफ़लाइन मोड)।</span>`;
+            }
+        }
+    }
+
+    function renderCompareSection(rankings, myScore, maxMarks, myAcc, myTimeSec) {
+        const poolChip = document.getElementById("tb-pool-chip");
+        const grid = document.getElementById("tb-compare-grid");
+        if (!grid || !rankings) return;
+
+        if (poolChip) {
+            poolChip.textContent = `${rankings.totalStudents} Students • ${rankings.totalAttempts} Attempts`;
+        }
+        const top = rankings.topper || { bestScore: myScore, bestAccuracy: myAcc, bestTimeSec: myTimeSec };
+        const avg = rankings.average || { score: myScore, accuracy: myAcc, timeSec: myTimeSec };
+
+        const scorePct = (v) => maxMarks > 0 ? Math.min(100, Math.max(0, Math.round((v / maxMarks) * 100))) : 0;
+        const maxTime = Math.max(1, myTimeSec, avg.timeSec || 1, top.bestTimeSec || 1);
+        const timePct = (v) => Math.min(100, Math.max(4, Math.round((v / maxTime) * 100)));
+
+        grid.innerHTML = `
+            <div class="tb-cmp-box">
+                <div class="tb-cmp-title"><i class="fas fa-star" style="color:#2563eb;"></i> Score Comparison</div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>You</span><strong>${formatScoreNum(myScore)} / ${formatScoreNum(maxMarks)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill you" style="width:${scorePct(myScore)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Average</span><strong>${formatScoreNum(avg.score)} / ${formatScoreNum(maxMarks)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill avg" style="width:${scorePct(avg.score)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Topper</span><strong>${formatScoreNum(top.bestScore)} / ${formatScoreNum(maxMarks)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill top" style="width:${scorePct(top.bestScore)}%;"></div></div>
+                </div>
+            </div>
+            <div class="tb-cmp-box">
+                <div class="tb-cmp-title"><i class="fas fa-bullseye" style="color:#16a34a;"></i> Accuracy Comparison</div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>You</span><strong>${myAcc}%</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill you" style="width:${Math.min(100, myAcc)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Average</span><strong>${avg.accuracy}%</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill avg" style="width:${Math.min(100, avg.accuracy)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Topper</span><strong>${top.bestAccuracy}%</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill top" style="width:${Math.min(100, top.bestAccuracy)}%;"></div></div>
+                </div>
+            </div>
+            <div class="tb-cmp-box">
+                <div class="tb-cmp-title"><i class="far fa-clock" style="color:#f59e0b;"></i> Time Taken</div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>You</span><strong>${formatMS(myTimeSec)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill you" style="width:${timePct(myTimeSec)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Average</span><strong>${formatMS(avg.timeSec)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill avg" style="width:${timePct(avg.timeSec)}%;"></div></div>
+                </div>
+                <div class="tb-cmp-row">
+                    <div class="tb-cmp-label"><span>Topper</span><strong>${formatMS(top.bestTimeSec)}</strong></div>
+                    <div class="tb-cmp-track"><div class="tb-cmp-fill top" style="width:${timePct(top.bestTimeSec)}%;"></div></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function medalHtml(rank) {
+        if (rank === 1) return `<span class="tb-rank-medal r1">🥇</span>`;
+        if (rank === 2) return `<span class="tb-rank-medal r2">🥈</span>`;
+        if (rank === 3) return `<span class="tb-rank-medal r3">🥉</span>`;
+        return `<span class="tb-rank-medal">#${rank}</span>`;
+    }
+
+    function renderLeaderboard(mySk) {
+        const thead = document.getElementById("tb-lb-thead");
+        const tbody = document.getElementById("tb-lb-tbody");
+        if (!thead || !tbody || !cachedRankings) return;
+
+        if (lbMode === "best") {
+            thead.innerHTML = `
+                <tr>
+                    <th>Rank</th>
+                    <th>Student</th>
+                    <th>Best Score</th>
+                    <th>Accuracy</th>
+                    <th>Time</th>
+                    <th>Percentile</th>
+                    <th>Attempts</th>
+                </tr>
+            `;
+            const rows = cachedRankings.leaderboard;
+            tbody.innerHTML = rows.length ? rows.map(e => {
+                const isYou = e.studentKey === mySk;
+                return `
+                    <tr class="${isYou ? "is-you" : ""}">
+                        <td>${medalHtml(e.rank)}</td>
+                        <td>
+                            ${esc(e.studentName)}${e.studentRoll ? ` <small style="color:#64748b;">(${esc(e.studentRoll)})</small>` : ""}
+                            ${isYou ? `<span class="tb-you-pill">YOU</span>` : ""}
+                        </td>
+                        <td><strong>${formatScoreNum(e.bestScore)}</strong> / ${formatScoreNum(e.maxMarks)} <small style="color:#64748b;">(${e.bestPercent}%)</small></td>
+                        <td>${e.bestAccuracy}%</td>
+                        <td>${formatMS(e.bestTimeSec)}</td>
+                        <td><strong>${e.percentile}%</strong></td>
+                        <td><span class="tb-att-badge">${e.attemptCount}x</span></td>
+                    </tr>
+                `;
+            }).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">अभी कोई प्रयास दर्ज नहीं है।</td></tr>`;
+        } else {
+            thead.innerHTML = `
+                <tr>
+                    <th>Attempt #</th>
+                    <th>Student</th>
+                    <th>Score</th>
+                    <th>Accuracy</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Date &amp; Time</th>
+                </tr>
+            `;
+            const rows = cachedRankings.attempts;
+            tbody.innerHTML = rows.length ? rows.map(a => {
+                const isYou = a.studentKey === mySk;
+                return `
+                    <tr class="${isYou ? "is-you" : ""}">
+                        <td><span class="tb-att-badge">#${a.computedAttemptNumber || a.attemptNumber || 1}</span></td>
+                        <td>
+                            ${esc(a.studentName)}${a.studentRoll ? ` <small style="color:#64748b;">(${esc(a.studentRoll)})</small>` : ""}
+                            ${isYou ? `<span class="tb-you-pill">YOU</span>` : ""}
+                        </td>
+                        <td><strong>${formatScoreNum(a.score)}</strong> / ${formatScoreNum(a.maxMarks)} <small style="color:#64748b;">(${a.percent}%)</small></td>
+                        <td>${a.accuracy}%</td>
+                        <td>${formatMS(a.timeTakenSec)}</td>
+                        <td><span class="tb-status-mini ${a.passed ? "pass" : "fail"}">${a.passed ? "PASS" : "FAIL"}</span></td>
+                        <td><small>${esc(window.DJCCData.formatDateTime(a.submittedAt))}</small></td>
+                    </tr>
+                `;
+            }).join("") : `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">अभी कोई प्रयास दर्ज नहीं है।</td></tr>`;
+        }
+    }
+
+    function renderMyAttemptHistory(me) {
+        const card = document.getElementById("tb-my-history-card");
+        const chip = document.getElementById("tb-my-attempts-chip");
+        const tbody = document.getElementById("tb-my-history-tbody");
+        if (!card || !tbody || !me || !me.attempts || !me.attempts.length) {
+            if (card) card.style.display = "none";
+            return;
+        }
+        card.style.display = "block";
+        if (chip) chip.textContent = `${me.attemptCount} Attempt${me.attemptCount > 1 ? "s" : ""}`;
+
+        // me.attempts is newest-first
+        tbody.innerHTML = me.attempts.map((a, idx) => {
+            const prev = me.attempts[idx + 1];
+            let deltaHtml = "";
+            if (prev) {
+                const diff = Math.round((Number(a.score || 0) - Number(prev.score || 0)) * 100) / 100;
+                if (diff > 0) deltaHtml = `<span class="tb-delta up">↑ +${formatScoreNum(diff)}</span>`;
+                else if (diff < 0) deltaHtml = `<span class="tb-delta down">↓ ${formatScoreNum(diff)}</span>`;
+            }
+            const isBest = latestSavedRecord && (a.attemptId === me.bestAttempt.attemptId) && me.attempts.length > 1;
+            return `
+                <tr class="${idx === 0 ? "is-you" : ""}">
+                    <td><strong>Attempt #${a.computedAttemptNumber || (me.attempts.length - idx)}</strong> ${idx === 0 ? `<span class="tb-you-pill">LATEST</span>` : ""} ${isBest ? `<span class="tb-status-mini pass">BEST</span>` : ""}</td>
+                    <td><strong>${formatScoreNum(a.score)}</strong> / ${formatScoreNum(a.maxMarks)} (${a.percent}%)${deltaHtml}</td>
+                    <td>${a.accuracy}%</td>
+                    <td>${formatMS(a.timeTakenSec)}</td>
+                    <td><span class="tb-status-mini ${a.passed ? "pass" : "fail"}">${a.passed ? "PASS" : "FAIL"}</span></td>
+                    <td><small>${esc(window.DJCCData.formatDateTime(a.submittedAt))}</small></td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    document.querySelectorAll("#lb-mode-tabs .res-filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#lb-mode-tabs .res-filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            lbMode = btn.getAttribute("data-lb-mode") || "best";
+            renderLeaderboard(latestSavedRecord ? latestSavedRecord.studentKey : "");
+        });
+    });
+
+    const shareWaBtn = document.getElementById("btn-share-whatsapp");
+    if (shareWaBtn) {
+        shareWaBtn.addEventListener("click", () => {
+            const rankText = document.getElementById("res-rank").textContent;
+            const scoreText = document.getElementById("res-score-kpi").textContent;
+            const accText = document.getElementById("res-accuracy").textContent;
+            const pctileText = document.getElementById("res-percentile").textContent;
+            const msg = [
+                `🏆 *Divya Jyoti Coaching Centre — Online Test Result*`,
+                `👤 Student: *${candidateName}*`,
+                `📘 Test: *${quiz.title}*`,
+                `📚 ${hierarchyText}`,
+                `📊 Score: *${scoreText}*`,
+                `🥇 Rank: *${rankText}* | Percentile: *${pctileText}*`,
+                `🎯 Accuracy: *${accText}*`,
+                ``,
+                `आप भी टेस्ट देकर अपनी रैंक जानें: ${window.location.href}`
+            ].join("\n");
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        });
     }
 
     function renderSolutions() {
@@ -437,7 +820,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }).filter(x => reviewFilter === "all" || x.st === reviewFilter);
 
         list.innerHTML = items.length ? items.map(({ q, i, ans, st }) => {
-            const tagText = st === "correct" ? "सही उत्तर ✓" : st === "wrong" ? "गलत उत्तर ✗" : "Skipped";
+            const tagText = st === "correct" ? `सही उत्तर ✓ (+${posMarks})` : st === "wrong" ? `गलत उत्तर ✗ (-${negMarks})` : "Skipped (0)";
             return `
                 <div class="sol-card ${st}">
                     <div class="sol-head">
@@ -464,8 +847,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
 
     function retake() {
+        isSubmitting = false;
         resultScreen.style.display = "none";
         instructionsScreen.style.display = "block";
+        refreshInstructionsLiveStats();
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
     document.getElementById("btn-retake-top").addEventListener("click", retake);

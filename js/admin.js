@@ -83,6 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
         dashboard: "Dashboard Overview",
         notes: "Upload & Manage Notes",
         quizzes: "Test Quizzes Builder",
+        results: "Student Results & Live Rankings",
         structure: "Manage Units & Subjects",
         settings: "Backup & Settings"
     };
@@ -92,6 +93,9 @@ document.addEventListener("DOMContentLoaded", function () {
         tabPanels.forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
         if (pageTitle) pageTitle.textContent = TAB_TITLES[tabId] || "Admin Panel";
         if (sidebar) sidebar.classList.remove("open");
+        if (tabId === "results" && typeof loadLiveResults === "function") {
+            loadLiveResults(false);
+        }
     }
 
     navItems.forEach(item => {
@@ -1258,6 +1262,7 @@ document.addEventListener("DOMContentLoaded", function () {
         renderNotesList();
         renderQuizzesList();
         renderStructureTree();
+        if (typeof loadLiveResults === "function") loadLiveResults(false);
         if (window.DJCCData && typeof window.DJCCData.syncFromCloud === "function") {
             window.DJCCData.syncFromCloud();
         }
@@ -1366,6 +1371,563 @@ document.addEventListener("DOMContentLoaded", function () {
             renderStructureTree();
         }
     });
+
+    // =========================================================================
+    // Student Results & Live Rankings Database (Testbook-Style Admin View)
+    // =========================================================================
+    let allAttempts = [];
+    let resultsMode = "attempts"; // 'attempts' | 'leaderboard' | 'students'
+    let resultsLoadedOnce = false;
+
+    const dashViewAllBtn = document.getElementById("dash-view-all-results-btn");
+    if (dashViewAllBtn) {
+        dashViewAllBtn.addEventListener("click", () => switchTab("results"));
+    }
+
+    function fmtScore(n) {
+        const num = Number(n || 0);
+        return Number.isInteger(num) ? String(num) : (Math.round(num * 100) / 100).toString();
+    }
+
+    function fmtMS(sec) {
+        const s = Math.max(0, Math.round(Number(sec || 0)));
+        const m = String(Math.floor(s / 60)).padStart(2, "0");
+        const r = String(s % 60).padStart(2, "0");
+        return `${m}:${r}`;
+    }
+
+    function admMedal(rank) {
+        if (rank === 1) return `<span class="adm-rank-medal r1">🥇</span>`;
+        if (rank === 2) return `<span class="adm-rank-medal r2">🥈</span>`;
+        if (rank === 3) return `<span class="adm-rank-medal r3">🥉</span>`;
+        return `<span class="adm-rank-medal">#${rank}</span>`;
+    }
+
+    function resolveAttemptHierarchy(a) {
+        if (!a) return { className: "-", subjectName: "-", branchName: "", unitName: "-" };
+        const cls = a.className || (window.DJCCData.findClass(data, a.classId) ? window.DJCCData.findClass(data, a.classId).shortName : (a.classId || "-"));
+        const subj = a.subjectName || (window.DJCCData.findSubject(data, a.classId, a.subjectId) ? window.DJCCData.findSubject(data, a.classId, a.subjectId).name : (a.subjectId || "-"));
+        let br = a.branchName || "";
+        if (!br && a.branchId) {
+            const foundBr = window.DJCCData.findBranch(data, a.classId, a.subjectId, a.branchId);
+            if (foundBr) br = foundBr.name;
+        }
+        let unit = a.unitName || "";
+        if (!unit && a.unitId) {
+            const units = window.DJCCData.getUnitsForSelection(data, a.classId, a.subjectId, a.branchId);
+            const foundU = units.find(u => u.id === a.unitId);
+            if (foundU) unit = `Unit ${foundU.number}: ${foundU.name}`;
+        }
+        return { className: cls, subjectName: subj, branchName: br, unitName: unit || "General" };
+    }
+
+    async function loadLiveResults(showNotification) {
+        const refreshBtn = document.getElementById("results-refresh-btn");
+        const syncText = document.getElementById("results-last-sync");
+        if (refreshBtn) refreshBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Loading...`;
+
+        try {
+            if (window.DJCCData.fetchAllAttempts) {
+                allAttempts = await window.DJCCData.fetchAllAttempts({ limit: 1500 });
+            }
+            resultsLoadedOnce = true;
+            if (syncText) {
+                syncText.textContent = `Live Supabase DB synced at ${new Date().toLocaleTimeString("en-IN")} • Total ${allAttempts.length} attempt(s) loaded.`;
+            }
+            updateNavResultsBadge();
+            populateResultsFilters();
+            renderDashboardLatestResults();
+            renderResultsView();
+            if (showNotification) showToast(`Live results synced! (${allAttempts.length} attempts)`);
+        } catch (err) {
+            console.warn("Failed loading live results:", err);
+            if (showNotification) showToast("Results sync failed. Showing cached data.", true);
+        } finally {
+            if (refreshBtn) refreshBtn.innerHTML = `<i class="fas fa-rotate"></i> Refresh Live DB`;
+        }
+    }
+
+    function updateNavResultsBadge() {
+        const badge = document.getElementById("nav-results-badge");
+        if (!badge) return;
+        if (allAttempts.length > 0) {
+            badge.style.display = "inline-block";
+            badge.textContent = allAttempts.length;
+        } else {
+            badge.style.display = "none";
+        }
+    }
+
+    function renderDashboardLatestResults() {
+        const tbody = document.getElementById("dash-latest-results-tbody");
+        if (!tbody) return;
+        if (!allAttempts.length) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:16px;">अभी तक किसी छात्र ने कोई टेस्ट सबमिट नहीं किया है। जैसे ही छात्र टेस्ट देंगे, यहाँ लाइव डेटा दिखेगा!</td></tr>`;
+            return;
+        }
+        const enriched = window.DJCCData.computeRankings(allAttempts).attempts.slice(0, 6);
+        tbody.innerHTML = enriched.map(a => {
+            const h = resolveAttemptHierarchy(a);
+            const path = h.branchName ? `${h.className} • ${h.subjectName} (${h.branchName})` : `${h.className} • ${h.subjectName}`;
+            return `
+                <tr>
+                    <td>
+                        <strong>${esc(a.studentName)}</strong>
+                        ${a.studentRoll ? `<br><small style="color:#64748b;">Roll: ${esc(a.studentRoll)}</small>` : ""}
+                    </td>
+                    <td><strong>${esc(a.quizTitle || "Test")}</strong></td>
+                    <td>${esc(path)}<br><small style="color:#64748b;">${esc(h.unitName)}</small></td>
+                    <td><span class="tag tag-att">#${a.computedAttemptNumber || a.attemptNumber || 1}</span></td>
+                    <td><strong>${fmtScore(a.score)} / ${fmtScore(a.maxMarks)}</strong> <small>(${a.percent}%)</small></td>
+                    <td><span class="tag ${a.passed ? "tag-pass" : "tag-fail"}">${a.passed ? "PASS" : "FAIL"}</span></td>
+                    <td><small>${esc(window.DJCCData.formatTimeAgo(a.submittedAt))}</small></td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function populateResultsFilters() {
+        const clsEl = document.getElementById("res-filter-class");
+        const subjEl = document.getElementById("res-filter-subject");
+        const quizEl = document.getElementById("res-filter-quiz");
+        if (!clsEl || !subjEl || !quizEl) return;
+
+        const prevCls = clsEl.value || "all";
+        const prevSubj = subjEl.value || "all";
+        const prevQuiz = quizEl.value || "all";
+
+        // Classes from data + any attempt
+        const classOpts = [`<option value="all">All Classes</option>`];
+        const seenCls = {};
+        data.classes.forEach(c => {
+            seenCls[c.id] = true;
+            classOpts.push(`<option value="${esc(c.id)}">${esc(c.shortName)}</option>`);
+        });
+        allAttempts.forEach(a => {
+            if (a.classId && !seenCls[a.classId]) {
+                seenCls[a.classId] = true;
+                classOpts.push(`<option value="${esc(a.classId)}">${esc(a.className || a.classId)}</option>`);
+            }
+        });
+        clsEl.innerHTML = classOpts.join("");
+        if (clsEl.querySelector(`option[value="${prevCls}"]`)) clsEl.value = prevCls;
+
+        // Subjects filtered by selected class (deduplicated by display name!)
+        const activeCls = clsEl.value;
+        const subjMap = {};
+        data.classes.forEach(c => {
+            if (activeCls !== "all" && c.id !== activeCls) return;
+            c.subjects.forEach(s => {
+                if (!subjMap[s.name]) subjMap[s.name] = true;
+            });
+        });
+        allAttempts.forEach(a => {
+            if (activeCls !== "all" && a.classId !== activeCls) return;
+            const sName = a.subjectName || a.subjectId;
+            if (sName && !subjMap[sName]) subjMap[sName] = true;
+        });
+        const subjOpts = [`<option value="all">All Subjects</option>`];
+        Object.keys(subjMap).forEach(sName => {
+            subjOpts.push(`<option value="${esc(sName)}">${esc(sName)}</option>`);
+        });
+        subjEl.innerHTML = subjOpts.join("");
+        if (subjEl.querySelector(`option[value="${prevSubj}"]`)) subjEl.value = prevSubj;
+
+        // Quizzes filtered by class + subject name
+        const activeSubj = subjEl.value;
+        const quizMap = {};
+        data.quizzes.forEach(q => {
+            if (activeCls !== "all" && q.classId !== activeCls) return;
+            const qSubjObj = window.DJCCData.findSubject(data, q.classId, q.subjectId);
+            const qSubjName = qSubjObj ? qSubjObj.name : q.subjectId;
+            if (activeSubj !== "all" && qSubjName !== activeSubj) return;
+            quizMap[q.id] = q.title;
+        });
+        allAttempts.forEach(a => {
+            if (activeCls !== "all" && a.classId !== activeCls) return;
+            const aSubjName = resolveAttemptHierarchy(a).subjectName;
+            if (activeSubj !== "all" && aSubjName !== activeSubj) return;
+            if (a.quizId && !quizMap[a.quizId]) quizMap[a.quizId] = a.quizTitle || a.quizId;
+        });
+        const quizOpts = [`<option value="all">All Tests / Quizzes</option>`];
+        Object.keys(quizMap).forEach(qid => {
+            quizOpts.push(`<option value="${esc(qid)}">${esc(quizMap[qid])}</option>`);
+        });
+        quizEl.innerHTML = quizOpts.join("");
+        if (quizEl.querySelector(`option[value="${prevQuiz}"]`)) quizEl.value = prevQuiz;
+    }
+
+    function getFilteredAttempts() {
+        const fCls = document.getElementById("res-filter-class") ? document.getElementById("res-filter-class").value : "all";
+        const fSubj = document.getElementById("res-filter-subject") ? document.getElementById("res-filter-subject").value : "all";
+        const fQuiz = document.getElementById("res-filter-quiz") ? document.getElementById("res-filter-quiz").value : "all";
+        const fSearch = document.getElementById("res-filter-search") ? document.getElementById("res-filter-search").value.trim().toLowerCase() : "";
+
+        return allAttempts.filter(a => {
+            if (!a || a.deleted) return false;
+            const h = resolveAttemptHierarchy(a);
+            if (fCls !== "all" && a.classId !== fCls) return false;
+            if (fSubj !== "all" && h.subjectName !== fSubj) return false;
+            if (fQuiz !== "all" && a.quizId !== fQuiz) return false;
+            if (fSearch) {
+                const hay = `${a.studentName || ""} ${a.studentRoll || ""} ${a.quizTitle || ""} ${h.className} ${h.subjectName} ${h.branchName} ${h.unitName}`.toLowerCase();
+                if (!hay.includes(fSearch)) return false;
+            }
+            return true;
+        });
+    }
+
+    function renderResultsView() {
+        const statsGrid = document.getElementById("results-stats-grid");
+        const latestStrip = document.getElementById("latest-test-strip");
+        const thead = document.getElementById("results-table-thead");
+        const tbody = document.getElementById("results-table-tbody");
+        if (!thead || !tbody || !statsGrid) return;
+
+        const filtered = getFilteredAttempts();
+        const fQuiz = document.getElementById("res-filter-quiz") ? document.getElementById("res-filter-quiz").value : "all";
+        const ranked = window.DJCCData.computeRankings(filtered, fQuiz !== "all" ? fQuiz : undefined);
+
+        // Compute per-quiz rankings map so each row in Latest Attempts shows its TRUE rank inside its own quiz!
+        const quizRankCache = {};
+        function getQuizRankForAttempt(a) {
+            if (!quizRankCache[a.quizId]) {
+                quizRankCache[a.quizId] = window.DJCCData.computeRankings(allAttempts, a.quizId);
+            }
+            return quizRankCache[a.quizId].getAttemptRankInfo(a);
+        }
+
+        // KPI Cards
+        statsGrid.innerHTML = `
+            <div class="stat-box">
+                <div class="stat-icon" style="background:#2563eb;"><i class="fas fa-pen-to-square"></i></div>
+                <div><h3>${ranked.totalAttempts}</h3><p>Total Test Attempts</p></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon" style="background:#7c3aed;"><i class="fas fa-user-graduate"></i></div>
+                <div><h3>${ranked.totalStudents}</h3><p>Unique Students</p></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon" style="background:#ff6b00;"><i class="fas fa-chart-line"></i></div>
+                <div><h3>${ranked.average.percent}%</h3><p>Average Best Score</p></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon" style="background:#10b981;"><i class="fas fa-circle-check"></i></div>
+                <div><h3>${ranked.passRate}%</h3><p>Pass Rate (${ranked.passCount}/${ranked.totalStudents})</p></div>
+            </div>
+        `;
+
+        // Latest Test Highlight Strip
+        if (latestStrip) {
+            if (ranked.attempts.length > 0) {
+                const lt = ranked.attempts[0];
+                const lh = resolveAttemptHierarchy(lt);
+                latestStrip.style.display = "flex";
+                latestStrip.innerHTML = `
+                    <div class="lt-meta">
+                        <i class="fas fa-bolt" style="color:#fbbf24;"></i>
+                        <strong>LATEST TEST:</strong>
+                        <b>${esc(lt.studentName)}</b> ने <b>${esc(lt.quizTitle || "Test")}</b>
+                        (${esc(lh.className)} • ${esc(lh.subjectName)}${lh.branchName ? ` - ${esc(lh.branchName)}` : ""} • ${esc(lh.unitName)})
+                        दिया — Score: <strong>${fmtScore(lt.score)}/${fmtScore(lt.maxMarks)} (${lt.percent}%)</strong>
+                    </div>
+                    <span class="lt-pill"><i class="far fa-clock"></i> ${esc(window.DJCCData.formatTimeAgo(lt.submittedAt))} • Attempt #${lt.computedAttemptNumber || lt.attemptNumber || 1}</span>
+                `;
+            } else {
+                latestStrip.style.display = "none";
+            }
+        }
+
+        if (resultsMode === "attempts") {
+            thead.innerHTML = `
+                <tr>
+                    <th>Student</th>
+                    <th>Test / Quiz</th>
+                    <th>Class • Subject • Unit</th>
+                    <th>Attempt</th>
+                    <th>Score</th>
+                    <th>Accuracy / Time</th>
+                    <th>Rank / %ile</th>
+                    <th>Status</th>
+                    <th>Date &amp; Time</th>
+                    <th>Actions</th>
+                </tr>
+            `;
+            tbody.innerHTML = ranked.attempts.length ? ranked.attempts.map(a => {
+                const h = resolveAttemptHierarchy(a);
+                const path = h.branchName ? `${h.className} • ${h.subjectName} • ${h.branchName}` : `${h.className} • ${h.subjectName}`;
+                const rInfo = getQuizRankForAttempt(a);
+                return `
+                    <tr>
+                        <td>
+                            <strong>${esc(a.studentName)}</strong>
+                            ${a.studentRoll ? `<br><small style="color:#64748b;">Roll: ${esc(a.studentRoll)}</small>` : ""}
+                            ${!a.synced ? `<br><span class="tag tag-local">Local Only</span>` : ""}
+                        </td>
+                        <td><strong>${esc(a.quizTitle || "Test")}</strong></td>
+                        <td>
+                            <small>${esc(path)}</small><br>
+                            <small style="color:#64748b;">${esc(h.unitName)}</small>
+                        </td>
+                        <td><span class="tag tag-att">#${a.computedAttemptNumber || a.attemptNumber || 1}</span></td>
+                        <td><strong>${fmtScore(a.score)}</strong> / ${fmtScore(a.maxMarks)}<br><small style="color:#64748b;">${a.percent}%</small></td>
+                        <td>${a.accuracy}%<br><small style="color:#64748b;">${fmtMS(a.timeTakenSec)}</small></td>
+                        <td><strong>#${rInfo.rank}/${rInfo.totalStudents}</strong><br><small style="color:#64748b;">${rInfo.percentile}%ile</small></td>
+                        <td><span class="tag ${a.passed ? "tag-pass" : "tag-fail"}">${a.passed ? "PASS" : "FAIL"}</span></td>
+                        <td>
+                            <small>${esc(window.DJCCData.formatDateTime(a.submittedAt))}</small><br>
+                            <small style="color:#1d4ed8;font-weight:600;">${esc(window.DJCCData.formatTimeAgo(a.submittedAt))}</small>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <button type="button" class="btn-chip edit adm-view-attempt-btn" data-id="${esc(a.attemptId || a._rowId)}"><i class="fas fa-eye"></i> View</button>
+                                <button type="button" class="btn-chip delete adm-del-attempt-btn" data-row-id="${esc(a._rowId || "")}" data-id="${esc(a.attemptId || "")}"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("") : `<tr><td colspan="10" style="text-align:center;color:#64748b;padding:24px;">इस फ़िल्टर में कोई टेस्ट रिजल्ट नहीं मिला।</td></tr>`;
+        } else if (resultsMode === "leaderboard") {
+            thead.innerHTML = `
+                <tr>
+                    <th>Rank</th>
+                    <th>Student</th>
+                    <th>Best Test / Unit</th>
+                    <th>Best Score</th>
+                    <th>Accuracy</th>
+                    <th>Time Taken</th>
+                    <th>Percentile</th>
+                    <th>Attempts</th>
+                    <th>Latest Date</th>
+                </tr>
+            `;
+            tbody.innerHTML = ranked.leaderboard.length ? ranked.leaderboard.map(e => {
+                const bh = resolveAttemptHierarchy(e.bestAttempt);
+                return `
+                    <tr>
+                        <td>${admMedal(e.rank)}</td>
+                        <td>
+                            <strong>${esc(e.studentName)}</strong>
+                            ${e.studentRoll ? `<br><small style="color:#64748b;">Roll: ${esc(e.studentRoll)}</small>` : ""}
+                        </td>
+                        <td>
+                            <strong>${esc(e.bestAttempt.quizTitle || "Test")}</strong><br>
+                            <small style="color:#64748b;">${esc(bh.className)} • ${esc(bh.subjectName)} • ${esc(bh.unitName)}</small>
+                        </td>
+                        <td><strong>${fmtScore(e.bestScore)}</strong> / ${fmtScore(e.maxMarks)}<br><small style="color:#64748b;">${e.bestPercent}%</small></td>
+                        <td>${e.bestAccuracy}%</td>
+                        <td>${fmtMS(e.bestTimeSec)}</td>
+                        <td><strong>${e.percentile}%</strong></td>
+                        <td><span class="tag tag-att">${e.attemptCount}x</span></td>
+                        <td><small>${esc(window.DJCCData.formatDateTime(e.latestAt))}</small></td>
+                    </tr>
+                `;
+            }).join("") : `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">रैंकिंग के लिए अभी कोई डेटा नहीं है।</td></tr>`;
+        } else {
+            // Student Summary across all tests
+            const stuMap = {};
+            filtered.forEach(a => {
+                const sk = a.studentKey || window.DJCCData.makeStudentKey(a.studentName, a.studentRoll);
+                if (!stuMap[sk]) {
+                    stuMap[sk] = {
+                        name: a.studentName,
+                        roll: a.studentRoll || "",
+                        quizIds: {},
+                        totalAttempts: 0,
+                        pctSum: 0,
+                        accSum: 0,
+                        passCount: 0,
+                        latest: a
+                    };
+                }
+                const g = stuMap[sk];
+                g.totalAttempts++;
+                g.quizIds[a.quizId] = true;
+                g.pctSum += Number(a.percent || 0);
+                g.accSum += Number(a.accuracy || 0);
+                if (a.passed) g.passCount++;
+                if (String(a.submittedAt || "") >= String(g.latest.submittedAt || "")) {
+                    g.latest = a;
+                    g.name = a.studentName;
+                }
+            });
+            const stuList = Object.keys(stuMap).map(k => stuMap[k]).sort((a, b) => b.totalAttempts - a.totalAttempts || (b.pctSum / b.totalAttempts) - (a.pctSum / a.totalAttempts));
+
+            thead.innerHTML = `
+                <tr>
+                    <th>Student</th>
+                    <th>Tests Given</th>
+                    <th>Total Attempts</th>
+                    <th>Avg Score %</th>
+                    <th>Avg Accuracy</th>
+                    <th>Pass / Total</th>
+                    <th>Latest Test &amp; Unit</th>
+                    <th>Last Active</th>
+                </tr>
+            `;
+            tbody.innerHTML = stuList.length ? stuList.map(s => {
+                const lh = resolveAttemptHierarchy(s.latest);
+                const avgPct = Math.round((s.pctSum / s.totalAttempts) * 10) / 10;
+                const avgAcc = Math.round((s.accSum / s.totalAttempts) * 10) / 10;
+                return `
+                    <tr>
+                        <td><strong>${esc(s.name)}</strong>${s.roll ? `<br><small style="color:#64748b;">Roll: ${esc(s.roll)}</small>` : ""}</td>
+                        <td><strong>${Object.keys(s.quizIds).length}</strong> Tests</td>
+                        <td><span class="tag tag-att">${s.totalAttempts} Attempts</span></td>
+                        <td><strong>${avgPct}%</strong></td>
+                        <td>${avgAcc}%</td>
+                        <td>${s.passCount} / ${s.totalAttempts}</td>
+                        <td>
+                            <strong>${esc(s.latest.quizTitle || "Test")}</strong><br>
+                            <small style="color:#64748b;">${esc(lh.className)} • ${esc(lh.subjectName)} • ${esc(lh.unitName)}</small>
+                        </td>
+                        <td><small>${esc(window.DJCCData.formatTimeAgo(s.latest.submittedAt))}</small></td>
+                    </tr>
+                `;
+            }).join("") : `<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">कोई छात्र रिपोर्ट उपलब्ध नहीं है।</td></tr>`;
+        }
+
+        // Bind row action buttons
+        tbody.querySelectorAll(".adm-view-attempt-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const found = allAttempts.find(a => (a.attemptId || a._rowId) === btn.dataset.id);
+                if (found) openAttemptDetailModal(found);
+            });
+        });
+
+        tbody.querySelectorAll(".adm-del-attempt-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                if (!confirm("क्या आप इस छात्र के इस टेस्ट रिजल्ट को हटाना चाहते हैं?")) return;
+                const rid = btn.getAttribute("data-row-id");
+                const aid = btn.getAttribute("data-id");
+                await window.DJCCData.deleteAttempt(rid, aid);
+                allAttempts = allAttempts.filter(a => a._rowId !== rid && a.attemptId !== aid);
+                updateNavResultsBadge();
+                renderDashboardLatestResults();
+                renderResultsView();
+                showToast("Student attempt deleted.");
+            });
+        });
+    }
+
+    function openAttemptDetailModal(attempt) {
+        const modal = document.getElementById("attempt-detail-modal");
+        const titleEl = document.getElementById("adm-det-title");
+        const subEl = document.getElementById("adm-det-sub");
+        const bodyEl = document.getElementById("adm-det-body");
+        if (!modal || !bodyEl) return;
+
+        const h = resolveAttemptHierarchy(attempt);
+        const qr = window.DJCCData.computeRankings(allAttempts, attempt.quizId);
+        const rInfo = qr.getAttemptRankInfo(attempt);
+        const optLabels = ["A", "B", "C", "D"];
+        const fmtSci = (s) => window.DJCCData.formatScienceText ? window.DJCCData.formatScienceText(s) : esc(s);
+
+        titleEl.textContent = `${attempt.studentName}${attempt.studentRoll ? ` (${attempt.studentRoll})` : ""} — ${attempt.quizTitle || "Test"}`;
+        subEl.textContent = `${h.className} • ${h.subjectName}${h.branchName ? ` • ${h.branchName}` : ""} • ${h.unitName} • ${window.DJCCData.formatDateTime(attempt.submittedAt)}`;
+
+        const answersArr = Array.isArray(attempt.answersSummary) ? attempt.answersSummary : [];
+        const answersHtml = answersArr.length ? answersArr.map((item, idx) => {
+            const st = item.a === null || item.a === undefined ? "skip" : (Number(item.a) === Number(item.c) ? "ok" : "bad");
+            const opts = Array.isArray(item.opts) ? item.opts : [];
+            const tag = st === "ok" ? "Correct ✓" : st === "bad" ? "Wrong ✗" : "Skipped";
+            return `
+                <div class="adm-ans-card ${st}">
+                    <div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;">
+                        <strong>Q${idx + 1}. ${fmtSci(item.q || "")}</strong>
+                        <span style="font-weight:800;font-size:0.74rem;white-space:nowrap;">${tag}</span>
+                    </div>
+                    <div style="font-size:0.82rem;">
+                        Correct: <strong>(${optLabels[item.c] || ""}) ${fmtSci(opts[item.c] || "")}</strong>
+                        ${st === "bad" ? `<br><span style="color:#dc2626;">Selected: (${optLabels[item.a] || ""}) ${fmtSci(opts[item.a] || "")}</span>` : ""}
+                    </div>
+                </div>
+            `;
+        }).join("") : `<p style="color:#64748b;text-align:center;padding:12px;">इस अटेम्प्ट में प्रश्न-दर-प्रश्न उत्तर सेव नहीं हैं।</p>`;
+
+        bodyEl.innerHTML = `
+            <div class="adm-kpi-strip">
+                <div class="adm-kpi-mini"><strong>#${rInfo.rank}/${rInfo.totalStudents}</strong><span>Rank</span></div>
+                <div class="adm-kpi-mini"><strong>${rInfo.percentile}%</strong><span>Percentile</span></div>
+                <div class="adm-kpi-mini"><strong>${fmtScore(attempt.score)}/${fmtScore(attempt.maxMarks)}</strong><span>Score (${attempt.percent}%)</span></div>
+                <div class="adm-kpi-mini"><strong>${attempt.accuracy}%</strong><span>Accuracy</span></div>
+                <div class="adm-kpi-mini"><strong>${fmtMS(attempt.timeTakenSec)}</strong><span>Time Taken</span></div>
+                <div class="adm-kpi-mini"><strong>${attempt.correct}✓ / ${attempt.wrong}✗ / ${attempt.skipped}-</strong><span>C / W / S</span></div>
+            </div>
+            <h4 style="margin-bottom:10px;color:#0b132b;"><i class="fas fa-list-check text-primary"></i> Question-by-Question Review</h4>
+            ${answersHtml}
+        `;
+        modal.classList.add("active");
+        modal.setAttribute("aria-hidden", "false");
+    }
+
+    const admDetClose = document.getElementById("adm-det-close");
+    const admDetModal = document.getElementById("attempt-detail-modal");
+    if (admDetClose && admDetModal) {
+        admDetClose.addEventListener("click", () => {
+            admDetModal.classList.remove("active");
+            admDetModal.setAttribute("aria-hidden", "true");
+        });
+        admDetModal.addEventListener("click", (e) => {
+            if (e.target === admDetModal) {
+                admDetModal.classList.remove("active");
+                admDetModal.setAttribute("aria-hidden", "true");
+            }
+        });
+    }
+
+    document.querySelectorAll("#results-mode-tabs .results-mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#results-mode-tabs .results-mode-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            resultsMode = btn.getAttribute("data-mode") || "attempts";
+            renderResultsView();
+        });
+    });
+
+    const resFilterCls = document.getElementById("res-filter-class");
+    const resFilterSubj = document.getElementById("res-filter-subject");
+    const resFilterQuiz = document.getElementById("res-filter-quiz");
+    const resFilterSearch = document.getElementById("res-filter-search");
+    if (resFilterCls) resFilterCls.addEventListener("change", () => { populateResultsFilters(); renderResultsView(); });
+    if (resFilterSubj) resFilterSubj.addEventListener("change", () => { populateResultsFilters(); renderResultsView(); });
+    if (resFilterQuiz) resFilterQuiz.addEventListener("change", renderResultsView);
+    if (resFilterSearch) resFilterSearch.addEventListener("input", renderResultsView);
+
+    const resRefreshBtn = document.getElementById("results-refresh-btn");
+    if (resRefreshBtn) resRefreshBtn.addEventListener("click", () => loadLiveResults(true));
+
+    const resExportBtn = document.getElementById("results-export-csv-btn");
+    if (resExportBtn) {
+        resExportBtn.addEventListener("click", () => {
+            const filtered = getFilteredAttempts();
+            if (!filtered.length) {
+                showToast("Export करने के लिए कोई रिजल्ट उपलब्ध नहीं है।", true);
+                return;
+            }
+            const enriched = window.DJCCData.computeRankings(filtered).attempts;
+            const csvEsc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+            const header = ["Student Name", "Roll/Mobile", "Quiz Title", "Class", "Subject", "Branch", "Unit", "Attempt #", "Score", "Max Marks", "Percent %", "Correct", "Wrong", "Skipped", "Accuracy %", "Time (sec)", "Status", "Submitted At"];
+            const lines = [header.map(csvEsc).join(",")];
+            enriched.forEach(a => {
+                const h = resolveAttemptHierarchy(a);
+                lines.push([
+                    a.studentName, a.studentRoll || "", a.quizTitle || "", h.className, h.subjectName, h.branchName, h.unitName,
+                    a.computedAttemptNumber || a.attemptNumber || 1, a.score, a.maxMarks, a.percent,
+                    a.correct, a.wrong, a.skipped, a.accuracy, a.timeTakenSec, a.passed ? "PASS" : "FAIL",
+                    window.DJCCData.formatDateTime(a.submittedAt)
+                ].map(csvEsc).join(","));
+            });
+            const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const aEl = document.createElement("a");
+            aEl.href = url;
+            aEl.download = `djcc-student-results-${new Date().toISOString().slice(0, 10)}.csv`;
+            aEl.click();
+            URL.revokeObjectURL(url);
+            showToast("Results CSV exported!");
+        });
+    }
 
     // Auto-login ONLY after all variables, helpers, and listeners are initialized
     if (sessionStorage.getItem(SESSION_KEY) === "1") {
