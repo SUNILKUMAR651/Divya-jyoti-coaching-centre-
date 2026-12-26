@@ -20,8 +20,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // If not in local cache (e.g. student opened link on another phone), fetch live from Supabase!
     if (!quiz && typeof window.DJCCData.syncFromCloud === "function") {
+        document.getElementById("inst-title").textContent = "टेस्ट लोड हो रहा है... (Loading from Cloud)";
         data = await window.DJCCData.syncFromCloud();
-        quiz = data.quizzes.find(q => q.id === quizId);
+        quiz = (data.quizzes || []).find(q => q.id === quizId);
+
+        // One quick retry for slow mobile networks
+        if (!quiz) {
+            await new Promise(r => setTimeout(r, 700));
+            data = await window.DJCCData.syncFromCloud();
+            quiz = (data.quizzes || []).find(q => q.id === quizId);
+        }
     }
 
     const instructionsScreen = document.getElementById("instructions-screen");
