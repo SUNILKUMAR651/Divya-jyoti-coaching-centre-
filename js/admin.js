@@ -231,6 +231,64 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    function quickEditUnit(prefix) {
+        const clsId = document.getElementById(`${prefix}-class`).value;
+        const subjId = document.getElementById(`${prefix}-subject`).value;
+        const branchId = document.getElementById(`${prefix}-branch`).value || "";
+        const unitId = document.getElementById(`${prefix}-unit`).value;
+        if (!unitId) {
+            showToast("पहले कोई Unit चुनें जिसे बदलना है।", true);
+            return;
+        }
+        const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, branchId);
+        const unit = units.find(u => u.id === unitId);
+        if (!unit) return;
+
+        const newName = prompt("Unit / Section का नया नाम लिखें:", unit.name);
+        if (!newName || !newName.trim()) return;
+        unit.name = newName.trim();
+
+        if (persist()) {
+            populateCascadeUnits("note");
+            populateCascadeUnits("quiz");
+            document.getElementById(`${prefix}-unit`).value = unit.id;
+            renderStructureTree();
+            renderDashboard();
+            renderNotesList();
+            renderQuizzesList();
+            showToast("Unit name updated!");
+        }
+    }
+
+    function quickDeleteUnit(prefix) {
+        const clsId = document.getElementById(`${prefix}-class`).value;
+        const subjId = document.getElementById(`${prefix}-subject`).value;
+        const branchId = document.getElementById(`${prefix}-branch`).value || "";
+        const unitId = document.getElementById(`${prefix}-unit`).value;
+        if (!unitId) {
+            showToast("पहले कोई Unit चुनें।", true);
+            return;
+        }
+        const subj = window.DJCCData.findSubject(data, clsId, subjId);
+        if (!subj) return;
+        if (!confirm("क्या आप इस Unit को हटाना चाहते हैं?")) return;
+
+        if (subj.hasBranches && branchId) {
+            const br = (subj.branches || []).find(b => b.id === branchId);
+            if (br) br.units = (br.units || []).filter(u => u.id !== unitId);
+        } else {
+            subj.units = (subj.units || []).filter(u => u.id !== unitId);
+        }
+
+        if (persist()) {
+            populateCascadeUnits("note");
+            populateCascadeUnits("quiz");
+            renderStructureTree();
+            renderDashboard();
+            showToast("Unit deleted!");
+        }
+    }
+
     // =========================================================================
     // Dashboard Rendering
     // =========================================================================
@@ -1157,7 +1215,11 @@ document.addEventListener("DOMContentLoaded", function () {
             bindCascade("quiz");
             bindCascade("unit");
             document.getElementById("note-add-unit-btn").addEventListener("click", () => quickAddUnit("note"));
+            document.getElementById("note-edit-unit-btn").addEventListener("click", () => quickEditUnit("note"));
+            document.getElementById("note-del-unit-btn").addEventListener("click", () => quickDeleteUnit("note"));
             document.getElementById("quiz-add-unit-btn").addEventListener("click", () => quickAddUnit("quiz"));
+            document.getElementById("quiz-edit-unit-btn").addEventListener("click", () => quickEditUnit("quiz"));
+            document.getElementById("quiz-del-unit-btn").addEventListener("click", () => quickDeleteUnit("quiz"));
             document.getElementById("filter-notes-class").addEventListener("change", renderNotesList);
             document.getElementById("filter-notes-search").addEventListener("input", renderNotesList);
             document.getElementById("filter-quizzes-class").addEventListener("change", renderQuizzesList);
@@ -1235,6 +1297,10 @@ document.addEventListener("DOMContentLoaded", function () {
         quizUnitEl.required = isUnitWise;
         quizUnitEl.disabled = !isUnitWise;
         if (quizAddUnitBtn) quizAddUnitBtn.disabled = !isUnitWise;
+        const quizEditBtn = document.getElementById("quiz-edit-unit-btn");
+        const quizDelBtn = document.getElementById("quiz-del-unit-btn");
+        if (quizEditBtn) quizEditBtn.disabled = !isUnitWise;
+        if (quizDelBtn) quizDelBtn.disabled = !isUnitWise;
     }
     if (quizCategoryEl) {
         quizCategoryEl.addEventListener("change", syncQuizUnitRequirement);
