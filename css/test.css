@@ -1632,3 +1632,179 @@ h1, h2, h3, h4 {
 .sol-pt-tag.trick { background: #ede9fe; color: #6d28d9; }
 .sol-pt-tag.imp { background: #fee2e2; color: #b91c1c; }
 .sol-pt-tag.example { background: #dcfce7; color: #15803d; }
+
+/* ==========================================================================
+   Testbook-Style Solution Cards & Clickable Jump Palette
+   ========================================================================== */
+.sol-jump-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    max-height: 112px;
+    overflow-y: auto;
+}
+
+.sol-jump-btn {
+    min-width: 30px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    background: #e2e8f0;
+    color: #334155;
+    transition: transform 0.15s ease;
+}
+
+.sol-jump-btn:hover { transform: translateY(-1px); }
+.sol-jump-btn.correct { background: #16a34a; border-color: #15803d; color: #fff; }
+.sol-jump-btn.wrong { background: #dc2626; border-color: #b91c1c; color: #fff; }
+.sol-jump-btn.skipped { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
+
+.tb-sol-card {
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0;
+    border-left-width: 5px;
+    padding: 16px;
+    transition: box-shadow 0.25s ease;
+}
+
+.tb-sol-card.correct { border-left-color: #16a34a; }
+.tb-sol-card.wrong { border-left-color: #dc2626; }
+.tb-sol-card.skipped { border-left-color: #94a3b8; }
+
+.tb-sol-card.sol-pulse {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.sol-top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.sol-top-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sol-q-chip {
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+
+.sol-status-chip {
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sol-status-chip.correct { background: #dcfce7; color: #166534; }
+.sol-status-chip.wrong { background: #fee2e2; color: #991b1b; }
+.sol-status-chip.skipped { background: #f1f5f9; color: #475569; }
+
+.sol-marks-chip {
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.sol-marks-chip.correct { background: #dcfce7; color: #166534; }
+.sol-marks-chip.wrong { background: #fee2e2; color: #991b1b; }
+
+.sol-question-text {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.55;
+    margin-bottom: 12px;
+}
+
+.sol-options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.sol-opt-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 0.87rem;
+    color: #334155;
+}
+
+.sol-opt-row.opt-correct {
+    background: #f0fdf4;
+    border-color: #22c55e;
+    color: #14532d;
+    font-weight: 600;
+}
+
+.sol-opt-row.opt-wrong {
+    background: #fef2f2;
+    border-color: #ef4444;
+    color: #7f1d1d;
+    font-weight: 600;
+}
+
+.sol-opt-letter {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sol-opt-row.opt-correct .sol-opt-letter { background: #16a34a; color: #fff; }
+.sol-opt-row.opt-wrong .sol-opt-letter { background: #dc2626; color: #fff; }
+
+.sol-opt-text {
+    flex: 1;
+    min-width: 140px;
+}
+
+.sol-opt-pill {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.sol-opt-pill.ok { background: #16a34a; color: #fff; }
+.sol-opt-pill.bad { background: #dc2626; color: #fff; }

@@ -1596,4 +1596,58 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     renderReviews();
+
+    // =========================================================================
+    // 9. Full-Size Photo Lightbox (Gallery & Hero Slider Photos)
+    // =========================================================================
+    const lightboxModal = document.getElementById("photo-lightbox-modal");
+    const lightboxImg = document.getElementById("photo-lightbox-img");
+    const lightboxCaption = document.getElementById("photo-lightbox-caption");
+    const lightboxClose = document.getElementById("photo-lightbox-close");
+
+    function openPhotoLightbox(src, caption) {
+        if (!lightboxModal || !lightboxImg || !src) return;
+        lightboxImg.src = src;
+        if (lightboxCaption) lightboxCaption.textContent = caption || "";
+        lightboxModal.classList.add("active");
+        lightboxModal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closePhotoLightbox() {
+        if (!lightboxModal) return;
+        lightboxModal.classList.remove("active");
+        lightboxModal.setAttribute("aria-hidden", "true");
+        if (lightboxImg) lightboxImg.src = "";
+        document.body.style.overflow = "";
+    }
+
+    if (lightboxClose) lightboxClose.addEventListener("click", closePhotoLightbox);
+    if (lightboxModal) {
+        lightboxModal.addEventListener("click", (e) => {
+            if (e.target === lightboxModal) closePhotoLightbox();
+        });
+    }
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && lightboxModal && lightboxModal.classList.contains("active")) {
+            closePhotoLightbox();
+        }
+    });
+
+    document.querySelectorAll(".gallery-item").forEach(item => {
+        item.addEventListener("click", () => {
+            const img = item.querySelector("img");
+            if (!img) return;
+            const title = item.querySelector("h4");
+            const caption = item.getAttribute("data-caption") || (title ? title.textContent : img.alt) || "";
+            openPhotoLightbox(img.src, caption);
+        });
+    });
+
+    document.querySelectorAll(".hero-slide-img").forEach(img => {
+        img.style.cursor = "zoom-in";
+        img.addEventListener("click", () => {
+            openPhotoLightbox(img.src, img.alt || "");
+        });
+    });
 });

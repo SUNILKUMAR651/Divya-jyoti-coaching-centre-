@@ -1501,7 +1501,11 @@
      * (handles bullets like •, -, *, 1., 2), and detects FORMULA/TRICK/NOTE/SI UNIT tags).
      */
     function parseSolutionPoints(raw) {
-        var text = String(raw == null ? '' : raw).replace(/\r\n/g, '\n').trim();
+        var text = String(raw == null ? '' : raw)
+            .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+            .replace(/\u00A0/g, ' ')
+            .replace(/\r\n/g, '\n')
+            .trim();
         if (!text) return [];
         var lines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
         // If single line with multiple bullet separators ("• ... • ..."), split gracefully
@@ -1514,8 +1518,8 @@
             var ln = lines[i];
             // Strip leading bullets / numbering / arrows
             ln = ln.replace(/^(?:[•●▪▸►✓✔★☆\-\*→]+|\(?\d+\)?[.):\-])\s*/, '').trim();
-            // Skip pure header lines like "Key Points:" or "Solution:" with no content
-            if (/^(?:solution|sol|explanation|exp|key\s*points|extra\s*notes|notes|महत्वपूर्ण\s*बिंदु|व्याख्या|हल)\s*[:\-]*$/i.test(ln)) {
+            // Skip pure empty header/template lines (e.g. "Solution:", "Formula:", "Note:")
+            if (/^(?:solution|sol|explanation|exp|key\s*points?|extra\s*notes?|notes?|formula|sutra|si\s*unit|unit|trick|shortcut|important|imp|vvi|example|ex|महत्वपूर्ण\s*बिंदु|महत्वपूर्ण|व्याख्या|हल|सूत्र|मात्रक|ट्रिक|नोट|याद\s*रखें|उदाहरण)\s*[:\-]*$/i.test(ln)) {
                 continue;
             }
             if (!ln) continue;

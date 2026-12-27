@@ -696,10 +696,12 @@ h1, h2, h3, h4 {
 
 .table-wrap {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
     width: 100%;
+    min-width: 680px;
     border-collapse: collapse;
     font-size: 0.86rem;
 }
@@ -710,6 +712,7 @@ h1, h2, h3, h4 {
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
+    word-break: normal;
 }
 
 .data-table th {

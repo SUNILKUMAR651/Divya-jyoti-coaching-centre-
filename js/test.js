@@ -813,28 +813,80 @@ document.addEventListener("DOMContentLoaded", async function () {
     function renderSolutions() {
         const optLabels = ["A", "B", "C", "D"];
         const list = document.getElementById("res-solutions-list");
+        const jumpStrip = document.getElementById("res-sol-palette");
         const fmtSol = (raw) => window.DJCCData.formatSolutionPointsHtml
             ? window.DJCCData.formatSolutionPointsHtml(raw)
             : (raw ? `<p class="sol-exp"><i class="fas fa-lightbulb" style="color:#f59e0b;"></i> ${fmtSci(raw)}</p>` : "");
 
         const items = activeQuestions.map((q, i) => {
             const ans = answers[i];
-            const st = ans === null ? "skipped" : (ans === Number(q.correctIndex) ? "correct" : "wrong");
-            return { q, i, ans, st };
+            const cIdx = Number(q.correctIndex);
+            const st = ans === null ? "skipped" : (ans === cIdx ? "correct" : "wrong");
+            return { q, i, ans, cIdx, st };
         }).filter(x => reviewFilter === "all" || x.st === reviewFilter);
 
-        list.innerHTML = items.length ? items.map(({ q, i, ans, st }) => {
-            const tagText = st === "correct" ? `सही उत्तर ✓ (+${posMarks})` : st === "wrong" ? `गलत उत्तर ✗ (-${negMarks})` : "Skipped (0)";
+        if (jumpStrip) {
+            if (items.length > 1) {
+                jumpStrip.style.display = "flex";
+                jumpStrip.innerHTML = items.map(x =>
+                    `<button type="button" class="sol-jump-btn ${x.st}" data-target="sol-q-${x.i}" title="Jump to Question ${x.i + 1}">${x.i + 1}</button>`
+                ).join("");
+                jumpStrip.querySelectorAll(".sol-jump-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const target = document.getElementById(btn.getAttribute("data-target"));
+                        if (target) {
+                            target.scrollIntoView({ behavior: "smooth", block: "center" });
+                            target.classList.add("sol-pulse");
+                            setTimeout(() => target.classList.remove("sol-pulse"), 1100);
+                        }
+                    });
+                });
+            } else {
+                jumpStrip.style.display = "none";
+                jumpStrip.innerHTML = "";
+            }
+        }
+
+        list.innerHTML = items.length ? items.map(({ q, i, ans, cIdx, st }) => {
+            const marksText = st === "correct" ? `+${posMarks}` : st === "wrong" ? (negMarks > 0 ? `-${negMarks}` : "0") : "0";
+            const statusLabel = st === "correct" ? "Correct" : st === "wrong" ? "Incorrect" : "Unattempted";
+            const statusIcon = st === "correct" ? "fa-circle-check" : st === "wrong" ? "fa-circle-xmark" : "fa-circle-minus";
+
+            const optionsHtml = (q.options || []).map((opt, oi) => {
+                const isRight = oi === cIdx;
+                const isPicked = ans === oi;
+                let cls = "sol-opt-row";
+                let badge = "";
+                if (isRight && isPicked) {
+                    cls += " opt-correct";
+                    badge = `<span class="sol-opt-pill ok"><i class="fas fa-check"></i> Your Answer • Correct</span>`;
+                } else if (isRight) {
+                    cls += " opt-correct";
+                    badge = `<span class="sol-opt-pill ok"><i class="fas fa-check"></i> Correct Answer</span>`;
+                } else if (isPicked) {
+                    cls += " opt-wrong";
+                    badge = `<span class="sol-opt-pill bad"><i class="fas fa-xmark"></i> Your Answer</span>`;
+                }
+                return `
+                    <div class="${cls}">
+                        <span class="sol-opt-letter">${optLabels[oi] || (oi + 1)}</span>
+                        <span class="sol-opt-text">${fmtSci(opt)}</span>
+                        ${badge}
+                    </div>
+                `;
+            }).join("");
+
             return `
-                <div class="sol-card ${st}">
-                    <div class="sol-head">
-                        <strong>Q${i + 1}. ${fmtSci(q.question)}</strong>
-                        <span class="sol-tag">${tagText}</span>
+                <div class="sol-card tb-sol-card ${st}" id="sol-q-${i}">
+                    <div class="sol-top-meta">
+                        <div class="sol-top-left">
+                            <span class="sol-q-chip">Q.${i + 1}</span>
+                            <span class="sol-status-chip ${st}"><i class="fas ${statusIcon}"></i> ${statusLabel}</span>
+                        </div>
+                        <span class="sol-marks-chip ${st}">Marks: ${marksText}</span>
                     </div>
-                    <div style="font-size:0.86rem;">
-                        सही उत्तर: <strong>(${optLabels[q.correctIndex]}) ${fmtSci(q.options[q.correctIndex])}</strong>
-                        ${st === "wrong" ? `<br><span style="color:#dc2626;">आपका उत्तर: (${optLabels[ans]}) ${fmtSci(q.options[ans])}</span>` : ""}
-                    </div>
+                    <div class="sol-question-text">${fmtSci(q.question)}</div>
+                    <div class="sol-options-grid">${optionsHtml}</div>
                     ${showExp && q.explanation ? fmtSol(q.explanation) : ""}
                 </div>
             `;

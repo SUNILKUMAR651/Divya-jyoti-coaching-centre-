@@ -658,20 +658,63 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Smart parser: Raw pasted text -> Interactive MCQ array (supports multi-line 5-10 point solutions!)
+    // Smart parser: Raw pasted text -> Interactive MCQ array
+    // Handles invisible zero-width chars (\u200b from ChatGPT/Gemini!), Markdown (**Q1.**, ###),
+    // no blank lines between questions, multi-line 5-10 point solutions, and inline options!
     function parseRawQuizText(raw) {
-        const cleaned = String(raw || "").replace(/\r\n/g, "\n").trim();
+        const cleaned = String(raw || "")
+            .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "")
+            .replace(/\u00A0/g, " ")
+            .replace(/\r\n/g, "\n")
+            .replace(/\r/g, "\n")
+            .trim();
         if (!cleaned) return [];
 
-        // Split into question blocks using either question headers (Q1., प्रश्न 1., 1.) or blank lines
-        // Smart rule: blank lines INSIDE a Solution/Notes section stay attached to the current question!
-        const rawLines = cleaned.split("\n");
-        const qHeaderRe = /^(?:Q(?:ue(?:stion)?)?\.?\s*\d+|प्रश्न\s*\d+)\s*[.):\-]\s*(.+)$/i;
-        const numHeaderRe = /^\d+\s*[.):]\s+(.+)$/;
+        function cleanMd(s) {
+            return String(s || "")
+                .replace(/^#{1,6}\s*/, "")
+                .replace(/^\*{1,2}(.+?)\*{1,2}$/, "$1")
+                .replace(/^_{1,2}(.+?)_{1,2}$/, "$1")
+                .trim();
+        }
+
+        function stripInlineMd(s) {
+            return String(s || "").replace(/\*\*/g, "").replace(/__/g, "").trim();
+        }
+
+        // Expand inline option lines like "A) foo  B) bar  C) baz  D) qux" into separate lines
+        const rawInputLines = cleaned.split("\n");
+        const expandedLines = [];
+        for (let idx = 0; idx < rawInputLines.length; idx++) {
+            const line = rawInputLines[idx];
+            const trimmed = line.trim();
+            if (!trimmed) { expandedLines.push(""); continue; }
+            // Check if a single line contains 2+ options like "A) ... B) ... C) ... D) ..."
+            const inlineSplit = trimmed.replace(/\s+(?=\(?[B-Db-dखगघ]\)?[.):\-]\s+)/g, "\n");
+            if (/^\(?[Aaक]\)?[.):\-]\s+/.test(trimmed) && inlineSplit.indexOf("\n") !== -1) {
+                inlineSplit.split("\n").forEach(part => expandedLines.push(part.trim()));
+            } else {
+                expandedLines.push(trimmed);
+            }
+        }
+
+        const qHeaderRe = /^(?:[#*\s]*)(?:Q(?:ue(?:stion)?)?\.?\s*\d+|प्रश्न\s*\d+)\s*[.):\-–—]?\s*(.+)$/i;
+        const numHeaderRe = /^(?:[#*\s]*)\d+\s*[.):\-–—]\s+(.+)$/;
         const optLineRe = /^\(?([A-Da-dकखगघ])\)?[.):\-]\s*(.+)$/;
-        const ansLineRe = /^(?:Ans(?:wer)?|सही\s*उत्तर|उत्तर)\s*[:\-]\s*\(?([A-Da-d1-4कखगघ])\)?/i;
-        const expHeaderRe = /^(?:Exp(?:lanation)?|Sol(?:ution)?|Key\s*Points?|Extra\s*Notes?|Notes?|व्याख्या|हल|महत्वपूर्ण\s*बिंदु|नोट)\s*[:\-]?\s*(.*)$/i;
+        const ansLineRe = /^(?:✅\s*)?(?:Correct\s*Ans(?:wer)?|Ans(?:wer)?|सही\s*उत्तर|उत्तर)\s*[:\-–—]?\s*\(?([A-Da-d1-4कखगघ])\)?(?:\s|[).:,]|$)/i;
+        const expHeaderRe = /^(?:💡\s*)?(?:Exp(?:lanation)?|Sol(?:ution)?|Key\s*Points?|Extra\s*Notes?|Notes?|व्याख्या|हल|महत्वपूर्ण\s*बिंदु|नोट)\s*[:\-–—]?\s*(.*)$/i;
+        const emptyTemplateRe = /^(?:[•●▪▸►✓✔★☆\-\*→]+)\s*(?:Formula|Sutra|SI\s*Unit|Unit|Trick|Shortcut|Note|Important|Imp|VVI|Example|Ex|Solution|Exp|Explanation|सूत्र|मात्रक|ट्रिक|नोट|महत्वपूर्ण|उदाहरण|व्याख्या|हल)\s*[:\-–—]*$/i;
+        const dividerRe = /^[\-=_*]{3,}$/;
         const letterMap = { A: 0, B: 1, C: 2, D: 3, "1": 0, "2": 1, "3": 2, "4": 3, "क": 0, "ख": 1, "ग": 2, "घ": 3 };
+
+        function nextNonEmptyLooksLikeOption(startIdx) {
+            for (let k = startIdx + 1; k < Math.min(expandedLines.length, startIdx + 5); k++) {
+                const nl = stripInlineMd(expandedLines[k]);
+                if (!nl) continue;
+                return optLineRe.test(nl);
+            }
+            return false;
+        }
 
         const parsed = [];
         let cur = null;
@@ -680,73 +723,95 @@ document.addEventListener("DOMContentLoaded", function () {
         function pushCurrent() {
             if (!cur) return;
             if (cur.question && cur.options[0] && cur.options[1]) {
+                // Trim trailing empty bullet/template lines (e.g. "• Formula:", "• Note:")
+                const cleanedExp = cur.expLines.filter(el => el && !emptyTemplateRe.test(el));
                 parsed.push({
                     question: cur.question,
                     options: [cur.options[0], cur.options[1], cur.options[2] || "-", cur.options[3] || "-"],
                     correctIndex: cur.correctIndex,
-                    explanation: cur.expLines.join("\n").trim()
+                    explanation: cleanedExp.join("\n").trim()
                 });
             }
             cur = null;
             inExp = false;
         }
 
-        for (let i = 0; i < rawLines.length; i++) {
-            const rawLine = rawLines[i];
-            const ln = rawLine.trim();
-
-            if (!ln) {
-                // Blank line ends question block ONLY if we haven't entered solution or next non-empty line starts a new question
+        for (let i = 0; i < expandedLines.length; i++) {
+            const rawLn = expandedLines[i];
+            if (!rawLn || dividerRe.test(rawLn)) {
                 let nextNonEmpty = "";
-                for (let k = i + 1; k < rawLines.length; k++) {
-                    if (rawLines[k].trim()) { nextNonEmpty = rawLines[k].trim(); break; }
+                for (let k = i + 1; k < expandedLines.length; k++) {
+                    if (expandedLines[k] && !dividerRe.test(expandedLines[k])) {
+                        nextNonEmpty = stripInlineMd(cleanMd(expandedLines[k]));
+                        break;
+                    }
                 }
-                if (!nextNonEmpty || qHeaderRe.test(nextNonEmpty) || (!inExp && numHeaderRe.test(nextNonEmpty))) {
+                if (!nextNonEmpty || qHeaderRe.test(nextNonEmpty)) {
                     pushCurrent();
-                } else if (cur && inExp && optLineRe.test(nextNonEmpty) && !/^[•●▪▸\-\*]/.test(nextNonEmpty)) {
-                    // Looks like a new question block without Q prefix
+                } else if (cur && numHeaderRe.test(nextNonEmpty) && nextNonEmptyLooksLikeOption(i)) {
+                    pushCurrent();
+                } else if (!inExp && cur && cur.options[0] && cur.options[1] && !optLineRe.test(nextNonEmpty) && !ansLineRe.test(nextNonEmpty) && !expHeaderRe.test(nextNonEmpty) && !/^[•●▪▸►\-\*→]/.test(nextNonEmpty)) {
                     pushCurrent();
                 }
                 continue;
             }
 
-            // Detect start of a new question (explicit Q1. / प्रश्न 1. or starting fresh)
+            const ln = stripInlineMd(cleanMd(rawLn));
+            if (!ln) continue;
+
+            // Skip empty template lines inside Solution (e.g. "• Formula:" or "• Note:")
+            if (inExp && emptyTemplateRe.test(ln)) continue;
+
+            // 1. Explicit Q-header ALWAYS starts a new question (even inside Solution mode!)
             const qM = ln.match(qHeaderRe);
-            if (qM) {
+            if (qM && (!cur || (cur.options[0] && cur.options[1]) || nextNonEmptyLooksLikeOption(i))) {
                 pushCurrent();
                 cur = { question: qM[1].trim(), options: ["", "", "", ""], correctIndex: 0, expLines: [] };
                 inExp = false;
                 continue;
             }
+
+            // 2. Numbered question header (e.g. "2. ...") starts a new question if options follow!
+            const nM = ln.match(numHeaderRe);
+            if (nM && nextNonEmptyLooksLikeOption(i)) {
+                pushCurrent();
+                cur = { question: nM[1].trim(), options: ["", "", "", ""], correctIndex: 0, expLines: [] };
+                inExp = false;
+                continue;
+            }
+
+            // 3. Start first question if none yet
             if (!cur) {
-                const nM = ln.match(numHeaderRe);
                 cur = { question: nM ? nM[1].trim() : ln, options: ["", "", "", ""], correctIndex: 0, expLines: [] };
                 inExp = false;
                 continue;
             }
 
-            // Inside Solution / Extra Notes mode: collect ALL subsequent lines until next Q
+            // 4. Inside Solution / Extra Notes mode: collect lines until next question header
             if (inExp) {
                 cur.expLines.push(ln);
                 continue;
             }
 
+            // 5. Answer line
             const ansM = ln.match(ansLineRe);
-            if (ansM) {
+            if (ansM && cur.options[0] && cur.options[1]) {
                 const key = ansM[1].toUpperCase();
                 if (letterMap[key] !== undefined) cur.correctIndex = letterMap[key];
                 continue;
             }
 
+            // 6. Solution / Explanation header
             const expM = ln.match(expHeaderRe);
-            if (expM) {
+            if (expM && cur.options[0] && cur.options[1]) {
                 inExp = true;
-                if (expM[1] && expM[1].trim()) {
+                if (expM[1] && expM[1].trim() && !emptyTemplateRe.test(expM[1].trim())) {
                     cur.expLines.push(expM[1].trim());
                 }
                 continue;
             }
 
+            // 7. Option line (A / B / C / D / क / ख / ग / घ)
             const optM = ln.match(optLineRe);
             if (optM) {
                 const key = optM[1].toUpperCase();
@@ -755,10 +820,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 continue;
             }
 
-            // If user wrote bullets/notes right after Ans: without "Exp:" label, capture them automatically!
-            if (cur.options[0] && cur.options[1] && /^[•●▪▸\-\*→]/.test(ln)) {
+            // 8. Bullet notes right after options/answer without explicit "Solution:" label
+            if (cur.options[0] && cur.options[1] && /^[•●▪▸►\-\*→]/.test(ln)) {
                 inExp = true;
                 cur.expLines.push(ln);
+            } else if (!cur.options[0]) {
+                // Multi-line question stem before option A!
+                cur.question += " " + ln;
             }
         }
         pushCurrent();
@@ -1027,6 +1095,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const editId = document.getElementById("quiz-edit-id").value;
+        const reqLimit = Math.max(0, Number(document.getElementById("quiz-q-limit").value) || 0);
+        if (fmt === "mcq" && reqLimit > 0 && cleanedQuestions.length < reqLimit) {
+            const okProceed = confirm(
+                `चेतावनी: आपने "Questions to Show" में ${reqLimit} दिया है, लेकिन केवल ${cleanedQuestions.length} पूरे प्रश्न (A, B, C, D सहित) पाए गए।\n\nक्या आप फिर भी सेव करना चाहते हैं? (Cancel दबाकर फॉर्म जांचें)`
+            );
+            if (!okProceed) return;
+        }
+
         const payload = {
             id: editId || window.DJCCData.generateId("quiz"),
             classId: document.getElementById("quiz-class").value,
@@ -1039,7 +1115,7 @@ document.addEventListener("DOMContentLoaded", function () {
             title: document.getElementById("quiz-title").value.trim(),
             description: document.getElementById("quiz-description").value.trim(),
             timeLimit: Math.max(1, Number(document.getElementById("quiz-time").value) || 10),
-            questionLimit: Math.max(0, Number(document.getElementById("quiz-q-limit").value) || 0),
+            questionLimit: reqLimit,
             positiveMarks: Math.max(0.5, Number(document.getElementById("quiz-pos-marks").value) || 1),
             negativeMarks: Math.max(0, Number(document.getElementById("quiz-neg-marks").value) || 0),
             passingPercent: Math.min(100, Math.max(1, Number(document.getElementById("quiz-pass-pct").value) || 40)),
@@ -1092,13 +1168,16 @@ document.addEventListener("DOMContentLoaded", function () {
         countLabel.textContent = filtered.length;
         tbody.innerHTML = filtered.length ? filtered.map(q => {
             const labels = window.DJCCData.getHierarchyLabels(data, q);
-            const hasQs = Array.isArray(q.questions) && q.questions.length > 0;
+            const qList = Array.isArray(q.questions) ? q.questions : [];
+            const hasQs = qList.length > 0;
             const fmt = hasQs ? "mcq" : (q.format || "mcq");
             const cat = q.category || "unit";
             const status = q.status || "published";
+            const withSol = qList.filter(x => x && String(x.explanation || "").trim().length > 0).length;
+            const shortWarn = (fmt === "mcq" && q.questionLimit > 0 && qList.length < q.questionLimit);
             const metaText = fmt === "mcq"
-                ? `${(q.questions || []).length} Qs${q.questionLimit ? ` (show ${q.questionLimit})` : ""}`
-                : fmt === "text" ? "Text Paper" : "PDF File";
+                ? `<strong>${qList.length} Qs</strong>${q.questionLimit ? `<br><small style="color:${shortWarn ? "#dc2626" : "#64748b"};">${shortWarn ? "⚠️ Target: " : "Show: "}${q.questionLimit}</small>` : `<br><small style="color:#64748b;">Show: All</small>`}${withSol > 0 ? `<br><span class="tag tag-pass" style="margin-top:3px;"><i class="fas fa-lightbulb"></i> ${withSol}/${qList.length} Sol</span>` : ""}`
+                : fmt === "text" ? "<strong>Text Paper</strong>" : "<strong>PDF File</strong>";
             const marksInfo = `+${q.positiveMarks || 1}/-${q.negativeMarks || 0}`;
             return `
                 <tr>
@@ -1114,7 +1193,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         ${labels.branchName ? `<br><span class="tag tag-branch">${esc(labels.branchName)}</span>` : ""}
                     </td>
                     <td>${cat === "unit" ? esc(labels.unitName) : `<em>${esc(CAT_LABELS[cat])}</em>`}</td>
-                    <td><strong>${metaText}</strong></td>
+                    <td style="white-space:nowrap;">${metaText}</td>
                     <td>
                         <div class="table-actions">
                             ${fmt === "mcq" ? `<a href="test.html?id=${encodeURIComponent(q.id)}" target="_blank" class="action-icon-btn" title="Open CBT Test"><i class="fas fa-play"></i></a>` : ""}
