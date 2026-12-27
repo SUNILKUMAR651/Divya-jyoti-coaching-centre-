@@ -1184,6 +1184,27 @@ button, input, select, textarea {
     font-weight: 500;
 }
 
+.faculty-experience {
+    margin-top: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gray-700, #374151);
+    background: var(--gray-100);
+    border: 1px solid var(--gray-200);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    text-align: center;
+}
+
+.faculty-experience i {
+    color: var(--primary);
+    font-size: 0.7rem;
+}
+
 /* ==========================================================================
    Results & Hall of Fame Showcase
    ========================================================================== */
