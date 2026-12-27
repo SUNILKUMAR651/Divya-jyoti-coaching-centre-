@@ -1373,7 +1373,7 @@ document.addEventListener("DOMContentLoaded", function () {
             body: JSON.stringify({
                 contents: [{
                     parts: [{
-                        text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883, offers coaching for Classes 1 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
+                        text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883 / 7856094083, offers coaching for Classes 1 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
                     }]
                 }]
             })
@@ -1461,4 +1461,139 @@ document.addEventListener("DOMContentLoaded", function () {
             addMessage('नमस्ते! 🙏 मैं दिव्य ज्योति कोचिंग सेंटर का AI स्टडी असिस्टेंट हूँ। कक्षा 6 से 12 तक के किसी भी विषय या नामांकन से जुड़ा सवाल पूछें!', false);
         }, 500);
     }
+
+    // =========================================================================
+    // 8. Student & Parent Reviews (Submit & Display)
+    // =========================================================================
+    const REVIEWS_STORAGE_KEY = 'djcc_student_reviews_v1';
+    const reviewForm = document.getElementById('review-form');
+    const reviewsListEl = document.getElementById('reviews-list');
+    const reviewFeedbackEl = document.getElementById('review-form-feedback');
+    const reviewRatingInput = document.getElementById('review-rating');
+    const starPickButtons = document.querySelectorAll('.star-pick-btn');
+
+    function escapeReviewHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function loadSavedReviews() {
+        try {
+            const raw = localStorage.getItem(REVIEWS_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+            return [];
+        }
+    }
+
+    function saveReviews(list) {
+        try {
+            localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(list));
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function updateStarPicker(rating) {
+        const val = Math.max(1, Math.min(5, Number(rating) || 5));
+        if (reviewRatingInput) reviewRatingInput.value = String(val);
+        starPickButtons.forEach((btn) => {
+            const starVal = Number(btn.getAttribute('data-rating') || 0);
+            btn.classList.toggle('active', starVal <= val);
+            btn.setAttribute('aria-pressed', starVal <= val ? 'true' : 'false');
+        });
+    }
+
+    function renderReviews() {
+        if (!reviewsListEl) return;
+        const reviews = loadSavedReviews();
+        if (reviews.length === 0) {
+            reviewsListEl.innerHTML = `
+                <div class="reviews-empty-state">
+                    <i class="fas fa-comment-dots"></i>
+                    <p>अभी कोई समीक्षा नहीं जोड़ी गई है। सबसे पहले अपना अनुभव साझा करें!</p>
+                </div>
+            `;
+            return;
+        }
+        reviewsListEl.innerHTML = reviews.map((rev) => {
+            const starsCount = Math.max(1, Math.min(5, Number(rev.rating) || 5));
+            const starsHtml = '<i class="fas fa-star"></i>'.repeat(starsCount) +
+                '<i class="far fa-star"></i>'.repeat(5 - starsCount);
+            const roleBadge = rev.role ? `<span>${escapeReviewHtml(rev.role)}</span>` : '<span>छात्र / अभिभावक</span>';
+            const dateLine = rev.date ? `<div class="review-date">${escapeReviewHtml(rev.date)}</div>` : '';
+            return `
+                <div class="review-card">
+                    <div class="review-stars">${starsHtml}</div>
+                    <p>"${escapeReviewHtml(rev.message)}"</p>
+                    <div class="reviewer-meta">
+                        <h5>${escapeReviewHtml(rev.name)}</h5>
+                        ${roleBadge}
+                    </div>
+                    ${dateLine}
+                </div>
+            `;
+        }).join('');
+    }
+
+    if (starPickButtons.length > 0) {
+        starPickButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                updateStarPicker(btn.getAttribute('data-rating'));
+            });
+        });
+        updateStarPicker(5);
+    }
+
+    if (reviewForm) {
+        reviewForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('reviewer-name');
+            const roleInput = document.getElementById('reviewer-role');
+            const msgInput = document.getElementById('reviewer-message');
+            const name = nameInput ? nameInput.value.trim() : '';
+            const role = roleInput ? roleInput.value.trim() : '';
+            const message = msgInput ? msgInput.value.trim() : '';
+            const rating = reviewRatingInput ? Number(reviewRatingInput.value) || 5 : 5;
+
+            if (!name || !message) {
+                alert('कृपया अपना नाम और समीक्षा लिखें!');
+                return;
+            }
+
+            const existing = loadSavedReviews();
+            existing.unshift({
+                id: Date.now(),
+                name,
+                role,
+                message,
+                rating: Math.max(1, Math.min(5, rating)),
+                date: new Date().toLocaleDateString('hi-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric'
+                })
+            });
+            saveReviews(existing.slice(0, 100));
+            renderReviews();
+            reviewForm.reset();
+            updateStarPicker(5);
+
+            if (reviewFeedbackEl) {
+                reviewFeedbackEl.textContent = 'धन्यवाद! आपकी समीक्षा सफलतापूर्वक जोड़ दी गई है।';
+                reviewFeedbackEl.classList.add('show');
+                setTimeout(() => {
+                    reviewFeedbackEl.classList.remove('show');
+                }, 4000);
+            }
+        });
+    }
+
+    renderReviews();
 });

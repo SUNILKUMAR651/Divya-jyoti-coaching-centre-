@@ -166,6 +166,18 @@ button, input, select, textarea {
     text-decoration: underline;
 }
 
+.top-bar-phones {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.top-bar-sep {
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 400;
+}
+
 /* ==========================================================================
    Navigation Bar (Glassmorphic & Sticky)
    ========================================================================== */
@@ -1343,6 +1355,157 @@ button, input, select, textarea {
     font-weight: 700;
     padding: 2px 8px;
     border-radius: var(--radius-full);
+}
+
+/* Review Submission Form */
+.review-form-card {
+    background: var(--white);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+    margin-bottom: 18px;
+}
+
+.review-form-card h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.review-form-card h4 i {
+    color: var(--primary);
+}
+
+.review-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.review-form-card .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm, 8px);
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--dark);
+    background: var(--gray-50, #f8fafc);
+}
+
+.review-form-card .form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--white);
+}
+
+.review-form-card textarea.form-control {
+    min-height: 78px;
+    resize: vertical;
+    margin-bottom: 10px;
+}
+
+.star-rating-picker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.star-rating-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--gray-600);
+    margin-right: 4px;
+}
+
+.star-pick-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1.25rem;
+    color: #cbd5e1;
+    padding: 2px;
+    line-height: 1;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.star-pick-btn.active,
+.star-pick-btn:hover {
+    color: #f59e0b;
+    transform: scale(1.1);
+}
+
+.btn-submit-review {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--primary), #f59e0b);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.btn-submit-review:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(255, 107, 0, 0.25);
+}
+
+.review-form-feedback {
+    margin-top: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #166534;
+    display: none;
+}
+
+.review-form-feedback.show {
+    display: block;
+}
+
+.reviews-empty-state {
+    background: var(--white);
+    border-radius: var(--radius-md);
+    padding: 22px 18px;
+    text-align: center;
+    border: 1px dashed var(--gray-300, #cbd5e1);
+    color: var(--gray-600);
+    font-size: 0.88rem;
+}
+
+.reviews-empty-state i {
+    font-size: 1.5rem;
+    color: var(--primary);
+    opacity: 0.7;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.review-date {
+    font-size: 0.75rem;
+    color: var(--gray-500, #64748b);
+    margin-top: 6px;
+}
+
+@media (max-width: 560px) {
+    .review-form-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* FAQ Accordion */

@@ -31,11 +31,15 @@
         <div class="container top-bar-content">
             <div class="top-bar-left">
                 <span class="badge-pulse"><i class="fas fa-bullhorn"></i> New Batch</span>
-                <span>सत्र 2026-27 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>
+                <span>सत्र 2027-28 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>
             </div>
             <div class="top-bar-right">
-                <a href="tel:9931922883"><i class="fas fa-phone-alt"></i> 9931922883</a>
-                <a href="https://chat.whatsapp.com/CsTZAghEfgQ5LmTQoqDaZi" target="_blank"><i class="fab fa-whatsapp"></i> WhatsApp Group</a>
+                <span class="top-bar-phones">
+                    <a href="tel:9931922883"><i class="fas fa-phone-alt"></i> 9931922883</a>
+                    <span class="top-bar-sep">|</span>
+                    <a href="tel:7856094083">7856094083</a>
+                </span>
+                <a href="https://chat.whatsapp.com/DErx20TpkViKIJHnQAfdDl?s=sh&p=a&iam=2" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> WhatsApp Group</a>
             </div>
         </div>
     </div>
@@ -135,14 +139,14 @@
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
                     <div class="stat-info">
-                        <h3 class="stat-number" data-count="500">0</h3>
+                        <h3 class="stat-number" data-count="50">0</h3>
                         <p>टॉपर छात्र (400+ अंक)</p>
                     </div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
                     <div class="stat-info">
-                        <h3 class="stat-number" data-count="10">0</h3>
+                        <h3 class="stat-number" data-count="15">0</h3>
                         <p>वर्षों का अटूट विश्वास</p>
                     </div>
                 </div>
@@ -231,7 +235,7 @@
                         </div>
                         <div class="director-info">
                             <h4>Bhola Jee</h4>
-                            <span class="director-badge">Co-Director & Head Mentor</span>
+                            <span class="director-badge">Co-Director</span>
                             <p>"निरंतर अभ्यास, सही रणनीति और लगन ही सफलता की कुंजी है। हम छात्रों के हर कदम पर साथ खड़े हैं।"</p>
                         </div>
                     </div>
@@ -247,7 +251,7 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-badge"><i class="fas fa-graduation-cap"></i> Our Academic Programs</span>
-                <h2 class="section-title">सत्र 2026-27 के लिए <span>विशेष बैचेस</span></h2>
+                <h2 class="section-title">सत्र 2027-28 के लिए <span>विशेष बैचेस</span></h2>
                 <p class="section-subtitle">प्रत्येक कक्षा के पाठ्यक्रम और बोर्ड परीक्षा पैटर्न को ध्यान में रखकर तैयार किए गए लक्षित बैच।</p>
             </div>
 
@@ -258,7 +262,7 @@
                     <div class="course-header">
                         <div class="course-icon"><i class="fas fa-trophy"></i></div>
                         <h3>कक्षा 10वीं बोर्ड टॉपर बैच</h3>
-                        <span class="course-target">Target 450+ Marks (BSEB 2026)</span>
+                        <span class="course-target">Target 450+ Marks (BSEB 2027-28)</span>
                     </div>
                     <ul class="course-features">
                         <li><i class="fas fa-check-circle"></i> गणित, विज्ञान, सामाजिक विज्ञान, हिंदी व संस्कृत</li>
@@ -687,40 +691,30 @@
                 <!-- Column 1: Testimonials -->
                 <div class="tf-column">
                     <h3><i class="fas fa-quote-left"></i> छात्र एवं अभिभावक समीक्षा</h3>
-                    <div class="reviews-list">
-                        <div class="review-card">
-                            <div class="review-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                    <div class="review-form-card">
+                        <h4><i class="fas fa-pen-to-square"></i> अपनी समीक्षा लिखें (Write a Review)</h4>
+                        <form id="review-form">
+                            <div class="star-rating-picker" role="group" aria-label="Rating">
+                                <span class="star-rating-label">रेटिंग:</span>
+                                <button type="button" class="star-pick-btn active" data-rating="1" aria-label="1 Star"><i class="fas fa-star"></i></button>
+                                <button type="button" class="star-pick-btn active" data-rating="2" aria-label="2 Stars"><i class="fas fa-star"></i></button>
+                                <button type="button" class="star-pick-btn active" data-rating="3" aria-label="3 Stars"><i class="fas fa-star"></i></button>
+                                <button type="button" class="star-pick-btn active" data-rating="4" aria-label="4 Stars"><i class="fas fa-star"></i></button>
+                                <button type="button" class="star-pick-btn active" data-rating="5" aria-label="5 Stars"><i class="fas fa-star"></i></button>
+                                <input type="hidden" id="review-rating" value="5">
                             </div>
-                            <p>"शर्मा सर और भोला सर के मार्गदर्शन में मैंने 10वीं बोर्ड परीक्षा में 427 अंक प्राप्त किए। यहाँ के वीकली टेस्ट और पीडीएफ नोट्स ने मेरी बहुत मदद की।"</p>
-                            <div class="reviewer-meta">
-                                <h5>कल्याणी कुमारी</h5>
-                                <span>10th Board (427/500)</span>
+                            <div class="review-form-grid">
+                                <input type="text" id="reviewer-name" class="form-control" placeholder="आपका नाम *" required>
+                                <input type="text" id="reviewer-role" class="form-control" placeholder="कक्षा / भूमिका (उदा. 10th / अभिभावक)">
                             </div>
-                        </div>
-
-                        <div class="review-card">
-                            <div class="review-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-                            </div>
-                            <p>"12वीं आर्ट्स में इतिहास और भूगोल की इतनी बेहतरीन तैयारी सीतामढ़ी में कहीं और नहीं मिलती। शिक्षकों का समझाने का तरीका बहुत सरल और प्रभावी है।"</p>
-                            <div class="reviewer-meta">
-                                <h5>अमित कुमार</h5>
-                                <span>12th Arts (425/500)</span>
-                            </div>
-                        </div>
-
-                        <div class="review-card">
-                            <div class="review-stars">
-                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-                            </div>
-                            <p>"अनुशासन, समय की पाबंदी और कमजोर छात्रों पर विशेष ध्यान देने की वजह से मेरे दोनों बच्चे इसी कोचिंग में पढ़ते हैं और उनका रिजल्ट बहुत अच्छा है।"</p>
-                            <div class="reviewer-meta">
-                                <h5> Sushil Sir</h5>
-                                <span>अभिभावक</span>
-                            </div>
-                        </div>
+                            <textarea id="reviewer-message" class="form-control" placeholder="कोचिंग के बारे में अपना अनुभव लिखें... *" required></textarea>
+                            <button type="submit" class="btn-submit-review">
+                                <i class="fas fa-paper-plane"></i> समीक्षा सबमिट करें
+                            </button>
+                            <p class="review-form-feedback" id="review-form-feedback" role="status"></p>
+                        </form>
                     </div>
+                    <div class="reviews-list" id="reviews-list"></div>
                 </div>
 
                 <!-- Column 2: FAQ Accordion -->
@@ -733,7 +727,7 @@
                                 <i class="fas fa-chevron-down"></i>
                             </div>
                             <div class="faq-answer">
-                                नए सत्र 2026-27 के लिए सभी कक्षाओं (6वीं से 12वीं) में नामांकन प्रारंभ हो चुका है। आप सीधे कोचिंग सेंटर आकर या वेबसाइट पर दिए गए फॉर्म के माध्यम से ऑनलाइन जानकारी प्राप्त कर सकते हैं।
+                                नए सत्र 2027-28 के लिए सभी कक्षाओं (6वीं से 12वीं) में नामांकन प्रारंभ हो चुका है। आप सीधे कोचिंग सेंटर आकर या वेबसाइट पर दिए गए फॉर्म के माध्यम से ऑनलाइन जानकारी प्राप्त कर सकते हैं।
                             </div>
                         </div>
 
@@ -763,7 +757,7 @@
                                 <i class="fas fa-chevron-down"></i>
                             </div>
                             <div class="faq-answer">
-                                कोचिंग सेंटर पारसौनी खिरोधर (सीतामढ़ी, बिहार - 843325) में स्थित है। आप प्रतिदिन प्रातः 6:00 बजे से सायं 6:00 बजे तक मोबाइल नंबर 9931922883 पर संपर्क कर सकते हैं।
+                                कोचिंग सेंटर पारसौनी खिरोधर (सीतामढ़ी, बिहार - 843325) में स्थित है। आप प्रतिदिन प्रातः 6:00 बजे से सायं 6:00 बजे तक मोबाइल नंबर 9931922883 / 7856094083 पर संपर्क कर सकते हैं।
                             </div>
                         </div>
                     </div>
@@ -799,7 +793,7 @@
                             <div class="contact-detail-icon"><i class="fas fa-phone-volume"></i></div>
                             <div class="contact-detail-text">
                                 <h4>कॉल / संपर्क सूत्र</h4>
-                                <p><a href="tel:9931922883">+91 9931922883</a> / <a href="tel:9508008724">+91 9508008724</a></p>
+                                <p><a href="tel:9931922883">+91 9931922883</a> / <a href="tel:7856094083">+91 7856094083</a></p>
                             </div>
                         </div>
 
@@ -807,7 +801,7 @@
                             <div class="contact-detail-icon"><i class="fab fa-whatsapp"></i></div>
                             <div class="contact-detail-text">
                                 <h4>व्हाट्सएप सपोर्ट</h4>
-                                <p><a href="https://wa.me/919931922883" target="_blank">+91 9931922883 (Direct Chat)</a></p>
+                                <p><a href="https://wa.me/919931922883" target="_blank" rel="noopener noreferrer">+91 9931922883</a> / <a href="https://wa.me/917856094083" target="_blank" rel="noopener noreferrer">+91 7856094083</a> (Direct Chat)</p>
                             </div>
                         </div>
 
@@ -914,7 +908,7 @@
                     </p>
                     <div class="social-icons">
                         <a href="https://www.youtube.com" target="_blank" class="social-icon" title="YouTube"><i class="fab fa-youtube"></i></a>
-                        <a href="https://chat.whatsapp.com/CsTZAghEfgQ5LmTQoqDaZi" target="_blank" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://chat.whatsapp.com/DErx20TpkViKIJHnQAfdDl?s=sh&p=a&iam=2" target="_blank" rel="noopener noreferrer" class="social-icon" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                         <a href="https://t.me/smartbytes431" target="_blank" class="social-icon" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
                         <a href="https://www.instagram.com" target="_blank" class="social-icon" title="Instagram"><i class="fab fa-instagram"></i></a>
                         <a href="https://www.facebook.com" target="_blank" class="social-icon" title="Facebook"><i class="fab fa-facebook-f"></i></a>
@@ -954,7 +948,7 @@
                         <i class="fas fa-map-marker-alt text-primary"></i> परसौनी खिरोधर, सीतामढ़ी - 843325 (बिहार)
                     </p>
                     <p style="color: #94a3b8; font-size: 0.88rem; margin-bottom: 10px;">
-                        <i class="fas fa-phone-alt text-primary"></i> <a href="tel:9931922883" style="color: #ff9e42;">9931922883</a>
+                        <i class="fas fa-phone-alt text-primary"></i> <a href="tel:9931922883" style="color: #ff9e42;">9931922883</a> | <a href="tel:7856094083" style="color: #ff9e42;">7856094083</a>
                     </p>
                     <p style="color: #94a3b8; font-size: 0.88rem;">
                         <i class="fas fa-envelope text-primary"></i> contact@divyajyoti.edu
