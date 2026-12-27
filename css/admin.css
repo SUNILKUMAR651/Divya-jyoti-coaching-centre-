@@ -1409,3 +1409,42 @@ h1, h2, h3, h4 {
 .sol-pt-tag.trick { background: #ede9fe; color: #6d28d9; }
 .sol-pt-tag.imp { background: #fee2e2; color: #b91c1c; }
 .sol-pt-tag.example { background: #dcfce7; color: #15803d; }
+
+/* Unit / Section Editor Quick Chips & Tree Edit Button */
+.ue-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ue-chip {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--secondary);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ue-chip:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.tree-unit-edit {
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    cursor: pointer;
+    font-size: 0.75rem;
+}
+
+.tree-unit-edit:hover {
+    color: #1d4ed8;
+}

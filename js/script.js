@@ -205,6 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
         classId: "10",
         subjectId: "science",
         branchId: "physics",
+        category: "all", // 'all' | 'unit' | 'full' | 'model' | 'pyq' | 'formula'
         openUnits: new Set()
     };
 
@@ -224,6 +225,23 @@ document.addEventListener("DOMContentLoaded", function () {
         pyq: "PYQ",
         model: "Model Paper"
     };
+
+    const NOTE_CAT_LABELS = {
+        unit: "Unit-Wise",
+        full: "Full Notes",
+        model: "Model Paper",
+        pyq: "PYQ Paper",
+        formula: "Formula Sheet"
+    };
+
+    document.querySelectorAll("#notes-category-bar .quiz-cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#notes-category-bar .quiz-cat-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            notesState.category = btn.dataset.cat;
+            renderHubSection("notes", notesState);
+        });
+    });
 
     document.querySelectorAll("#quiz-category-bar .quiz-cat-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -396,22 +414,22 @@ document.addEventListener("DOMContentLoaded", function () {
             branchTabsEl.innerHTML = "";
         }
 
-        // 4) Gather Units & Filter Items
+        // 4) Gather Units & Filter Items (include subject-wide items with empty branchId on branched subjects like Science/SST!)
         const units = activeBranch ? (activeBranch.units || []) : (activeSubject ? (activeSubject.units || []) : []);
         const filteredItems = sourceItems.filter(item => {
             if (item.classId !== activeClass.id) return false;
             if (item.subjectId !== activeSubject.id) return false;
-            if (activeSubject.hasBranches && item.branchId !== state.branchId) return false;
-            if (isQuiz && state.category && state.category !== "all" && (item.category || "unit") !== state.category) return false;
+            if (activeSubject.hasBranches && item.branchId && item.branchId !== state.branchId) return false;
+            if (state.category && state.category !== "all" && (item.category || "unit") !== state.category) return false;
             return true;
         });
 
-        const specialItems = isQuiz
-            ? filteredItems.filter(q => ["full", "pyq", "model"].includes(q.category || "unit"))
-            : [];
-        const unitScopedItems = isQuiz
-            ? filteredItems.filter(q => (q.category || "unit") === "unit")
-            : filteredItems;
+        const isSpecialCat = (cat) => isQuiz
+            ? ["full", "pyq", "model"].includes(cat || "unit")
+            : ["full", "pyq", "model", "formula"].includes(cat || "unit");
+
+        const specialItems = filteredItems.filter(x => isSpecialCat(x.category) || (!x.unitId && activeSubject.hasBranches && !x.branchId));
+        const unitScopedItems = filteredItems.filter(x => !specialItems.includes(x));
 
         function buildQuizCardHtml(quiz) {
             const hasQuestions = Array.isArray(quiz.questions) && quiz.questions.length > 0;
@@ -501,35 +519,104 @@ document.addEventListener("DOMContentLoaded", function () {
             `;
         }
 
-        // Render Featured Special Papers (Full Test / PYQ / Model Paper)
-        const specialContainer = document.getElementById("quiz-special-container");
-        if (isQuiz && specialContainer) {
+        function buildNoteCardHtml(note) {
+            const isText = note.format === "text";
+            const cat = note.category || "unit";
+            const catLabel = NOTE_CAT_LABELS[cat] || "Notes";
+            const isFullSubj = activeSubject && activeSubject.hasBranches && !note.branchId;
+            const scopeTag = isFullSubj ? ` • Full ${activeSubject.name.split(" ")[0]}` : "";
+            if (isText) {
+                return `
+                <div class="note-card dynamic-note-card">
+                    <div class="note-card-top">
+                        <span class="note-subject-tag">${esc(cat !== "unit" ? catLabel : (note.badge || "Notes"))}${esc(scopeTag)}</span>
+                        <span class="note-type-badge"><i class="fas fa-align-left text-primary"></i> Text Note</span>
+                    </div>
+                    <h4>${esc(note.title)}</h4>
+                    <p>${esc(note.description)}</p>
+                    <div class="note-card-bottom">
+                        <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                        <div class="note-card-actions">
+                            <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
+                                <i class="fas fa-eye"></i> Read Note
+                            </button>
+                            <button type="button" class="btn-drive-dl btn-dl-text-item" data-kind="note" data-id="${esc(note.id)}" style="border:none;cursor:pointer;">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+            const dlUrl = getDownloadUrl(note.url);
+            const isDataUrl = /^data:/i.test(String(note.url || ""));
+            return `
+            <div class="note-card dynamic-note-card">
+                <div class="note-card-top">
+                    <span class="note-subject-tag">${esc(cat !== "unit" ? catLabel : (note.badge || "Notes"))}${esc(scopeTag)}</span>
+                    <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> ${esc(note.type || "PDF File")}</span>
+                </div>
+                <h4>${esc(note.title)}</h4>
+                <p>${esc(note.description)}</p>
+                <div class="note-card-bottom">
+                    <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                    <div class="note-card-actions">
+                        <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
+                        <a href="${esc(dlUrl)}" ${isDataUrl ? `download="${esc(note.title)}.pdf"` : `target="_blank" rel="noopener noreferrer"`} class="btn-drive-dl">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+
+        // Render Featured Special Papers (Full Test/Notes, PYQ, Model Paper, Formula Sheet)
+        const specialContainer = document.getElementById(isQuiz ? "quiz-special-container" : "notes-special-container");
+        if (specialContainer) {
             if (specialItems.length) {
+                const headingText = isQuiz
+                    ? `Full Test, PYQ &amp; Model Papers (${specialItems.length})`
+                    : `Full Notes, Model Papers, PYQ &amp; Formula Sheets (${specialItems.length})`;
                 specialContainer.style.display = "block";
                 specialContainer.innerHTML = `
                     <div class="special-papers-box">
-                        <h4 class="special-papers-title"><i class="fas fa-star"></i> Full Test, PYQ &amp; Model Papers (${specialItems.length})</h4>
-                        <div class="notes-grid">${specialItems.map(buildQuizCardHtml).join("")}</div>
+                        <h4 class="special-papers-title"><i class="fas fa-star"></i> ${headingText}</h4>
+                        <div class="notes-grid">${specialItems.map(isQuiz ? buildQuizCardHtml : buildNoteCardHtml).join("")}</div>
                     </div>
                 `;
                 specialContainer.querySelectorAll(".btn-dl-text-item").forEach(btn => {
                     btn.addEventListener("click", () => {
-                        const item = data.quizzes.find(x => x.id === btn.dataset.id);
+                        const list = btn.dataset.kind === "quiz" ? data.quizzes : data.notes;
+                        const item = list.find(x => x.id === btn.dataset.id);
                         if (item) downloadTextItem(item);
                     });
                 });
-                specialContainer.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
-                    btn.addEventListener("click", () => {
-                        const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
-                        if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                if (isQuiz) {
+                    specialContainer.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                            if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                        });
                     });
-                });
-                specialContainer.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
-                    btn.addEventListener("click", () => {
-                        const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
-                        if (quiz) openNotePreviewModal(quiz, data);
+                    specialContainer.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
+                            if (quiz) openNotePreviewModal(quiz, data);
+                        });
                     });
-                });
+                } else {
+                    specialContainer.querySelectorAll(".btn-preview-note").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            const note = data.notes.find(n => n.id === btn.getAttribute("data-note-id"));
+                            if (!note) return;
+                            if (note.format === "text") openTextPreviewModal(note, data, "Text Note");
+                            else openNotePreviewModal(note, data);
+                        });
+                    });
+                }
             } else {
                 specialContainer.style.display = "none";
                 specialContainer.innerHTML = "";
@@ -545,7 +632,7 @@ document.addEventListener("DOMContentLoaded", function () {
             summaryBarEl.innerHTML = `
                 <div class="hub-breadcrumb"><i class="fas ${isQuiz ? "fa-clipboard-question" : "fa-folder-open"}"></i> <strong>${esc(pathText)}</strong></div>
                 <div class="hub-summary-stats">
-                    <span><i class="fas fa-layer-group"></i> ${units.length} Units</span>
+                    <span><i class="fas fa-layer-group"></i> ${units.length} Sections</span>
                     <span><i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${filteredItems.length} ${isQuiz ? "Test Quizzes" : "Notes"}</span>
                     ${units.length > 1 ? `
                         <button type="button" class="btn-toggle-all-units" data-action="${allOpen ? "collapse" : "expand"}">
@@ -591,13 +678,15 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        // Hide unit accordions when filtering specifically for Full/PYQ/Model Papers
-        if (isQuiz && ["full", "pyq", "model"].includes(state.category)) {
+        // Hide unit accordions when filtering specifically for Full/PYQ/Model/Formula
+        const specialCatsList = isQuiz ? ["full", "pyq", "model"] : ["full", "pyq", "model", "formula"];
+        if (specialCatsList.includes(state.category)) {
+            const labelMap = isQuiz ? CAT_LABELS : NOTE_CAT_LABELS;
             unitsContainerEl.innerHTML = specialItems.length ? "" : `
                 <div class="hub-empty-state">
                     <i class="fas fa-file-circle-question"></i>
-                    <h4>अभी इस कैटेगरी में कोई ${esc(CAT_LABELS[state.category])} उपलब्ध नहीं है</h4>
-                    <p>Admin Panel से नया ${esc(CAT_LABELS[state.category])} अपलोड करें।</p>
+                    <h4>अभी इस कैटेगरी में कोई ${esc(labelMap[state.category])} उपलब्ध नहीं है</h4>
+                    <p>Admin Panel से नया ${esc(labelMap[state.category])} अपलोड करें।</p>
                 </div>
             `;
             return;
@@ -606,64 +695,19 @@ document.addEventListener("DOMContentLoaded", function () {
         unitsContainerEl.innerHTML = units.map(unit => {
             const unitItems = unitScopedItems.filter(item => item.unitId === unit.id);
             const isOpen = state.openUnits.has(unit.id);
+            const badgeLabel = (window.DJCCData && window.DJCCData.getUnitBadgeLabel)
+                ? window.DJCCData.getUnitBadgeLabel(unit)
+                : (`Unit ${unit.number}`);
 
             const cardsHtml = isQuiz
                 ? unitItems.map(buildQuizCardHtml).join("")
-                : unitItems.map(note => {
-                    const isText = note.format === "text";
-                    if (isText) {
-                        return `
-                        <div class="note-card dynamic-note-card">
-                            <div class="note-card-top">
-                                <span class="note-subject-tag">${esc(note.badge || "Notes")}</span>
-                                <span class="note-type-badge"><i class="fas fa-align-left text-primary"></i> Text Note</span>
-                            </div>
-                            <h4>${esc(note.title)}</h4>
-                            <p>${esc(note.description)}</p>
-                            <div class="note-card-bottom">
-                                <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
-                                <div class="note-card-actions">
-                                    <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
-                                        <i class="fas fa-eye"></i> Read Note
-                                    </button>
-                                    <button type="button" class="btn-drive-dl btn-dl-text-item" data-kind="note" data-id="${esc(note.id)}" style="border:none;cursor:pointer;">
-                                        <i class="fas fa-download"></i> Download
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        `;
-                    }
-                    const dlUrl = getDownloadUrl(note.url);
-                    const isDataUrl = /^data:/i.test(String(note.url || ""));
-                    return `
-                    <div class="note-card dynamic-note-card">
-                        <div class="note-card-top">
-                            <span class="note-subject-tag">${esc(note.badge || "Notes")}</span>
-                            <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> ${esc(note.type || "PDF File")}</span>
-                        </div>
-                        <h4>${esc(note.title)}</h4>
-                        <p>${esc(note.description)}</p>
-                        <div class="note-card-bottom">
-                            <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
-                            <div class="note-card-actions">
-                                <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
-                                    <i class="fas fa-eye"></i> Preview
-                                </button>
-                                <a href="${esc(dlUrl)}" ${isDataUrl ? `download="${esc(note.title)}.pdf"` : `target="_blank" rel="noopener noreferrer"`} class="btn-drive-dl">
-                                    <i class="fas fa-download"></i> Download
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    `;
-                }).join("");
+                : unitItems.map(buildNoteCardHtml).join("");
 
             return `
                 <div class="unit-accordion-item ${isQuiz ? "quiz-unit-accordion" : ""} ${isOpen ? "open" : ""}" data-unit-id="${esc(unit.id)}">
                     <button type="button" class="unit-accordion-header">
                         <div class="unit-header-left">
-                            <span class="unit-number-badge">Unit ${esc(unit.number)}</span>
+                            ${badgeLabel ? `<span class="unit-number-badge">${esc(badgeLabel)}</span>` : ""}
                             <span class="unit-title-text">${esc(unit.name)}</span>
                         </div>
                         <div class="unit-header-right">
@@ -677,7 +721,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         ${unitItems.length
                             ? `<div class="notes-grid">${cardsHtml}</div>`
                             : `<div class="unit-empty-inline">
-                                   <i class="far fa-clock"></i> इस यूनिट में अभी कोई ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} अपलोड नहीं हुआ है। जल्द ही उपलब्ध होगा!
+                                   <i class="far fa-clock"></i> इस सेक्शन में अभी कोई ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} अपलोड नहीं हुआ है। जल्द ही उपलब्ध होगा!
                                </div>`
                         }
                     </div>

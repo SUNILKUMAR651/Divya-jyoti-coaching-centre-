@@ -149,8 +149,16 @@ document.addEventListener("DOMContentLoaded", function () {
         if (subj && subj.hasBranches && subj.branches && subj.branches.length) {
             branchWrap.style.display = "flex";
             const prev = branchEl.value;
-            branchEl.innerHTML = subj.branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
-            if (prev && subj.branches.some(b => b.id === prev)) branchEl.value = prev;
+            const allowFull = (prefix === "note" || prefix === "quiz");
+            const fullOpt = allowFull
+                ? `<option value="__all__">🌐 संपूर्ण विषय (Full Subject)</option>`
+                : "";
+            branchEl.innerHTML = subj.branches.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("") + fullOpt;
+            if (prev === "__all__" && allowFull) {
+                branchEl.value = "__all__";
+            } else if (prev && subj.branches.some(b => b.id === prev)) {
+                branchEl.value = prev;
+            }
         } else {
             branchWrap.style.display = "none";
             branchEl.innerHTML = "";
@@ -158,20 +166,38 @@ document.addEventListener("DOMContentLoaded", function () {
         populateCascadeUnits(prefix);
     }
 
+    function getSelectedBranchValue(prefix) {
+        const el = document.getElementById(`${prefix}-branch`);
+        const v = el ? el.value : "";
+        return v === "__all__" ? "" : v;
+    }
+
     function populateCascadeUnits(prefix) {
         const unitEl = document.getElementById(`${prefix}-unit`);
         if (!unitEl) return;
         const clsId = document.getElementById(`${prefix}-class`).value;
         const subjId = document.getElementById(`${prefix}-subject`).value;
-        const branchId = document.getElementById(`${prefix}-branch`).value || "";
-        const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, branchId);
+        const rawBranch = document.getElementById(`${prefix}-branch`) ? document.getElementById(`${prefix}-branch`).value : "";
+        const subj = window.DJCCData.findSubject(data, clsId, subjId);
+        const fmtUnit = (u) => window.DJCCData.formatUnitFullName ? window.DJCCData.formatUnitFullName(u) : (`Unit ${u.number}: ${u.name}`);
+
+        if (subj && subj.hasBranches && rawBranch === "__all__") {
+            unitEl.innerHTML = `<option value="">— Full Subject (सभी शाखाएँ) —</option>`;
+            if (prefix === "note") syncNoteUnitRequirement();
+            if (prefix === "quiz") syncQuizUnitRequirement();
+            return;
+        }
+
+        const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, rawBranch || "");
         const prev = unitEl.value;
         if (units.length === 0) {
             unitEl.innerHTML = `<option value="">-- No units yet (click +) --</option>`;
         } else {
-            unitEl.innerHTML = units.map(u => `<option value="${esc(u.id)}">Unit ${esc(u.number)}: ${esc(u.name)}</option>`).join("");
+            unitEl.innerHTML = units.map(u => `<option value="${esc(u.id)}">${esc(fmtUnit(u))}</option>`).join("");
             if (prev && units.some(u => u.id === prev)) unitEl.value = prev;
         }
+        if (prefix === "note") syncNoteUnitRequirement();
+        if (prefix === "quiz") syncQuizUnitRequirement();
     }
 
     function setCascadeValues(prefix, classId, subjectId, branchId, unitId) {
@@ -183,7 +209,14 @@ document.addEventListener("DOMContentLoaded", function () {
         populateCascadeSubjects(prefix);
         if (subjectId) subjEl.value = subjectId;
         populateCascadeBranches(prefix);
-        if (branchId && branchEl) branchEl.value = branchId;
+        const subj = window.DJCCData.findSubject(data, classId, subjectId);
+        if (branchEl) {
+            if (subj && subj.hasBranches && !branchId && (prefix === "note" || prefix === "quiz")) {
+                branchEl.value = "__all__";
+            } else if (branchId) {
+                branchEl.value = branchId;
+            }
+        }
         populateCascadeUnits(prefix);
         if (unitId && unitEl) unitEl.value = unitId;
     }
@@ -194,80 +227,180 @@ document.addEventListener("DOMContentLoaded", function () {
         const branchEl = document.getElementById(`${prefix}-branch`);
         if (clsEl) clsEl.addEventListener("change", () => populateCascadeSubjects(prefix));
         if (subjEl) subjEl.addEventListener("change", () => populateCascadeBranches(prefix));
-        if (branchEl) branchEl.addEventListener("change", () => populateCascadeUnits(prefix));
+        if (branchEl) branchEl.addEventListener("change", () => {
+            if (branchEl.value === "__all__") {
+                const catEl = document.getElementById(`${prefix}-category`);
+                if (catEl && catEl.value === "unit") catEl.value = "full";
+            }
+            populateCascadeUnits(prefix);
+        });
+    }
+
+    // Editable Unit / Section Modal helpers (supports removing or renaming "Unit" prefix!)
+    const unitEditorModal = document.getElementById("unit-editor-modal");
+    const unitEditorForm = document.getElementById("unit-editor-form");
+    const ueLabelInput = document.getElementById("ue-label");
+    const ueNameInput = document.getElementById("ue-name");
+    const ueNumberInput = document.getElementById("ue-number");
+
+    function closeUnitEditorModal() {
+        if (!unitEditorModal) return;
+        unitEditorModal.classList.remove("active");
+        unitEditorModal.setAttribute("aria-hidden", "true");
+    }
+
+    function openUnitEditorModal(opts) {
+        if (!unitEditorModal || !unitEditorForm) return;
+        document.getElementById("ue-mode").value = opts.mode || "add";
+        document.getElementById("ue-prefix").value = opts.prefix || "";
+        document.getElementById("ue-class-id").value = opts.classId || "";
+        document.getElementById("ue-subject-id").value = opts.subjectId || "";
+        document.getElementById("ue-branch-id").value = opts.branchId || "";
+        document.getElementById("ue-unit-id").value = opts.unitId || "";
+        document.getElementById("unit-editor-title").innerHTML = opts.mode === "edit"
+            ? `<i class="fas fa-pen-to-square"></i> Edit Unit / Section Label`
+            : `<i class="fas fa-folder-plus"></i> Add New Unit / Section`;
+        ueLabelInput.value = opts.customLabel !== undefined ? opts.customLabel : "";
+        ueNameInput.value = opts.name || "";
+        ueNumberInput.value = opts.number || 1;
+        unitEditorModal.classList.add("active");
+        unitEditorModal.setAttribute("aria-hidden", "false");
+        setTimeout(() => { ueNameInput.focus(); }, 60);
+    }
+
+    if (unitEditorModal) {
+        const closeBtn = document.getElementById("unit-editor-close");
+        const cancelBtn = document.getElementById("ue-cancel-btn");
+        if (closeBtn) closeBtn.addEventListener("click", closeUnitEditorModal);
+        if (cancelBtn) cancelBtn.addEventListener("click", closeUnitEditorModal);
+        unitEditorModal.addEventListener("click", (e) => {
+            if (e.target === unitEditorModal) closeUnitEditorModal();
+        });
+        document.querySelectorAll("#ue-quick-chips .ue-chip").forEach(chip => {
+            chip.addEventListener("click", () => {
+                const v = chip.getAttribute("data-lbl");
+                if (v === "UNIT_NUM") {
+                    ueLabelInput.value = "Unit " + (Number(ueNumberInput.value) || 1);
+                } else {
+                    ueLabelInput.value = v || "";
+                }
+                ueLabelInput.focus();
+            });
+        });
+        unitEditorForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const mode = document.getElementById("ue-mode").value;
+            const prefix = document.getElementById("ue-prefix").value;
+            const clsId = document.getElementById("ue-class-id").value;
+            const subjId = document.getElementById("ue-subject-id").value;
+            const brId = document.getElementById("ue-branch-id").value;
+            const uid = document.getElementById("ue-unit-id").value;
+            const subj = window.DJCCData.findSubject(data, clsId, subjId);
+            const name = ueNameInput.value.trim();
+            const num = Math.max(1, Number(ueNumberInput.value) || 1);
+            const customLabel = ueLabelInput.value.trim();
+            if (!subj || !name) return;
+
+            let savedUnitId = uid;
+            if (mode === "add") {
+                const newUnit = {
+                    id: window.DJCCData.generateId("unit"),
+                    number: num,
+                    name: name,
+                    customLabel: customLabel
+                };
+                if (subj.hasBranches) {
+                    const br = (subj.branches || []).find(b => b.id === brId);
+                    if (!br) return;
+                    br.units = br.units || [];
+                    br.units.push(newUnit);
+                    br.units.sort((a, b) => Number(a.number) - Number(b.number));
+                } else {
+                    subj.units = subj.units || [];
+                    subj.units.push(newUnit);
+                    subj.units.sort((a, b) => Number(a.number) - Number(b.number));
+                }
+                savedUnitId = newUnit.id;
+            } else {
+                const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, brId);
+                const unit = units.find(u => u.id === uid);
+                if (!unit) return;
+                unit.name = name;
+                unit.number = num;
+                unit.customLabel = customLabel;
+                units.sort((a, b) => Number(a.number) - Number(b.number));
+            }
+
+            if (persist()) {
+                closeUnitEditorModal();
+                populateCascadeUnits("note");
+                populateCascadeUnits("quiz");
+                if (prefix && document.getElementById(`${prefix}-unit`)) {
+                    document.getElementById(`${prefix}-unit`).value = savedUnitId;
+                }
+                renderStructureTree();
+                renderDashboard();
+                renderNotesList();
+                renderQuizzesList();
+                showToast(mode === "add" ? "Unit / Section added!" : "Label & name updated!");
+            }
+        });
     }
 
     function quickAddUnit(prefix) {
         const clsId = document.getElementById(`${prefix}-class`).value;
         const subjId = document.getElementById(`${prefix}-subject`).value;
-        const branchId = document.getElementById(`${prefix}-branch`).value || "";
+        const rawBranch = document.getElementById(`${prefix}-branch`).value || "";
         const subj = window.DJCCData.findSubject(data, clsId, subjId);
         if (!subj) return;
-
-        const targetUnits = window.DJCCData.getUnitsForSelection(data, clsId, subjId, branchId);
+        if (subj.hasBranches && rawBranch === "__all__") {
+            showToast("पहले कोई Branch (जैसे Physics/Chemistry/Biology) चुनें, या 'Full Subject Notes' कैटेगरी से सीधे अपलोड करें।", true);
+            return;
+        }
+        const targetUnits = window.DJCCData.getUnitsForSelection(data, clsId, subjId, rawBranch);
         const nextNum = targetUnits.length ? Math.max(...targetUnits.map(u => Number(u.number) || 0)) + 1 : 1;
-        const name = prompt(`Unit ${nextNum} का नाम दर्ज करें:`);
-        if (!name || !name.trim()) return;
-
-        const newUnit = {
-            id: window.DJCCData.generateId("unit"),
-            number: nextNum,
-            name: name.trim()
-        };
-
-        if (subj.hasBranches) {
-            const br = (subj.branches || []).find(b => b.id === branchId);
-            if (!br) return;
-            br.units = br.units || [];
-            br.units.push(newUnit);
-        } else {
-            subj.units = subj.units || [];
-            subj.units.push(newUnit);
-        }
-
-        if (persist()) {
-            populateCascadeUnits("note");
-            populateCascadeUnits("quiz");
-            document.getElementById(`${prefix}-unit`).value = newUnit.id;
-            renderStructureTree();
-            renderDashboard();
-            showToast(`Unit ${nextNum} added successfully!`);
-        }
+        openUnitEditorModal({
+            mode: "add",
+            prefix,
+            classId: clsId,
+            subjectId: subjId,
+            branchId: rawBranch,
+            customLabel: "Unit " + nextNum,
+            name: "",
+            number: nextNum
+        });
     }
 
     function quickEditUnit(prefix) {
         const clsId = document.getElementById(`${prefix}-class`).value;
         const subjId = document.getElementById(`${prefix}-subject`).value;
-        const branchId = document.getElementById(`${prefix}-branch`).value || "";
+        const rawBranch = document.getElementById(`${prefix}-branch`).value || "";
         const unitId = document.getElementById(`${prefix}-unit`).value;
         if (!unitId) {
-            showToast("पहले कोई Unit चुनें जिसे बदलना है।", true);
+            showToast("पहले कोई Unit / Section चुनें जिसे बदलना है।", true);
             return;
         }
-        const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, branchId);
+        const units = window.DJCCData.getUnitsForSelection(data, clsId, subjId, rawBranch);
         const unit = units.find(u => u.id === unitId);
         if (!unit) return;
-
-        const newName = prompt("Unit / Section का नया नाम लिखें:", unit.name);
-        if (!newName || !newName.trim()) return;
-        unit.name = newName.trim();
-
-        if (persist()) {
-            populateCascadeUnits("note");
-            populateCascadeUnits("quiz");
-            document.getElementById(`${prefix}-unit`).value = unit.id;
-            renderStructureTree();
-            renderDashboard();
-            renderNotesList();
-            renderQuizzesList();
-            showToast("Unit name updated!");
-        }
+        const currentLabel = (typeof unit.customLabel === "string") ? unit.customLabel : ("Unit " + unit.number);
+        openUnitEditorModal({
+            mode: "edit",
+            prefix,
+            classId: clsId,
+            subjectId: subjId,
+            branchId: rawBranch,
+            unitId: unit.id,
+            customLabel: currentLabel,
+            name: unit.name,
+            number: unit.number || 1
+        });
     }
 
     function quickDeleteUnit(prefix) {
         const clsId = document.getElementById(`${prefix}-class`).value;
         const subjId = document.getElementById(`${prefix}-subject`).value;
-        const branchId = document.getElementById(`${prefix}-branch`).value || "";
+        const branchId = getSelectedBranchValue(prefix);
         const unitId = document.getElementById(`${prefix}-unit`).value;
         if (!unitId) {
             showToast("पहले कोई Unit चुनें।", true);
@@ -275,7 +408,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const subj = window.DJCCData.findSubject(data, clsId, subjId);
         if (!subj) return;
-        if (!confirm("क्या आप इस Unit को हटाना चाहते हैं?")) return;
+        if (!confirm("क्या आप इस Unit / Section को हटाना चाहते हैं?")) return;
 
         if (subj.hasBranches && branchId) {
             const br = (subj.branches || []).find(b => b.id === branchId);
@@ -289,7 +422,7 @@ document.addEventListener("DOMContentLoaded", function () {
             populateCascadeUnits("quiz");
             renderStructureTree();
             renderDashboard();
-            showToast("Unit deleted!");
+            showToast("Unit / Section deleted!");
         }
     }
 
@@ -459,6 +592,37 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function syncNoteUnitRequirement() {
+        const noteCategoryEl = document.getElementById("note-category");
+        const noteUnitEl = document.getElementById("note-unit");
+        const noteAddBtn = document.getElementById("note-add-unit-btn");
+        const noteEditBtn = document.getElementById("note-edit-unit-btn");
+        const noteDelBtn = document.getElementById("note-del-unit-btn");
+        const rawBranch = document.getElementById("note-branch") ? document.getElementById("note-branch").value : "";
+        if (!noteCategoryEl || !noteUnitEl) return;
+        const isUnitWise = noteCategoryEl.value === "unit" && rawBranch !== "__all__";
+        noteUnitEl.required = isUnitWise;
+        noteUnitEl.disabled = !isUnitWise;
+        if (noteAddBtn) noteAddBtn.disabled = !isUnitWise;
+        if (noteEditBtn) noteEditBtn.disabled = !isUnitWise;
+        if (noteDelBtn) noteDelBtn.disabled = !isUnitWise;
+    }
+
+    const noteCategorySelect = document.getElementById("note-category");
+    if (noteCategorySelect) {
+        noteCategorySelect.addEventListener("change", () => {
+            syncNoteUnitRequirement();
+            // Conveniently suggest matching file type badge when switching category
+            const typeEl = document.getElementById("note-type");
+            if (typeEl && noteFormatInput.value !== "text") {
+                if (noteCategorySelect.value === "full") typeEl.value = "Full Notes";
+                else if (noteCategorySelect.value === "model") typeEl.value = "Model Paper";
+                else if (noteCategorySelect.value === "pyq") typeEl.value = "PYQ Paper";
+                else if (noteCategorySelect.value === "formula") typeEl.value = "Formula Sheet";
+            }
+        });
+    }
+
     function resetNoteForm() {
         document.getElementById("note-edit-id").value = "";
         document.getElementById("note-form-heading").innerHTML = `<i class="fas fa-cloud-arrow-up text-primary"></i> नया नोट्स अपलोड करें (Upload Note)`;
@@ -466,8 +630,10 @@ document.addEventListener("DOMContentLoaded", function () {
         noteCancelEditBtn.style.display = "none";
         noteFileStatus.textContent = "Browser localStorage limit ~5MB total.";
         noteForm.reset();
+        if (noteCategorySelect) noteCategorySelect.value = "unit";
         setNoteFormat("pdf");
         populateCascadeClasses("note");
+        syncNoteUnitRequirement();
     }
 
     if (noteCancelEditBtn) noteCancelEditBtn.addEventListener("click", resetNoteForm);
@@ -476,9 +642,13 @@ document.addEventListener("DOMContentLoaded", function () {
     noteForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const editId = document.getElementById("note-edit-id").value;
-        const unitId = document.getElementById("note-unit").value;
-        if (!unitId) {
-            showToast("कृपया पहले Unit चुनें या + बटन से नई Unit बनाएं।", true);
+        const category = noteCategorySelect ? (noteCategorySelect.value || "unit") : "unit";
+        const branchId = getSelectedBranchValue("note");
+        const rawBranch = document.getElementById("note-branch") ? document.getElementById("note-branch").value : "";
+        const isFullBranch = (rawBranch === "__all__");
+        const unitId = (category === "unit" && !isFullBranch) ? document.getElementById("note-unit").value : "";
+        if (category === "unit" && !isFullBranch && !unitId) {
+            showToast("कृपया पहले Unit चुनें या + बटन से नई Unit / Section बनाएं।", true);
             return;
         }
 
@@ -499,13 +669,14 @@ document.addEventListener("DOMContentLoaded", function () {
             id: editId || window.DJCCData.generateId("note"),
             classId: document.getElementById("note-class").value,
             subjectId: document.getElementById("note-subject").value,
-            branchId: document.getElementById("note-branch").value || "",
-            unitId,
+            branchId: branchId,
+            unitId: unitId,
+            category: category,
             format: fmt,
             title: document.getElementById("note-title").value.trim(),
             description: document.getElementById("note-description").value.trim(),
             type: fmt === "text" ? "Text Note" : document.getElementById("note-type").value,
-            badge: document.getElementById("note-badge").value.trim() || "Board Notes",
+            badge: document.getElementById("note-badge").value.trim() || (category === "full" ? "Full Notes" : category === "model" ? "Model Paper" : category === "pyq" ? "PYQ" : category === "formula" ? "Formula" : "Board Notes"),
             url,
             contentText,
             createdAt: new Date().toISOString().slice(0, 10)
@@ -541,14 +712,20 @@ document.addEventListener("DOMContentLoaded", function () {
             return true;
         });
 
+        const NOTE_CAT_MAP = (window.DJCCData && window.DJCCData.NOTE_CAT_LABELS) || {
+            unit: "Unit-Wise", full: "Full Notes", model: "Model Paper", pyq: "PYQ Paper", formula: "Formula Sheet"
+        };
+
         countLabel.textContent = filtered.length;
         tbody.innerHTML = filtered.length ? filtered.map(n => {
             const labels = window.DJCCData.getHierarchyLabels(data, n);
             const isText = n.format === "text";
+            const cat = n.category || "unit";
             return `
                 <tr>
                     <td>
                         <strong>${esc(n.title)}</strong><br>
+                        <span class="tag tag-cat">${esc(NOTE_CAT_MAP[cat] || cat)}</span>
                         <span class="tag tag-note">${esc(n.type || (isText ? "Text Note" : "PDF File"))}</span>
                         <small style="color:#64748b;">${esc(n.badge)}</small>
                     </td>
@@ -573,7 +750,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 const note = data.notes.find(n => n.id === btn.dataset.id);
                 if (!note) return;
                 document.getElementById("note-edit-id").value = note.id;
+                if (noteCategorySelect) noteCategorySelect.value = note.category || "unit";
                 setCascadeValues("note", note.classId, note.subjectId, note.branchId, note.unitId);
+                syncNoteUnitRequirement();
                 document.getElementById("note-title").value = note.title;
                 document.getElementById("note-description").value = note.description;
                 document.getElementById("note-type").value = note.type || "PDF File";
@@ -1048,8 +1227,10 @@ document.addEventListener("DOMContentLoaded", function () {
     quizForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const category = document.getElementById("quiz-category").value || "unit";
-        const unitId = document.getElementById("quiz-unit").value;
-        if (category === "unit" && !unitId) {
+        const rawQuizBranch = document.getElementById("quiz-branch") ? document.getElementById("quiz-branch").value : "";
+        const isFullBranch = (rawQuizBranch === "__all__");
+        const unitId = (category === "unit" && !isFullBranch) ? document.getElementById("quiz-unit").value : "";
+        if (category === "unit" && !isFullBranch && !unitId) {
             showToast("कृपया Unit-Wise Test के लिए Unit चुनें या + बटन से नई Unit बनाएं।", true);
             return;
         }
@@ -1107,8 +1288,8 @@ document.addEventListener("DOMContentLoaded", function () {
             id: editId || window.DJCCData.generateId("quiz"),
             classId: document.getElementById("quiz-class").value,
             subjectId: document.getElementById("quiz-subject").value,
-            branchId: document.getElementById("quiz-branch").value || "",
-            unitId: category === "unit" ? unitId : "",
+            branchId: getSelectedBranchValue("quiz"),
+            unitId: unitId,
             category,
             status: document.getElementById("quiz-status").value || "published",
             format: fmt,
@@ -1260,11 +1441,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const subjId = document.getElementById("unit-subject").value;
         const branchId = document.getElementById("unit-branch").value || "";
         const num = Number(document.getElementById("unit-number").value) || 1;
+        const labelInputEl = document.getElementById("unit-custom-label");
+        const customLabel = labelInputEl ? labelInputEl.value.trim() : undefined;
         const name = document.getElementById("unit-name").value.trim();
         const subj = window.DJCCData.findSubject(data, clsId, subjId);
         if (!subj || !name) return;
 
         const newUnit = { id: window.DJCCData.generateId("unit"), number: num, name };
+        if (customLabel !== undefined) newUnit.customLabel = customLabel;
         if (subj.hasBranches) {
             const br = (subj.branches || []).find(b => b.id === branchId);
             if (!br) return;
@@ -1279,17 +1463,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (persist()) {
             document.getElementById("unit-name").value = "";
+            if (labelInputEl) labelInputEl.value = "";
             document.getElementById("unit-number").value = num + 1;
             populateCascadeUnits("note");
             populateCascadeUnits("quiz");
             renderStructureTree();
             renderDashboard();
-            showToast(`Unit ${num} added!`);
+            showToast(`Added: ${window.DJCCData.formatUnitFullName(newUnit)}`);
         }
     });
 
     function renderStructureTree() {
         const container = document.getElementById("structure-tree-container");
+        const fmtU = (u) => window.DJCCData.formatUnitFullName ? window.DJCCData.formatUnitFullName(u) : (`Unit ${u.number}: ${u.name}`);
         container.innerHTML = data.classes.map(cls => `
             <div class="tree-class-block">
                 <div class="tree-class-head"><i class="fas ${esc(cls.icon || "fa-book")}"></i> ${esc(cls.name)}</div>
@@ -1303,8 +1489,9 @@ document.addEventListener("DOMContentLoaded", function () {
                                     <div class="tree-units-list">
                                         ${(br.units || []).map(u => `
                                             <span class="tree-unit-chip">
-                                                Unit ${esc(u.number)}: ${esc(u.name)}
-                                                <button type="button" class="tree-unit-del" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="${esc(br.id)}" data-uid="${esc(u.id)}" title="Delete Unit">&times;</button>
+                                                ${esc(fmtU(u))}
+                                                <button type="button" class="tree-unit-edit" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="${esc(br.id)}" data-uid="${esc(u.id)}" title="Edit Label & Name"><i class="fas fa-pen"></i></button>
+                                                <button type="button" class="tree-unit-del" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="${esc(br.id)}" data-uid="${esc(u.id)}" title="Delete">&times;</button>
                                             </span>
                                         `).join("")}
                                     </div>
@@ -1318,8 +1505,9 @@ document.addEventListener("DOMContentLoaded", function () {
                             <div class="tree-units-list">
                                 ${(subj.units || []).map(u => `
                                     <span class="tree-unit-chip">
-                                        Unit ${esc(u.number)}: ${esc(u.name)}
-                                        <button type="button" class="tree-unit-del" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="" data-uid="${esc(u.id)}" title="Delete Unit">&times;</button>
+                                        ${esc(fmtU(u))}
+                                        <button type="button" class="tree-unit-edit" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="" data-uid="${esc(u.id)}" title="Edit Label & Name"><i class="fas fa-pen"></i></button>
+                                        <button type="button" class="tree-unit-del" data-cls="${esc(cls.id)}" data-subj="${esc(subj.id)}" data-br="" data-uid="${esc(u.id)}" title="Delete">&times;</button>
                                     </span>
                                 `).join("")}
                             </div>
@@ -1328,6 +1516,26 @@ document.addEventListener("DOMContentLoaded", function () {
                 }).join("")}
             </div>
         `).join("");
+
+        container.querySelectorAll(".tree-unit-edit").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const units = window.DJCCData.getUnitsForSelection(data, btn.dataset.cls, btn.dataset.subj, btn.dataset.br);
+                const unit = units.find(u => u.id === btn.dataset.uid);
+                if (!unit) return;
+                const currentLabel = (typeof unit.customLabel === "string") ? unit.customLabel : ("Unit " + unit.number);
+                openUnitEditorModal({
+                    mode: "edit",
+                    prefix: "",
+                    classId: btn.dataset.cls,
+                    subjectId: btn.dataset.subj,
+                    branchId: btn.dataset.br || "",
+                    unitId: unit.id,
+                    customLabel: currentLabel,
+                    name: unit.name,
+                    number: unit.number || 1
+                });
+            });
+        });
 
         container.querySelectorAll(".tree-unit-del").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -1545,7 +1753,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const quizAddUnitBtn = document.getElementById("quiz-add-unit-btn");
     function syncQuizUnitRequirement() {
         if (!quizCategoryEl || !quizUnitEl) return;
-        const isUnitWise = quizCategoryEl.value === "unit";
+        const rawBranch = document.getElementById("quiz-branch") ? document.getElementById("quiz-branch").value : "";
+        const isUnitWise = quizCategoryEl.value === "unit" && rawBranch !== "__all__";
         quizUnitEl.required = isUnitWise;
         quizUnitEl.disabled = !isUnitWise;
         if (quizAddUnitBtn) quizAddUnitBtn.disabled = !isUnitWise;

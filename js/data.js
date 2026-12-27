@@ -868,18 +868,55 @@
         return subj.units || [];
     }
 
+    const NOTE_CAT_LABELS = {
+        unit: 'Unit-Wise',
+        full: 'Full Notes',
+        model: 'Model Paper',
+        pyq: 'PYQ Paper',
+        formula: 'Formula Sheet'
+    };
+
+    function getUnitBadgeLabel(unit) {
+        if (!unit) return '';
+        if (typeof unit.customLabel === 'string') {
+            return unit.customLabel.trim();
+        }
+        return 'Unit ' + unit.number;
+    }
+
+    function formatUnitFullName(unit) {
+        if (!unit) return 'General';
+        var badge = getUnitBadgeLabel(unit);
+        return badge ? (badge + ': ' + unit.name) : String(unit.name || '');
+    }
+
     function getHierarchyLabels(data, item) {
-        const cls = findClass(data, item.classId);
-        const subj = findSubject(data, item.classId, item.subjectId);
-        const branch = item.branchId ? findBranch(data, item.classId, item.subjectId, item.branchId) : null;
-        const units = getUnitsForSelection(data, item.classId, item.subjectId, item.branchId);
-        const unit = units.find(u => u.id === item.unitId);
+        var cls = findClass(data, item.classId);
+        var subj = findSubject(data, item.classId, item.subjectId);
+        var branch = item.branchId ? findBranch(data, item.classId, item.subjectId, item.branchId) : null;
+        var units = getUnitsForSelection(data, item.classId, item.subjectId, item.branchId);
+        var unit = units.find(function (u) { return u.id === item.unitId; });
+
+        var cat = item.category || 'unit';
+        var unitText = 'General';
+        if (unit) {
+            unitText = formatUnitFullName(unit);
+        } else if (cat !== 'unit' && NOTE_CAT_LABELS[cat]) {
+            unitText = NOTE_CAT_LABELS[cat];
+        }
+
+        var branchText = '';
+        if (branch) {
+            branchText = branch.name;
+        } else if (subj && subj.hasBranches && !item.branchId) {
+            branchText = 'Full Subject (संपूर्ण)';
+        }
 
         return {
             className: cls ? cls.shortName : item.classId,
             subjectName: subj ? subj.name : item.subjectId,
-            branchName: branch ? branch.name : '',
-            unitName: unit ? `Unit ${unit.number}: ${unit.name}` : 'General'
+            branchName: branchText,
+            unitName: unitText
         };
     }
 
@@ -1608,6 +1645,9 @@
         findSubject: findSubject,
         findBranch: findBranch,
         getUnitsForSelection: getUnitsForSelection,
+        getUnitBadgeLabel: getUnitBadgeLabel,
+        formatUnitFullName: formatUnitFullName,
+        NOTE_CAT_LABELS: NOTE_CAT_LABELS,
         getHierarchyLabels: getHierarchyLabels,
         escapeHtml: escapeHtml,
         formatScienceText: formatScienceText,

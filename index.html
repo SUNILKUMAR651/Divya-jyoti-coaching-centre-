@@ -597,10 +597,23 @@
             <!-- Branch Sub-Tabs (e.g., Science -> Physics / Chemistry / Biology) -->
             <div class="branch-tabs-wrapper" id="notes-branch-tabs" style="display: none;"></div>
 
+            <!-- Category Filter Pills (Unit-Wise / Full Notes / Model Paper / PYQ / Formula Sheet) -->
+            <div class="quiz-category-bar" id="notes-category-bar">
+                <button type="button" class="quiz-cat-btn active" data-cat="all"><i class="fas fa-layer-group"></i> All Notes</button>
+                <button type="button" class="quiz-cat-btn" data-cat="unit"><i class="fas fa-book-open"></i> Unit-Wise</button>
+                <button type="button" class="quiz-cat-btn" data-cat="full"><i class="fas fa-book"></i> Full Notes</button>
+                <button type="button" class="quiz-cat-btn" data-cat="model"><i class="fas fa-file-signature"></i> Model Papers</button>
+                <button type="button" class="quiz-cat-btn" data-cat="pyq"><i class="fas fa-clock-rotate-left"></i> PYQ Papers</button>
+                <button type="button" class="quiz-cat-btn" data-cat="formula"><i class="fas fa-square-root-variable"></i> Formula Sheet</button>
+            </div>
+
             <!-- Quick Summary Banner -->
             <div class="hub-summary-bar" id="notes-summary-bar"></div>
 
-            <!-- Unit-by-Unit Accordion Container (ONLY Notes) -->
+            <!-- Featured Full Notes / Model Papers / PYQ / Formula Sheets Container -->
+            <div id="notes-special-container" style="display:none; margin-bottom:20px;"></div>
+
+            <!-- Unit-by-Unit Accordion Container (Unit-Wise Notes) -->
             <div class="units-accordion-container" id="notes-units-container"></div>
         </div>
     </section>
@@ -1018,8 +1031,8 @@
     </div>
 
     <!-- Shared Study Data & Interactive Scripts (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261227b"></script>
-    <script src="js/script.js?v=20261227b"></script>
+    <script src="js/data.js?v=20261227c"></script>
+    <script src="js/script.js?v=20261227c"></script>
 </body>
 
 </html>

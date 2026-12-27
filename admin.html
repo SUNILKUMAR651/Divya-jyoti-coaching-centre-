@@ -211,20 +211,30 @@
                                     <select id="note-branch"></select>
                                 </div>
                                 <div class="form-field">
-                                    <label for="note-unit">Unit / Chapter *</label>
+                                    <label for="note-unit">Unit / Section (Editable)</label>
                                     <div class="input-with-btn">
                                         <select id="note-unit" required></select>
-                                        <button type="button" class="btn-icon-add" id="note-add-unit-btn" title="Add New Unit">+</button>
-                                        <button type="button" class="btn-icon-add" id="note-edit-unit-btn" title="Rename Selected Unit" style="background:#2563eb;"><i class="fas fa-pen" style="font-size:0.78rem;"></i></button>
+                                        <button type="button" class="btn-icon-add" id="note-add-unit-btn" title="Add New Unit / Section">+</button>
+                                        <button type="button" class="btn-icon-add" id="note-edit-unit-btn" title="Edit Label & Name (Unit हटाएँ/बदलें)" style="background:#2563eb;"><i class="fas fa-pen" style="font-size:0.78rem;"></i></button>
                                         <button type="button" class="btn-icon-add" id="note-del-unit-btn" title="Delete Selected Unit" style="background:#dc2626;"><i class="fas fa-trash" style="font-size:0.78rem;"></i></button>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="form-grid-2">
+                            <div class="form-grid-3">
+                                <div class="form-field">
+                                    <label for="note-category">Note Category (प्रकार) *</label>
+                                    <select id="note-category" required>
+                                        <option value="unit">Unit-Wise Notes (अध्यायवार)</option>
+                                        <option value="full">Full Subject Notes (संपूर्ण नोट्स)</option>
+                                        <option value="model">Model Paper (मॉडल पेपर)</option>
+                                        <option value="pyq">PYQ (Previous Year Paper)</option>
+                                        <option value="formula">Formula / Trick Sheet (सूत्र व ट्रिक)</option>
+                                    </select>
+                                </div>
                                 <div class="form-field">
                                     <label for="note-title">Note Title (शीर्षक) *</label>
-                                    <input type="text" id="note-title" placeholder="उदा. प्रकाश का परावर्तन - Complete Notes" required>
+                                    <input type="text" id="note-title" placeholder="उदा. Science Full Notes / Formula Sheet" required>
                                 </div>
                                 <div class="form-field">
                                     <label for="note-type">File Type &amp; Badge</label>
@@ -232,7 +242,9 @@
                                         <select id="note-type">
                                             <option value="PDF File">PDF File</option>
                                             <option value="Handwritten">Handwritten Notes</option>
+                                            <option value="Full Notes">Full Notes</option>
                                             <option value="Model Paper">Model Paper</option>
+                                            <option value="PYQ Paper">PYQ Paper</option>
                                             <option value="VVI Questions">VVI Questions</option>
                                             <option value="Formula Sheet">Formula Sheet</option>
                                         </select>
@@ -611,18 +623,23 @@
                                     <select id="unit-branch"></select>
                                 </div>
                                 <div class="form-field">
-                                    <label for="unit-number">Unit Number *</label>
+                                    <label for="unit-number">Order No. *</label>
                                     <input type="number" id="unit-number" min="1" value="1" required>
                                 </div>
                             </div>
-                            <div class="form-grid-2">
+                            <div class="form-grid-3">
                                 <div class="form-field">
-                                    <label for="unit-name">Unit / Chapter Name *</label>
-                                    <input type="text" id="unit-name" placeholder="उदा. विद्युत धारा के चुम्बकीय प्रभाव" required>
+                                    <label for="unit-custom-label">Label / Prefix (Optional)</label>
+                                    <input type="text" id="unit-custom-label" placeholder="उदा. Formula, PYQ, Unit 1 (खाली = No Label)">
+                                    <small class="field-help">खाली छोड़ने पर "Unit" नहीं दिखेगा!</small>
+                                </div>
+                                <div class="form-field">
+                                    <label for="unit-name">Section / Chapter Name *</label>
+                                    <input type="text" id="unit-name" placeholder="उदा. संपूर्ण सूत्र / Model Paper / विद्युत धारा" required>
                                 </div>
                                 <div class="form-field align-end">
                                     <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-plus"></i> Add Unit
+                                        <i class="fas fa-plus"></i> Add Unit / Section
                                     </button>
                                 </div>
                             </div>
@@ -712,12 +729,66 @@
         </div>
     </div>
 
+    <!-- Editable Unit / Section Modal (Remove or Change 'Unit' Label!) -->
+    <div class="admin-modal-overlay" id="unit-editor-modal" aria-hidden="true">
+        <div class="admin-modal-box" style="max-width:500px;">
+            <div class="admin-modal-head">
+                <div>
+                    <h3 id="unit-editor-title"><i class="fas fa-pen-to-square"></i> Edit Unit / Section</h3>
+                    <p>यहाँ से "Unit" हटा सकते हैं या बदलकर Formula, PYQ, Model Paper, Full Notes आदि लिख सकते हैं।</p>
+                </div>
+                <button type="button" class="admin-modal-close" id="unit-editor-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="unit-editor-form" class="admin-form">
+                    <input type="hidden" id="ue-mode">
+                    <input type="hidden" id="ue-prefix">
+                    <input type="hidden" id="ue-class-id">
+                    <input type="hidden" id="ue-subject-id">
+                    <input type="hidden" id="ue-branch-id">
+                    <input type="hidden" id="ue-unit-id">
+
+                    <div class="form-field">
+                        <label for="ue-label">Label / Prefix (छोटा टैग — खाली छोड़ने पर "Unit" हट जाएगा)</label>
+                        <input type="text" id="ue-label" placeholder="उदा. Formula, PYQ, Chapter 1, Model Paper">
+                        <div class="ue-chips" id="ue-quick-chips">
+                            <button type="button" class="ue-chip" data-lbl="">No Label (हटाएं)</button>
+                            <button type="button" class="ue-chip" data-lbl="UNIT_NUM">Unit #</button>
+                            <button type="button" class="ue-chip" data-lbl="Chapter">Chapter</button>
+                            <button type="button" class="ue-chip" data-lbl="Formula">Formula</button>
+                            <button type="button" class="ue-chip" data-lbl="Full Notes">Full Notes</button>
+                            <button type="button" class="ue-chip" data-lbl="Model Paper">Model Paper</button>
+                            <button type="button" class="ue-chip" data-lbl="PYQ">PYQ</button>
+                            <button type="button" class="ue-chip" data-lbl="VVI">VVI</button>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-field">
+                            <label for="ue-name">Section / Chapter Name *</label>
+                            <input type="text" id="ue-name" placeholder="उदा. त्रिकोणमिति के सभी सूत्र" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="ue-number">Order No. *</label>
+                            <input type="number" id="ue-number" min="1" value="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-actions" style="justify-content:flex-end;margin-top:8px;">
+                        <button type="button" class="btn btn-outline" id="ue-cancel-btn">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Label &amp; Name</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261227b"></script>
-    <script src="js/admin.js?v=20261227b"></script>
+    <script src="js/data.js?v=20261227c"></script>
+    <script src="js/admin.js?v=20261227c"></script>
 </body>
 
 </html>
