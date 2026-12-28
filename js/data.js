@@ -835,11 +835,17 @@
     }
 
     function getAdminPassword() {
-        return localStorage.getItem(ADMIN_KEY_STORAGE) || DEFAULT_ADMIN_PASSWORD;
+        var saved = safeLsGet(ADMIN_KEY_STORAGE);
+        return (saved && String(saved).trim()) ? String(saved).trim() : DEFAULT_ADMIN_PASSWORD;
     }
 
     function setAdminPassword(newPass) {
-        localStorage.setItem(ADMIN_KEY_STORAGE, String(newPass));
+        return safeLsSet(ADMIN_KEY_STORAGE, String(newPass || '').trim());
+    }
+
+    function resetAdminPassword() {
+        try { localStorage.removeItem(ADMIN_KEY_STORAGE); } catch (e) {}
+        return DEFAULT_ADMIN_PASSWORD;
     }
 
     function generateId(prefix) {
@@ -1644,6 +1650,7 @@
         recoverOldLocalItems: recoverOldLocalItems,
         getAdminPassword: getAdminPassword,
         setAdminPassword: setAdminPassword,
+        resetAdminPassword: resetAdminPassword,
         generateId: generateId,
         findClass: findClass,
         findSubject: findSubject,

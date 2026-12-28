@@ -1453,3 +1453,56 @@ h1, h2, h3, h4 {
 .tree-unit-edit:hover {
     color: #1d4ed8;
 }
+
+/* Password Show / Hide Toggle */
+.password-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-input-wrap input {
+    width: 100%;
+    padding-right: 42px !important;
+}
+
+.toggle-pass-btn {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-pass-btn:hover {
+    color: var(--primary);
+    background: rgba(255, 107, 0, 0.08);
+}
+
+.btn-link-inline {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0 2px;
+    margin-left: 6px;
+}
+
+.btn-link-inline:hover {
+    color: var(--primary-dark, #e05e00);
+}

@@ -44,28 +44,61 @@ document.addEventListener("DOMContentLoaded", function () {
     const loginError = document.getElementById("login-error");
     const logoutBtn = document.getElementById("logout-btn");
 
+    function safeSessionGet(key) {
+        try { return sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSessionSet(key, val) {
+        try { sessionStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeSessionRemove(key) {
+        try { sessionStorage.removeItem(key); } catch (e) {}
+    }
+
     function showApp() {
         loginScreen.style.display = "none";
         adminApp.style.display = "flex";
         initAll();
     }
 
+    // Show / Hide password toggle buttons (login & settings)
+    document.querySelectorAll(".toggle-pass-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-target");
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) return;
+            const showing = input.type === "text";
+            input.type = showing ? "password" : "text";
+            const icon = btn.querySelector("i");
+            if (icon) {
+                icon.className = showing ? "fas fa-eye" : "fas fa-eye-slash";
+            }
+            btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        });
+    });
+
     loginForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const entered = loginPassInput.value;
+        const entered = loginPassInput.value.trim();
         if (entered === window.DJCCData.getAdminPassword()) {
-            sessionStorage.setItem(SESSION_KEY, "1");
+            safeSessionSet(SESSION_KEY, "1");
             loginError.textContent = "";
             loginPassInput.value = "";
+            loginPassInput.type = "password";
+            const loginEyeBtn = loginForm.querySelector('.toggle-pass-btn[data-target="admin-password-input"]');
+            if (loginEyeBtn) {
+                const icon = loginEyeBtn.querySelector("i");
+                if (icon) icon.className = "fas fa-eye";
+                loginEyeBtn.setAttribute("aria-label", "Show password");
+            }
             showApp();
             showToast("Welcome back to DJCC Admin Panel!");
         } else {
-            loginError.textContent = "गलत पासवर्ड! कृपया सही पासवर्ड दर्ज करें।";
+            loginError.textContent = "गलत पासवर्ड! (Eye icon से पासवर्ड चेक करें — नए डिवाइस पर default 'admin123' काम करता है।)";
         }
     });
 
     logoutBtn.addEventListener("click", () => {
-        sessionStorage.removeItem(SESSION_KEY);
+        safeSessionRemove(SESSION_KEY);
         adminApp.style.display = "none";
         loginScreen.style.display = "flex";
     });
@@ -1638,16 +1671,33 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById("password-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        const oldP = document.getElementById("old-password").value;
+        const oldP = document.getElementById("old-password").value.trim();
         const newP = document.getElementById("new-password").value.trim();
         if (oldP !== window.DJCCData.getAdminPassword()) {
             showToast("Current password is incorrect!", true);
             return;
         }
-        window.DJCCData.setAdminPassword(newP);
+        if (newP.length < 4) {
+            showToast("Password kam se kam 4 akshar ka hona chahiye!", true);
+            return;
+        }
+        const ok = window.DJCCData.setAdminPassword(newP);
+        if (ok === false) {
+            showToast("Browser storage blocked hai — password save nahi hua!", true);
+            return;
+        }
         e.target.reset();
-        showToast("Admin password updated!");
+        showToast("Admin password updated (is browser ke liye)!");
     });
+
+    const resetPassBtn = document.getElementById("reset-password-btn");
+    if (resetPassBtn) {
+        resetPassBtn.addEventListener("click", () => {
+            if (!confirm("क्या आप इस ब्राउज़र का Admin Password वापस default 'admin123' पर रीसेट करना चाहते हैं?")) return;
+            window.DJCCData.resetAdminPassword();
+            showToast("Password reset to default: admin123");
+        });
+    }
 
     // =========================================================================
     // Filters & Init
@@ -2370,7 +2420,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Auto-login ONLY after all variables, helpers, and listeners are initialized
-    if (sessionStorage.getItem(SESSION_KEY) === "1") {
+    if (safeSessionGet(SESSION_KEY) === "1") {
         showApp();
     }
 });

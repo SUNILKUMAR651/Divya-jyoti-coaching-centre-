@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Admin Stylesheet -->
-    <link rel="stylesheet" href="css/admin.css?v=20261228a">
+    <link rel="stylesheet" href="css/admin.css?v=20261228b">
 </head>
 
 <body>
@@ -32,7 +32,12 @@
             <form id="login-form" class="login-form">
                 <div class="form-field">
                     <label for="admin-password-input"><i class="fas fa-lock"></i> Admin Password / PIN</label>
-                    <input type="password" id="admin-password-input" placeholder="Enter password (default: admin123)" required autofocus>
+                    <div class="password-input-wrap">
+                        <input type="password" id="admin-password-input" placeholder="Enter password (default: admin123)" autocomplete="current-password" required autofocus>
+                        <button type="button" class="toggle-pass-btn" data-target="admin-password-input" aria-label="Show password" title="Show / Hide password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
                 <p class="login-error" id="login-error"></p>
                 <button type="submit" class="btn btn-primary btn-block">
@@ -41,7 +46,7 @@
             </form>
 
             <div class="login-hint">
-                <i class="fas fa-circle-info"></i> Default password: <code>admin123</code> (आप Settings में इसे बदल सकते हैं)
+                <i class="fas fa-circle-info"></i> Default password: <code>admin123</code> (अगर फोन और लैपटॉप में अलग पासवर्ड हो, तो बदला हुआ पासवर्ड सिर्फ़ उसी ब्राउज़र में सेव रहता है — नए डिवाइस पर <code>admin123</code> काम करेगा।)
             </div>
             <a href="index.html" class="back-home-link"><i class="fas fa-arrow-left"></i> वेबसाइट पर वापस जाएं</a>
         </div>
@@ -696,11 +701,21 @@
                             <div class="form-grid-3">
                                 <div class="form-field">
                                     <label for="old-password">Current Password *</label>
-                                    <input type="password" id="old-password" required>
+                                    <div class="password-input-wrap">
+                                        <input type="password" id="old-password" required>
+                                        <button type="button" class="toggle-pass-btn" data-target="old-password" aria-label="Show password" title="Show / Hide password">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="form-field">
                                     <label for="new-password">New Password *</label>
-                                    <input type="password" id="new-password" minlength="4" required>
+                                    <div class="password-input-wrap">
+                                        <input type="password" id="new-password" minlength="4" required>
+                                        <button type="button" class="toggle-pass-btn" data-target="new-password" aria-label="Show password" title="Show / Hide password">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="form-field align-end">
                                     <button type="submit" class="btn btn-primary">
@@ -708,6 +723,10 @@
                                     </button>
                                 </div>
                             </div>
+                            <p class="form-hint" style="margin-top: 10px; font-size: 0.8rem; color: #64748b;">
+                                <i class="fas fa-circle-info"></i> पासवर्ड सिर्फ़ इसी ब्राउज़र/डिवाइस में सेव होता है।
+                                <button type="button" id="reset-password-btn" class="btn-link-inline">Reset to default (<code>admin123</code>)</button>
+                            </p>
                         </form>
                     </div>
                 </section>
@@ -787,8 +806,8 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261228a"></script>
-    <script src="js/admin.js?v=20261227c"></script>
+    <script src="js/data.js?v=20261228b"></script>
+    <script src="js/admin.js?v=20261228b"></script>
 </body>
 
 </html>
