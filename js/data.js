@@ -667,8 +667,12 @@
             try { controller.abort(); } catch (e) {}
         }, ms);
         var opts = Object.assign({}, options || {}, { signal: controller.signal });
-        return fetch(url, opts).finally(function () {
+        return fetch(url, opts).then(function (res) {
             clearTimeout(timer);
+            return res;
+        }, function (err) {
+            clearTimeout(timer);
+            throw err;
         });
     }
 

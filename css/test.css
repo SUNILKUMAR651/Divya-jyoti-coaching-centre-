@@ -731,6 +731,7 @@ h1, h2, h3, h4 {
 
 .palette-q-btn {
     width: 100%;
+    min-height: 36px;
     aspect-ratio: 1 / 1;
     font-size: 0.84rem;
     font-weight: 700;
@@ -765,7 +766,12 @@ h1, h2, h3, h4 {
 .palette-backdrop {
     display: none;
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     background: rgba(15, 23, 42, 0.55);
     z-index: 90;
 }
@@ -775,13 +781,18 @@ h1, h2, h3, h4 {
    ========================================================================== */
 .confirm-overlay {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     background: rgba(15, 23, 42, 0.65);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 16px;
-    z-index: 200;
+    z-index: 9999;
 }
 
 .confirm-overlay.active {
@@ -794,6 +805,8 @@ h1, h2, h3, h4 {
     padding: 24px;
     width: 100%;
     max-width: 460px;
+    max-height: 92vh;
+    overflow-y: auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
 

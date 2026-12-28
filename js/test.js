@@ -155,18 +155,22 @@ document.addEventListener("DOMContentLoaded", async function () {
         return Number.isInteger(num) ? String(num) : (Math.round(num * 100) / 100).toString();
     }
 
+    function pad2(n) {
+        return (n < 10 ? "0" : "") + n;
+    }
+
     function formatHMS(sec) {
         const s = Math.max(0, sec);
-        const h = String(Math.floor(s / 3600)).padStart(2, "0");
-        const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-        const r = String(s % 60).padStart(2, "0");
+        const h = pad2(Math.floor(s / 3600));
+        const m = pad2(Math.floor((s % 3600) / 60));
+        const r = pad2(s % 60);
         return `${h}:${m}:${r}`;
     }
 
     function formatMS(sec) {
         const s = Math.max(0, sec);
-        const m = String(Math.floor(s / 60)).padStart(2, "0");
-        const r = String(s % 60).padStart(2, "0");
+        const m = pad2(Math.floor(s / 60));
+        const r = pad2(s % 60);
         return `${m}:${r}`;
     }
 
@@ -339,24 +343,51 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (qScrollEl) qScrollEl.scrollTop = 0;
     }
 
+    function safeScrollTop() {
+        try {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+            window.scrollTo(0, 0);
+        }
+    }
+
     function openSubmitConfirm() {
-        closeMobilePalette();
-        let cAns = 0, cNotAns = 0, cNotVis = 0, cMark = 0, cAnsMark = 0;
-        activeQuestions.forEach((_, i) => {
-            const st = getQuestionState(i);
-            if (st === "answered") cAns++;
-            else if (st === "not-answered") cNotAns++;
-            else if (st === "not-visited") cNotVis++;
-            else if (st === "marked") cMark++;
-            else if (st === "answered-marked") cAnsMark++;
-        });
-        document.getElementById("confirm-summary-grid").innerHTML = `
-            <div class="conf-stat"><span>Answered</span><strong style="color:#16a34a;">${cAns + cAnsMark}</strong></div>
-            <div class="conf-stat"><span>Not Answered</span><strong style="color:#dc2626;">${cNotAns}</strong></div>
-            <div class="conf-stat"><span>Marked Review</span><strong style="color:#7c3aed;">${cMark + cAnsMark}</strong></div>
-            <div class="conf-stat"><span>Not Visited</span><strong style="color:#475569;">${cNotVis}</strong></div>
-        `;
-        confirmModal.classList.add("active");
+        try {
+            closeMobilePalette();
+            if (!confirmModal) {
+                finalizeSubmit();
+                return;
+            }
+            let cAns = 0, cNotAns = 0, cNotVis = 0, cMark = 0, cAnsMark = 0;
+            for (let i = 0; i < activeQuestions.length; i++) {
+                const st = getQuestionState(i);
+                if (st === "answered") cAns++;
+                else if (st === "not-answered") cNotAns++;
+                else if (st === "not-visited") cNotVis++;
+                else if (st === "marked") cMark++;
+                else if (st === "answered-marked") cAnsMark++;
+            }
+            const gridEl = document.getElementById("confirm-summary-grid");
+            if (gridEl) {
+                gridEl.innerHTML = `
+                    <div class="conf-stat"><span>Answered</span><strong style="color:#16a34a;">${cAns + cAnsMark}</strong></div>
+                    <div class="conf-stat"><span>Not Answered</span><strong style="color:#dc2626;">${cNotAns}</strong></div>
+                    <div class="conf-stat"><span>Marked Review</span><strong style="color:#7c3aed;">${cMark + cAnsMark}</strong></div>
+                    <div class="conf-stat"><span>Not Visited</span><strong style="color:#475569;">${cNotVis}</strong></div>
+                `;
+            }
+            // Explicit inline fallback guarantees modal appears centered even on older Digital Board WebViews
+            confirmModal.style.position = "fixed";
+            confirmModal.style.top = "0";
+            confirmModal.style.right = "0";
+            confirmModal.style.bottom = "0";
+            confirmModal.style.left = "0";
+            confirmModal.style.display = "flex";
+            confirmModal.classList.add("active");
+        } catch (err) {
+            console.warn("openSubmitConfirm fallback:", err);
+            finalizeSubmit();
+        }
     }
 
     // Action Bar Controls
@@ -437,11 +468,17 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (submitTopBtn) submitTopBtn.addEventListener("click", openSubmitConfirm);
 
     document.getElementById("btn-cancel-submit").addEventListener("click", () => {
-        confirmModal.classList.remove("active");
+        if (confirmModal) {
+            confirmModal.classList.remove("active");
+            confirmModal.style.display = "none";
+        }
     });
 
     document.getElementById("btn-confirm-submit").addEventListener("click", () => {
-        confirmModal.classList.remove("active");
+        if (confirmModal) {
+            confirmModal.classList.remove("active");
+            confirmModal.style.display = "none";
+        }
         finalizeSubmit();
     });
 
@@ -525,7 +562,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         // Switch immediately to Result screen so student sees score with zero lag!
         cbtScreen.style.display = "none";
         resultScreen.style.display = "block";
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        safeScrollTop();
 
         // Save attempt atomically to Supabase + compute REAL Testbook rankings
         const saveBanner = document.getElementById("res-save-banner");
@@ -835,7 +872,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     btn.addEventListener("click", () => {
                         const target = document.getElementById(btn.getAttribute("data-target"));
                         if (target) {
-                            target.scrollIntoView({ behavior: "smooth", block: "center" });
+                            try {
+                                target.scrollIntoView({ behavior: "smooth", block: "center" });
+                            } catch (e) {
+                                target.scrollIntoView(true);
+                            }
                             target.classList.add("sol-pulse");
                             setTimeout(() => target.classList.remove("sol-pulse"), 1100);
                         }
@@ -907,7 +948,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         resultScreen.style.display = "none";
         instructionsScreen.style.display = "block";
         refreshInstructionsLiveStats();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        safeScrollTop();
     }
     document.getElementById("btn-retake-top").addEventListener("click", retake);
     document.getElementById("btn-retake-bottom").addEventListener("click", retake);
