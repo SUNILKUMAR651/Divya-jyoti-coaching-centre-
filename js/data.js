@@ -191,6 +191,37 @@
                             { id: '10-eng-u1', number: 1, name: 'Panorama Part-2 (Prose & Poetry)' },
                             { id: '10-eng-u2', number: 2, name: 'English Grammar, Essay & Application' }
                         ]
+                    },
+                    {
+                        id: 'urdu',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu10-main',
+                                name: 'उर्दू (Urdu — दरख़्शाँ / रोशनी)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '10-urd-u1', number: 1, name: 'दरख़्शाँ भाग-2 (नस्र / गद्य खण्ड — حمد, भाभी जान आदि)' },
+                                    { id: '10-urd-u2', number: 2, name: 'दरख़्शाँ भाग-2 (नज़्म व ग़ज़ल / काव्य खण्ड)' },
+                                    { id: '10-urd-u3', number: 3, name: 'रोशनी भाग-2 (पूरक पुस्तक)' },
+                                    { id: '10-urd-u4', number: 4, name: 'उर्दू क़वायद (व्याकरण, ख़त व मज़मून)' }
+                                ]
+                            },
+                            {
+                                id: 'urdu10-hindi',
+                                name: 'हिंदी — Non-Hindi (किसलय भाग-3)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '10-nhin-u1', number: 1, name: 'किसलय भाग-3 (गद्य खण्ड — ईदगाह, बालगोबिन भगत आदि)' },
+                                    { id: '10-nhin-u2', number: 2, name: 'किसलय भाग-3 (पद्य खण्ड — तू ज़िंदा है तो..., कर्मवीर आदि)' },
+                                    { id: '10-nhin-u3', number: 3, name: 'हिंदी व्याकरण एवं रचना (Non-Hindi 100 Marks)' }
+                                ]
+                            }
+                        ]
                     }
                 ]
             },
@@ -293,6 +324,35 @@
                         units: [
                             { id: '12-psy-u1', number: 1, name: 'मनोवैज्ञानिक गुणों में विभिन्नताएँ एवं व्यक्तित्व' },
                             { id: '12-psy-u2', number: 2, name: 'जीवन की चुनौतियों का सामना एवं मनोविकार' }
+                        ]
+                    },
+                    {
+                        id: 'urdu12',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu12-main',
+                                name: 'उर्दू (Urdu — कहकशाँ भाग-2)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '12-urd-u1', number: 1, name: 'कहकशाँ भाग-2 (नस्र / गद्य खण्ड)' },
+                                    { id: '12-urd-u2', number: 2, name: 'कहकशाँ भाग-2 (नज़्म व ग़ज़ल / काव्य खण्ड)' },
+                                    { id: '12-urd-u3', number: 3, name: 'उर्दू क़वायद एवं मज़मून/ख़त लेखन' }
+                                ]
+                            },
+                            {
+                                id: 'urdu12-hindi',
+                                name: 'हिंदी — Non-Hindi (50/100 Marks)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '12-nhin-u1', number: 1, name: 'हिंदी (Non-Hindi) गद्य एवं पद्य खण्ड' },
+                                    { id: '12-nhin-u2', number: 2, name: 'हिंदी व्याकरण एवं निबंध/पत्र लेखन' }
+                                ]
+                            }
                         ]
                     }
                 ]
@@ -405,6 +465,34 @@
                             { id: '9-eng-u1', number: 1, name: 'Panorama Part-1 (Prose & Poetry)' },
                             { id: '9-eng-u2', number: 2, name: 'English Grammar & Composition' }
                         ]
+                    },
+                    {
+                        id: 'urdu9',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu9-main',
+                                name: 'उर्दू (Urdu — दरख़्शाँ भाग-1)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '9-urd-u1', number: 1, name: 'दरख़्शाँ भाग-1 एवं रोशनी भाग-1' },
+                                    { id: '9-urd-u2', number: 2, name: 'उर्दू क़वायद एवं रचना' }
+                                ]
+                            },
+                            {
+                                id: 'urdu9-hindi',
+                                name: 'हिंदी — Non-Hindi (किसलय भाग-2)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '9-nhin-u1', number: 1, name: 'किसलय भाग-2 (Non-Hindi संपूर्ण पाठ)' },
+                                    { id: '9-nhin-u2', number: 2, name: 'हिंदी व्याकरण' }
+                                ]
+                            }
+                        ]
                     }
                 ]
             },
@@ -481,6 +569,32 @@
                         units: [
                             { id: '8-eng-u1', number: 1, name: 'Radiance Part-3 & Grammar' }
                         ]
+                    },
+                    {
+                        id: 'urdu8',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu8-main',
+                                name: 'उर्दू (Urdu — फ़रोज़ान-ए-उर्दू भाग-3)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '8-urd-u1', number: 1, name: 'फ़रोज़ान-ए-उर्दू भाग-3 (पाठ्यपुस्तक एवं क़वायद)' }
+                                ]
+                            },
+                            {
+                                id: 'urdu8-hindi',
+                                name: 'हिंदी — Non-Hindi (किसलय भाग-3)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '8-nhin-u1', number: 1, name: 'किसलय भाग-3 (Non-Hindi संपूर्ण पाठ एवं व्याकरण)' }
+                                ]
+                            }
+                        ]
                     }
                 ]
             },
@@ -553,6 +667,32 @@
                         hasBranches: false,
                         units: [
                             { id: '7-eng-u1', number: 1, name: 'Radiance Part-2 & Grammar' }
+                        ]
+                    },
+                    {
+                        id: 'urdu7',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu7-main',
+                                name: 'उर्दू (Urdu — फ़रोज़ान-ए-उर्दू भाग-2)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '7-urd-u1', number: 1, name: 'फ़रोज़ान-ए-उर्दू भाग-2 (पाठ्यपुस्तक एवं क़वायद)' }
+                                ]
+                            },
+                            {
+                                id: 'urdu7-hindi',
+                                name: 'हिंदी — Non-Hindi (किसलय भाग-2)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '7-nhin-u1', number: 1, name: 'किसलय भाग-2 (Non-Hindi संपूर्ण पाठ एवं व्याकरण)' }
+                                ]
+                            }
                         ]
                     }
                 ]
@@ -627,6 +767,32 @@
                         units: [
                             { id: '6-eng-u1', number: 1, name: 'Radiance Part-1 & Grammar' }
                         ]
+                    },
+                    {
+                        id: 'urdu6',
+                        name: 'उर्दू (Urdu)',
+                        icon: 'fa-moon',
+                        hasBranches: true,
+                        branches: [
+                            {
+                                id: 'urdu6-main',
+                                name: 'उर्दू (Urdu — फ़रोज़ान-ए-उर्दू भाग-1)',
+                                icon: 'fa-moon',
+                                color: '#059669',
+                                units: [
+                                    { id: '6-urd-u1', number: 1, name: 'फ़रोज़ान-ए-उर्दू भाग-1 (पाठ्यपुस्तक एवं क़वायद)' }
+                                ]
+                            },
+                            {
+                                id: 'urdu6-hindi',
+                                name: 'हिंदी — Non-Hindi (किसलय भाग-1)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '6-nhin-u1', number: 1, name: 'किसलय भाग-1 (Non-Hindi संपूर्ण पाठ एवं व्याकरण)' }
+                                ]
+                            }
+                        ]
                     }
                 ]
             }
@@ -676,6 +842,43 @@
         });
     }
 
+    function ensureDefaultSubjects(data) {
+        if (!data || !Array.isArray(data.classes)) return false;
+        var changed = false;
+        for (var i = 0; i < DEFAULT_DATA.classes.length; i++) {
+            var defCls = DEFAULT_DATA.classes[i];
+            var targetCls = null;
+            for (var j = 0; j < data.classes.length; j++) {
+                if (data.classes[j] && data.classes[j].id === defCls.id) {
+                    targetCls = data.classes[j];
+                    break;
+                }
+            }
+            if (!targetCls || !Array.isArray(targetCls.subjects)) continue;
+            for (var s = 0; s < defCls.subjects.length; s++) {
+                var defSubj = defCls.subjects[s];
+                // Only auto-append newly introduced subjects (such as Bihar Board Urdu + Non-Hindi)
+                // without overwriting or restoring any existing/customized subject.
+                if (defSubj.id.indexOf('urdu') !== 0) continue;
+                var exists = false;
+                for (var k = 0; k < targetCls.subjects.length; k++) {
+                    var cur = targetCls.subjects[k];
+                    if (!cur) continue;
+                    var cname = String(cur.name || '').toLowerCase();
+                    if (cur.id === defSubj.id || String(cur.id || '').indexOf('urdu') === 0 || cname.indexOf('urdu') !== -1 || cname.indexOf('उर्दू') !== -1) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    targetCls.subjects.push(deepClone(defSubj));
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     function loadData() {
         if (_memData) return _memData;
         try {
@@ -689,6 +892,9 @@
             var parsed = JSON.parse(raw);
             if (!parsed || !Array.isArray(parsed.classes) || !Array.isArray(parsed.notes) || !Array.isArray(parsed.quizzes)) {
                 throw new Error('Invalid stored schema');
+            }
+            if (ensureDefaultSubjects(parsed)) {
+                safeLsSet(STORAGE_KEY, JSON.stringify(parsed));
             }
             _memData = parsed;
             return parsed;
@@ -794,6 +1000,7 @@
                         return local;
                     }
 
+                    ensureDefaultSubjects(cloudData);
                     _memData = cloudData;
                     safeLsSet(STORAGE_KEY, JSON.stringify(cloudData));
                     safeLsSet(CLOUD_UPDATED_KEY, cloudUpdated);
