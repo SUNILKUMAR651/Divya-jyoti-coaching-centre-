@@ -443,6 +443,20 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         const unitScopedItems = filteredItems.filter(x => !specialItems.includes(x));
 
+        function buildDescHtml(descText) {
+            const clean = String(descText || "").trim();
+            if (!clean) return "";
+            if (clean.length <= 85) {
+                return `<p class="card-desc">${esc(clean)}</p>`;
+            }
+            return `
+                <div class="card-desc-wrap">
+                    <p class="card-desc clamped">${esc(clean)}</p>
+                    <button type="button" class="btn-desc-toggle">More</button>
+                </div>
+            `;
+        }
+
         function buildQuizCardHtml(quiz) {
             const hasQuestions = Array.isArray(quiz.questions) && quiz.questions.length > 0;
             const fmt = hasQuestions ? "mcq" : (quiz.format || "mcq");
@@ -463,9 +477,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         <span class="quiz-format-badge">Text Paper</span>
                     </div>
                     <h4>${esc(quiz.title)}</h4>
-                    <p>${esc(quiz.description)}</p>
-                    <div class="note-card-bottom">
+                    ${buildDescHtml(quiz.description)}
+                    <div class="card-meta-row">
                         <span class="note-meta"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min</span>
+                    </div>
+                    <div class="note-card-bottom">
                         <div class="note-card-actions">
                             <button type="button" class="btn-preview-note btn-view-text-quiz" data-quiz-id="${esc(quiz.id)}">
                                 <i class="fas fa-eye"></i> View Test
@@ -488,9 +504,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         <span class="quiz-format-badge">PDF Paper</span>
                     </div>
                     <h4>${esc(quiz.title)}</h4>
-                    <p>${esc(quiz.description)}</p>
-                    <div class="note-card-bottom">
+                    ${buildDescHtml(quiz.description)}
+                    <div class="card-meta-row">
                         <span class="note-meta"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min</span>
+                    </div>
+                    <div class="note-card-bottom">
                         <div class="note-card-actions">
                             <button type="button" class="btn-preview-note btn-view-pdf-quiz" data-quiz-id="${esc(quiz.id)}">
                                 <i class="fas fa-eye"></i> Preview
@@ -505,11 +523,11 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             const tInfo = targetMap.get(quiz.id);
             const sharedTagHtml = (tInfo && tInfo.isShared)
-                ? ` <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-size:0.68rem;font-weight:700;">Shared</span>`
+                ? ` <span class="shared-mini-pill">Shared</span>`
                 : "";
             const stats = quizStatsSummary[quiz.id];
             const statsBadgeHtml = (stats && stats.totalAttempts > 0)
-                ? `<div class="quiz-live-meta"><i class="fas fa-users"></i> ${stats.uniqueStudents} Students • ${stats.totalAttempts} Attempts</div>`
+                ? `<span class="quiz-live-meta"><i class="fas fa-users"></i> ${stats.uniqueStudents} Students • ${stats.totalAttempts} Attempts</span>`
                 : "";
             return `
             <div class="note-card quiz-card-item">
@@ -518,10 +536,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span class="note-type-badge"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min • ${marksMeta}</span>
                 </div>
                 <h4>${esc(quiz.title)}</h4>
-                <p>${esc(quiz.description)}</p>
-                ${statsBadgeHtml}
-                <div class="note-card-bottom">
+                ${buildDescHtml(quiz.description)}
+                <div class="card-meta-row">
                     <span class="note-meta"><i class="fas fa-list-ol"></i> ${qCount} Qs • ${esc(quiz.badge || "CBT")}</span>
+                    ${statsBadgeHtml}
+                </div>
+                <div class="note-card-bottom">
                     <div class="quiz-card-actions-right">
                         <button type="button" class="btn-quiz-rank" data-rank-quiz-id="${esc(quiz.id)}" title="View Live Ranking">
                             <i class="fas fa-trophy"></i> Rank
@@ -546,12 +566,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="note-card dynamic-note-card">
                     <div class="note-card-top">
                         <span class="note-subject-tag">${esc(cat !== "unit" ? catLabel : (note.badge || "Notes"))}${esc(scopeTag)}</span>
-                        <span class="note-type-badge"><i class="fas fa-align-left text-primary"></i> Text Note</span>
+                        <span class="note-type-badge"><i class="fas fa-align-left text-primary"></i> Text</span>
                     </div>
                     <h4>${esc(note.title)}</h4>
-                    <p>${esc(note.description)}</p>
-                    <div class="note-card-bottom">
+                    ${buildDescHtml(note.description)}
+                    <div class="card-meta-row">
                         <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                    </div>
+                    <div class="note-card-bottom">
                         <div class="note-card-actions">
                             <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
                                 <i class="fas fa-eye"></i> Read Note
@@ -570,12 +592,14 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="note-card dynamic-note-card">
                 <div class="note-card-top">
                     <span class="note-subject-tag">${esc(cat !== "unit" ? catLabel : (note.badge || "Notes"))}${esc(scopeTag)}</span>
-                    <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> ${esc(note.type || "PDF File")}</span>
+                    <span class="note-type-badge"><i class="fas fa-file-pdf text-danger"></i> ${esc(note.type || "PDF")}</span>
                 </div>
                 <h4>${esc(note.title)}</h4>
-                <p>${esc(note.description)}</p>
-                <div class="note-card-bottom">
+                ${buildDescHtml(note.description)}
+                <div class="card-meta-row">
                     <span class="note-meta"><i class="far fa-calendar-alt"></i> ${esc(note.createdAt || "Updated")}</span>
+                </div>
+                <div class="note-card-bottom">
                     <div class="note-card-actions">
                         <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
                             <i class="fas fa-eye"></i> Preview
@@ -1285,6 +1309,18 @@ document.addEventListener("DOMContentLoaded", function () {
             if (qid) openQuizLeaderboardModal(qid);
         });
     }
+
+    // Delegated listener for compact card description More/Less toggle (Notes + Quiz Hubs)
+    document.addEventListener("click", (e) => {
+        const toggleBtn = e.target && e.target.closest ? e.target.closest(".btn-desc-toggle") : null;
+        if (!toggleBtn) return;
+        const wrap = toggleBtn.closest(".card-desc-wrap");
+        if (!wrap) return;
+        const desc = wrap.querySelector(".card-desc");
+        if (!desc) return;
+        const isClamped = desc.classList.toggle("clamped");
+        toggleBtn.textContent = isClamped ? "More" : "Less";
+    });
 
     // Initial render (instant from memory/local cache, then fast parallel cloud refresh!)
     renderStudyHub();
