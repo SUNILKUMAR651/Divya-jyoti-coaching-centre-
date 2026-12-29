@@ -358,9 +358,18 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
 
+        const getTarget = (item, clsId, subjId, brId) => {
+            if (window.DJCCData && window.DJCCData.getItemTargetForSelection) {
+                return window.DJCCData.getItemTargetForSelection(item, clsId, subjId, brId);
+            }
+            if (item.classId !== clsId || item.subjectId !== subjId) return null;
+            if (brId && item.branchId && item.branchId !== brId) return null;
+            return { isShared: false, unitId: item.unitId || "", branchId: item.branchId || "", primaryClassId: item.classId };
+        };
+
         // 2) Render Subject Pills
         subjectPillsEl.innerHTML = activeClass.subjects.map(subj => {
-            const count = sourceItems.filter(item => item.classId === activeClass.id && item.subjectId === subj.id).length;
+            const count = sourceItems.filter(item => Boolean(getTarget(item, activeClass.id, subj.id, ""))).length;
             return `
                 <button type="button" class="subject-pill ${subj.id === state.subjectId ? "active" : ""}" data-subject="${esc(subj.id)}">
                     <i class="fas ${esc(subj.icon || "fa-book-open")}"></i>
@@ -385,11 +394,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (activeSubject && activeSubject.hasBranches && activeSubject.branches && activeSubject.branches.length) {
             branchTabsEl.style.display = "flex";
             branchTabsEl.innerHTML = activeSubject.branches.map(br => {
-                const count = sourceItems.filter(item =>
-                    item.classId === activeClass.id &&
-                    item.subjectId === activeSubject.id &&
-                    item.branchId === br.id
-                ).length;
+                const count = sourceItems.filter(item => {
+                    const t = getTarget(item, activeClass.id, activeSubject.id, br.id);
+                    return Boolean(t && t.branchId === br.id);
+                }).length;
                 const isAct = br.id === state.branchId;
                 return `
                     <button type="button" class="branch-tab-btn ${isAct ? "active" : ""}" data-branch="${esc(br.id)}" style="--branch-color: ${esc(br.color || "#3b82f6")};">
@@ -414,13 +422,14 @@ document.addEventListener("DOMContentLoaded", function () {
             branchTabsEl.innerHTML = "";
         }
 
-        // 4) Gather Units & Filter Items (include subject-wide items with empty branchId on branched subjects like Science/SST!)
+        // 4) Gather Units & Filter Items (include subject-wide items + shared alsoShowIn items!)
         const units = activeBranch ? (activeBranch.units || []) : (activeSubject ? (activeSubject.units || []) : []);
+        const targetMap = new Map();
         const filteredItems = sourceItems.filter(item => {
-            if (item.classId !== activeClass.id) return false;
-            if (item.subjectId !== activeSubject.id) return false;
-            if (activeSubject.hasBranches && item.branchId && item.branchId !== state.branchId) return false;
+            const t = getTarget(item, activeClass.id, activeSubject.id, activeSubject.hasBranches ? state.branchId : "");
+            if (!t) return false;
             if (state.category && state.category !== "all" && (item.category || "unit") !== state.category) return false;
+            targetMap.set(item.id, t);
             return true;
         });
 
@@ -428,7 +437,10 @@ document.addEventListener("DOMContentLoaded", function () {
             ? ["full", "pyq", "model"].includes(cat || "unit")
             : ["full", "pyq", "model", "formula"].includes(cat || "unit");
 
-        const specialItems = filteredItems.filter(x => isSpecialCat(x.category) || (!x.unitId && activeSubject.hasBranches && !x.branchId));
+        const specialItems = filteredItems.filter(x => {
+            const t = targetMap.get(x.id) || {};
+            return isSpecialCat(x.category) || (!t.unitId && activeSubject.hasBranches && !t.branchId);
+        });
         const unitScopedItems = filteredItems.filter(x => !specialItems.includes(x));
 
         function buildQuizCardHtml(quiz) {
@@ -491,6 +503,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 `;
             }
+            const tInfo = targetMap.get(quiz.id);
+            const sharedTagHtml = (tInfo && tInfo.isShared)
+                ? ` <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-size:0.68rem;font-weight:700;">Shared</span>`
+                : "";
             const stats = quizStatsSummary[quiz.id];
             const statsBadgeHtml = (stats && stats.totalAttempts > 0)
                 ? `<div class="quiz-live-meta"><i class="fas fa-users"></i> ${stats.uniqueStudents} Students • ${stats.totalAttempts} Attempts</div>`
@@ -498,7 +514,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return `
             <div class="note-card quiz-card-item">
                 <div class="note-card-top">
-                    <span class="note-subject-tag quiz-tag"><i class="fas fa-bolt"></i> ${esc(catLabel)}</span>
+                    <span class="note-subject-tag quiz-tag"><i class="fas fa-bolt"></i> ${esc(catLabel)}${sharedTagHtml}</span>
                     <span class="note-type-badge"><i class="far fa-clock"></i> ${Number(quiz.timeLimit || 10)} Min • ${marksMeta}</span>
                 </div>
                 <h4>${esc(quiz.title)}</h4>
@@ -693,7 +709,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         unitsContainerEl.innerHTML = units.map(unit => {
-            const unitItems = unitScopedItems.filter(item => item.unitId === unit.id);
+            const unitItems = unitScopedItems.filter(item => {
+                const t = targetMap.get(item.id);
+                return (t ? t.unitId : item.unitId) === unit.id;
+            });
             const isOpen = state.openUnits.has(unit.id);
             const badgeLabel = (window.DJCCData && window.DJCCData.getUnitBadgeLabel)
                 ? window.DJCCData.getUnitBadgeLabel(unit)

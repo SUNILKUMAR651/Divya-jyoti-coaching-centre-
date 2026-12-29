@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Admin Stylesheet -->
-    <link rel="stylesheet" href="css/admin.css?v=20261228b">
+    <link rel="stylesheet" href="css/admin.css?v=20261229a">
 </head>
 
 <body>
@@ -226,6 +226,14 @@
                                 </div>
                             </div>
 
+                            <div class="share-box" id="note-share-box" style="display: none;">
+                                <div class="share-box-head">
+                                    <i class="fas fa-share-nodes"></i> <strong>Also Show In (Double Upload से बचें):</strong>
+                                    <span>एक ही नोट्स को दूसरी कक्षा (जैसे Class 8 हिंदी किसलय) में भी दिखाएं</span>
+                                </div>
+                                <div class="share-chips" id="note-share-list"></div>
+                            </div>
+
                             <div class="form-grid-3">
                                 <div class="form-field">
                                     <label for="note-category">Note Category (प्रकार) *</label>
@@ -373,6 +381,14 @@
                                         <button type="button" class="btn-icon-add" id="quiz-del-unit-btn" title="Delete Selected Unit" style="background:#dc2626;"><i class="fas fa-trash" style="font-size:0.78rem;"></i></button>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="share-box" id="quiz-share-box" style="display: none;">
+                                <div class="share-box-head">
+                                    <i class="fas fa-share-nodes"></i> <strong>Also Show In (Double Upload से बचें):</strong>
+                                    <span>यही क्विज़ दूसरी कक्षा (जैसे Class 8 हिंदी किसलय) में भी बिना दोबारा अपलोड किए दिखाएं</span>
+                                </div>
+                                <div class="share-chips" id="quiz-share-list"></div>
                             </div>
 
                             <div class="form-grid-4">
@@ -806,8 +822,8 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261228c"></script>
-    <script src="js/admin.js?v=20261228b"></script>
+    <script src="js/data.js?v=20261229a"></script>
+    <script src="js/admin.js?v=20261229a"></script>
 </body>
 
 </html>

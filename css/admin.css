@@ -1506,3 +1506,60 @@ h1, h2, h3, h4 {
 .btn-link-inline:hover {
     color: var(--primary-dark, #e05e00);
 }
+
+/* Shared Multi-Class Quiz / Note Linking Box */
+.share-box {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+}
+
+.share-box-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 0.84rem;
+    color: #166534;
+    margin-bottom: 8px;
+}
+
+.share-box-head span {
+    font-size: 0.78rem;
+    color: #15803d;
+}
+
+.share-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.share-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #ffffff;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #14532d;
+    cursor: pointer;
+}
+
+.share-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #16a34a;
+    cursor: pointer;
+}
+
+.tag-shared {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}

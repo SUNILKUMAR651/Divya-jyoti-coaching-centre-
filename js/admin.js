@@ -205,6 +205,78 @@ document.addEventListener("DOMContentLoaded", function () {
         return v === "__all__" ? "" : v;
     }
 
+    function isPresetMatchingCurrent(preset, clsId, subjId, branchId) {
+        return preset.classId === clsId && preset.subjectId === subjId && (preset.branchId || "") === (branchId || "");
+    }
+
+    function renderShareCheckboxes(prefix, explicitSaved) {
+        const box = document.getElementById(`${prefix}-share-box`);
+        const listEl = document.getElementById(`${prefix}-share-list`);
+        if (!box || !listEl || !window.DJCCData || !window.DJCCData.SHARE_PRESETS) return;
+        const clsId = document.getElementById(`${prefix}-class`).value;
+        const subjId = document.getElementById(`${prefix}-subject`).value;
+        const branchId = getSelectedBranchValue(prefix);
+
+        const isKislayPrimary = (
+            (clsId === "10" && subjId === "urdu" && branchId === "urdu10-hindi") ||
+            (clsId === "8" && subjId === "hindi8") ||
+            (clsId === "8" && subjId === "urdu8" && branchId === "urdu8-hindi")
+        );
+
+        const presets = window.DJCCData.SHARE_PRESETS.filter(p => !isPresetMatchingCurrent(p, clsId, subjId, branchId));
+        if (!isKislayPrimary || !presets.length) {
+            box.style.display = "none";
+            listEl.innerHTML = "";
+            return;
+        }
+
+        const editIdEl = document.getElementById(`${prefix}-edit-id`);
+        const isEditing = Boolean(editIdEl && editIdEl.value);
+        let checkedKeys = [];
+        if (Array.isArray(explicitSaved)) {
+            presets.forEach(p => {
+                if (explicitSaved.some(t => t && t.classId === p.classId && t.subjectId === p.subjectId && (t.branchId || "") === (p.branchId || ""))) {
+                    checkedKeys.push(p.key);
+                }
+            });
+        } else if (!isEditing) {
+            // Auto-check matching Kislay classes by default so admin never has to double-upload
+            if (clsId === "10" && subjId === "urdu" && branchId === "urdu10-hindi") {
+                checkedKeys = ["c8-hindi", "c8-urdu-hindi"];
+            } else if (clsId === "8" && subjId === "hindi8") {
+                checkedKeys = ["c10-nonhindi", "c8-urdu-hindi"];
+            } else if (clsId === "8" && subjId === "urdu8" && branchId === "urdu8-hindi") {
+                checkedKeys = ["c8-hindi", "c10-nonhindi"];
+            }
+        }
+
+        box.style.display = "block";
+        listEl.innerHTML = presets.map(p => `
+            <label class="share-check">
+                <input type="checkbox" class="share-preset-cb" data-prefix="${esc(prefix)}" value="${esc(p.key)}" ${checkedKeys.includes(p.key) ? "checked" : ""}>
+                <span>${esc(p.label)}</span>
+            </label>
+        `).join("");
+    }
+
+    function readShareCheckboxes(prefix) {
+        const listEl = document.getElementById(`${prefix}-share-list`);
+        if (!listEl || !window.DJCCData || !window.DJCCData.SHARE_PRESETS) return [];
+        const out = [];
+        listEl.querySelectorAll(".share-preset-cb:checked").forEach(cb => {
+            const pr = window.DJCCData.SHARE_PRESETS.find(p => p.key === cb.value);
+            if (pr) {
+                out.push({
+                    classId: pr.classId,
+                    subjectId: pr.subjectId,
+                    branchId: pr.branchId,
+                    unitId: pr.unitId
+                });
+            }
+        });
+        return out;
+    }
+
     function populateCascadeUnits(prefix) {
         const unitEl = document.getElementById(`${prefix}-unit`);
         if (!unitEl) return;
@@ -216,8 +288,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (subj && subj.hasBranches && rawBranch === "__all__") {
             unitEl.innerHTML = `<option value="">— Full Subject (सभी शाखाएँ) —</option>`;
-            if (prefix === "note") syncNoteUnitRequirement();
-            if (prefix === "quiz") syncQuizUnitRequirement();
+            if (prefix === "note") { syncNoteUnitRequirement(); renderShareCheckboxes("note"); }
+            if (prefix === "quiz") { syncQuizUnitRequirement(); renderShareCheckboxes("quiz"); }
             return;
         }
 
@@ -229,8 +301,8 @@ document.addEventListener("DOMContentLoaded", function () {
             unitEl.innerHTML = units.map(u => `<option value="${esc(u.id)}">${esc(fmtUnit(u))}</option>`).join("");
             if (prev && units.some(u => u.id === prev)) unitEl.value = prev;
         }
-        if (prefix === "note") syncNoteUnitRequirement();
-        if (prefix === "quiz") syncQuizUnitRequirement();
+        if (prefix === "note") { syncNoteUnitRequirement(); renderShareCheckboxes("note"); }
+        if (prefix === "quiz") { syncQuizUnitRequirement(); renderShareCheckboxes("quiz"); }
     }
 
     function setCascadeValues(prefix, classId, subjectId, branchId, unitId) {
@@ -712,6 +784,7 @@ document.addEventListener("DOMContentLoaded", function () {
             badge: document.getElementById("note-badge").value.trim() || (category === "full" ? "Full Notes" : category === "model" ? "Model Paper" : category === "pyq" ? "PYQ" : category === "formula" ? "Formula" : "Board Notes"),
             url,
             contentText,
+            alsoShowIn: readShareCheckboxes("note"),
             createdAt: new Date().toISOString().slice(0, 10)
         };
 
@@ -737,7 +810,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const fSearch = document.getElementById("filter-notes-search").value.trim().toLowerCase();
 
         const filtered = data.notes.filter(n => {
-            if (fClass !== "all" && n.classId !== fClass) return false;
+            if (fClass !== "all") {
+                const matches = window.DJCCData.itemMatchesClass ? window.DJCCData.itemMatchesClass(n, fClass) : (n.classId === fClass);
+                if (!matches) return false;
+            }
             if (fSearch) {
                 const hay = `${n.title} ${n.description} ${n.badge}`.toLowerCase();
                 if (!hay.includes(fSearch)) return false;
@@ -754,13 +830,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const labels = window.DJCCData.getHierarchyLabels(data, n);
             const isText = n.format === "text";
             const cat = n.category || "unit";
+            const sharedLabels = window.DJCCData.getSharedSummaryLabels ? window.DJCCData.getSharedSummaryLabels(n) : [];
+            const sharedBadge = sharedLabels.length
+                ? `<br><span class="tag tag-shared"><i class="fas fa-share-nodes"></i> Also in: ${esc(sharedLabels.join(", "))}</span>`
+                : "";
             return `
                 <tr>
                     <td>
                         <strong>${esc(n.title)}</strong><br>
                         <span class="tag tag-cat">${esc(NOTE_CAT_MAP[cat] || cat)}</span>
                         <span class="tag tag-note">${esc(n.type || (isText ? "Text Note" : "PDF File"))}</span>
-                        <small style="color:#64748b;">${esc(n.badge)}</small>
+                        <small style="color:#64748b;">${esc(n.badge)}</small>${sharedBadge}
                     </td>
                     <td>
                         ${esc(labels.className)} → ${esc(labels.subjectName)}
@@ -786,6 +866,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (noteCategorySelect) noteCategorySelect.value = note.category || "unit";
                 setCascadeValues("note", note.classId, note.subjectId, note.branchId, note.unitId);
                 syncNoteUnitRequirement();
+                const savedShare = window.DJCCData.getEffectiveAlsoShowIn ? window.DJCCData.getEffectiveAlsoShowIn(note) : (note.alsoShowIn || []);
+                renderShareCheckboxes("note", savedShare);
                 document.getElementById("note-title").value = note.title;
                 document.getElementById("note-description").value = note.description;
                 document.getElementById("note-type").value = note.type || "PDF File";
@@ -1339,6 +1421,7 @@ document.addEventListener("DOMContentLoaded", function () {
             questions: cleanedQuestions,
             contentText,
             url,
+            alsoShowIn: readShareCheckboxes("quiz"),
             createdAt: new Date().toISOString().slice(0, 10)
         };
 
@@ -1364,7 +1447,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const fSearch = document.getElementById("filter-quizzes-search").value.trim().toLowerCase();
 
         const filtered = data.quizzes.filter(q => {
-            if (fClass !== "all" && q.classId !== fClass) return false;
+            if (fClass !== "all") {
+                const matches = window.DJCCData.itemMatchesClass ? window.DJCCData.itemMatchesClass(q, fClass) : (q.classId === fClass);
+                if (!matches) return false;
+            }
             if (fSearch) {
                 const hay = `${q.title} ${q.description} ${q.badge}`.toLowerCase();
                 if (!hay.includes(fSearch)) return false;
@@ -1389,6 +1475,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const status = q.status || "published";
             const withSol = qList.filter(x => x && String(x.explanation || "").trim().length > 0).length;
             const shortWarn = (fmt === "mcq" && q.questionLimit > 0 && qList.length < q.questionLimit);
+            const sharedLabels = window.DJCCData.getSharedSummaryLabels ? window.DJCCData.getSharedSummaryLabels(q) : [];
+            const sharedBadge = sharedLabels.length
+                ? `<br><span class="tag tag-shared"><i class="fas fa-share-nodes"></i> Also in: ${esc(sharedLabels.join(", "))}</span>`
+                : "";
             const metaText = fmt === "mcq"
                 ? `<strong>${qList.length} Qs</strong>${q.questionLimit ? `<br><small style="color:${shortWarn ? "#dc2626" : "#64748b"};">${shortWarn ? "⚠️ Target: " : "Show: "}${q.questionLimit}</small>` : `<br><small style="color:#64748b;">Show: All</small>`}${withSol > 0 ? `<br><span class="tag tag-pass" style="margin-top:3px;"><i class="fas fa-lightbulb"></i> ${withSol}/${qList.length} Sol</span>` : ""}`
                 : fmt === "text" ? "<strong>Text Paper</strong>" : "<strong>PDF File</strong>";
@@ -1399,7 +1489,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <strong>${esc(q.title)}</strong><br>
                         <span class="tag tag-cat">${esc(CAT_LABELS[cat] || cat)}</span>
                         <span class="tag tag-quiz">${esc(fmt.toUpperCase())}</span>
-                        <span class="tag ${status === "draft" ? "tag-draft" : "tag-live"}">${status === "draft" ? "DRAFT" : "LIVE"}</span><br>
+                        <span class="tag ${status === "draft" ? "tag-draft" : "tag-live"}">${status === "draft" ? "DRAFT" : "LIVE"}</span>${sharedBadge}<br>
                         <small style="color:#64748b;">${q.timeLimit || 10} min • ${marksInfo}</small>
                     </td>
                     <td>
@@ -1425,6 +1515,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!quiz) return;
                 document.getElementById("quiz-edit-id").value = quiz.id;
                 setCascadeValues("quiz", quiz.classId, quiz.subjectId, quiz.branchId, quiz.unitId);
+                const savedShare = window.DJCCData.getEffectiveAlsoShowIn ? window.DJCCData.getEffectiveAlsoShowIn(quiz) : (quiz.alsoShowIn || []);
+                renderShareCheckboxes("quiz", savedShare);
                 document.getElementById("quiz-category").value = quiz.category || "unit";
                 document.getElementById("quiz-status").value = quiz.status || "published";
                 document.getElementById("quiz-title").value = quiz.title;

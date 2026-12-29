@@ -194,10 +194,21 @@
                     },
                     {
                         id: 'urdu',
-                        name: 'उर्दू (Urdu)',
-                        icon: 'fa-moon',
+                        name: 'Non-Hindi (किसलय)',
+                        icon: 'fa-book-open',
                         hasBranches: true,
                         branches: [
+                            {
+                                id: 'urdu10-hindi',
+                                name: 'किसलय भाग-3 (Non-Hindi — 100 Marks)',
+                                icon: 'fa-book-open',
+                                color: '#f59e0b',
+                                units: [
+                                    { id: '10-nhin-u1', number: 1, name: 'किसलय भाग-3 (संपूर्ण पाठ — गद्य व पद्य)' },
+                                    { id: '10-nhin-u2', number: 2, name: 'किसलय भाग-3 (पद्य खण्ड — तू ज़िंदा है तो..., कर्मवीर आदि)' },
+                                    { id: '10-nhin-u3', number: 3, name: 'हिंदी व्याकरण एवं रचना (Non-Hindi 100 Marks)' }
+                                ]
+                            },
                             {
                                 id: 'urdu10-main',
                                 name: 'उर्दू (Urdu — दरख़्शाँ / रोशनी)',
@@ -208,17 +219,6 @@
                                     { id: '10-urd-u2', number: 2, name: 'दरख़्शाँ भाग-2 (नज़्म व ग़ज़ल / काव्य खण्ड)' },
                                     { id: '10-urd-u3', number: 3, name: 'रोशनी भाग-2 (पूरक पुस्तक)' },
                                     { id: '10-urd-u4', number: 4, name: 'उर्दू क़वायद (व्याकरण, ख़त व मज़मून)' }
-                                ]
-                            },
-                            {
-                                id: 'urdu10-hindi',
-                                name: 'हिंदी — Non-Hindi (किसलय भाग-3)',
-                                icon: 'fa-book-open',
-                                color: '#f59e0b',
-                                units: [
-                                    { id: '10-nhin-u1', number: 1, name: 'किसलय भाग-3 (गद्य खण्ड — ईदगाह, बालगोबिन भगत आदि)' },
-                                    { id: '10-nhin-u2', number: 2, name: 'किसलय भाग-3 (पद्य खण्ड — तू ज़िंदा है तो..., कर्मवीर आदि)' },
-                                    { id: '10-nhin-u3', number: 3, name: 'हिंदी व्याकरण एवं रचना (Non-Hindi 100 Marks)' }
                                 ]
                             }
                         ]
@@ -842,6 +842,109 @@
         });
     }
 
+    var SHARE_PRESETS = [
+        {
+            key: 'c8-hindi',
+            shortLabel: 'Class 8 Hindi',
+            label: 'Class 8 → हिंदी (Hindi — किसलय भाग-3)',
+            classId: '8',
+            subjectId: 'hindi8',
+            branchId: '',
+            unitId: '8-hin-u1'
+        },
+        {
+            key: 'c8-urdu-hindi',
+            shortLabel: 'Class 8 Non-Hindi',
+            label: 'Class 8 → उर्दू (Non-Hindi — किसलय भाग-3)',
+            classId: '8',
+            subjectId: 'urdu8',
+            branchId: 'urdu8-hindi',
+            unitId: '8-nhin-u1'
+        },
+        {
+            key: 'c10-nonhindi',
+            shortLabel: 'Class 10 Non-Hindi',
+            label: 'Class 10 → Non-Hindi (किसलय भाग-3)',
+            classId: '10',
+            subjectId: 'urdu',
+            branchId: 'urdu10-hindi',
+            unitId: '10-nhin-u1'
+        }
+    ];
+
+    function getEffectiveAlsoShowIn(item) {
+        if (!item) return [];
+        if (Array.isArray(item.alsoShowIn)) return item.alsoShowIn;
+        // Default: every Class 10 Non-Hindi (किसलय भाग-3) quiz/note is automatically
+        // shared with Class 8 Hindi (किसलय भाग-3) & Class 8 Non-Hindi until explicitly unchecked.
+        if (item.classId === '10' && item.subjectId === 'urdu' && item.branchId === 'urdu10-hindi') {
+            return [
+                { classId: '8', subjectId: 'hindi8', branchId: '', unitId: '8-hin-u1' },
+                { classId: '8', subjectId: 'urdu8', branchId: 'urdu8-hindi', unitId: '8-nhin-u1' }
+            ];
+        }
+        return [];
+    }
+
+    function getItemTargetForSelection(item, classId, subjectId, branchId) {
+        if (!item) return null;
+        if (item.classId === classId && item.subjectId === subjectId) {
+            if (!branchId || !item.branchId || item.branchId === branchId) {
+                return {
+                    isShared: false,
+                    unitId: item.unitId || '',
+                    branchId: item.branchId || '',
+                    primaryClassId: item.classId
+                };
+            }
+        }
+        var shared = getEffectiveAlsoShowIn(item);
+        for (var i = 0; i < shared.length; i++) {
+            var t = shared[i];
+            if (!t) continue;
+            if (t.classId === classId && t.subjectId === subjectId) {
+                if (!branchId || !t.branchId || t.branchId === branchId) {
+                    return {
+                        isShared: true,
+                        unitId: t.unitId || '',
+                        branchId: t.branchId || '',
+                        primaryClassId: item.classId
+                    };
+                }
+            }
+        }
+        return null;
+    }
+
+    function itemMatchesClass(item, classId) {
+        if (!item) return false;
+        if (item.classId === classId) return true;
+        var shared = getEffectiveAlsoShowIn(item);
+        for (var i = 0; i < shared.length; i++) {
+            if (shared[i] && shared[i].classId === classId) return true;
+        }
+        return false;
+    }
+
+    function getSharedSummaryLabels(item) {
+        var shared = getEffectiveAlsoShowIn(item);
+        var out = [];
+        for (var i = 0; i < shared.length; i++) {
+            var t = shared[i];
+            if (!t) continue;
+            var matched = null;
+            for (var p = 0; p < SHARE_PRESETS.length; p++) {
+                var pr = SHARE_PRESETS[p];
+                if (pr.classId === t.classId && pr.subjectId === t.subjectId && (pr.branchId || '') === (t.branchId || '')) {
+                    matched = pr.shortLabel;
+                    break;
+                }
+            }
+            out.push(matched || ('Class ' + t.classId));
+        }
+        return out;
+    }
+
     function ensureDefaultSubjects(data) {
         if (!data || !Array.isArray(data.classes)) return false;
         var changed = false;
@@ -867,6 +970,41 @@
                     var cname = String(cur.name || '').toLowerCase();
                     if (cur.id === defSubj.id || String(cur.id || '').indexOf('urdu') === 0 || cname.indexOf('urdu') !== -1 || cname.indexOf('उर्दू') !== -1) {
                         exists = true;
+                        // Non-destructively upgrade default Class 10 'urdu' display to 'Non-Hindi (किसलय)'
+                        if (defCls.id === '10' && cur.id === 'urdu') {
+                            if (cur.name === 'उर्दू (Urdu)') {
+                                cur.name = 'Non-Hindi (किसलय)';
+                                cur.icon = 'fa-book-open';
+                                changed = true;
+                            }
+                            if (Array.isArray(cur.branches) && cur.branches.length >= 2) {
+                                if (cur.branches[0] && cur.branches[0].id === 'urdu10-main' && cur.branches[1] && cur.branches[1].id === 'urdu10-hindi') {
+                                    var tmpBr = cur.branches[0];
+                                    cur.branches[0] = cur.branches[1];
+                                    cur.branches[1] = tmpBr;
+                                    changed = true;
+                                }
+                            }
+                            if (Array.isArray(cur.branches)) {
+                                for (var b = 0; b < cur.branches.length; b++) {
+                                    var br = cur.branches[b];
+                                    if (br && br.id === 'urdu10-hindi') {
+                                        if (br.name === 'हिंदी — Non-Hindi (किसलय भाग-3)') {
+                                            br.name = 'किसलय भाग-3 (Non-Hindi — 100 Marks)';
+                                            changed = true;
+                                        }
+                                        if (Array.isArray(br.units)) {
+                                            for (var u = 0; u < br.units.length; u++) {
+                                                if (br.units[u] && br.units[u].id === '10-nhin-u1' && br.units[u].name === 'किसलय भाग-3 (गद्य खण्ड — ईदगाह, बालगोबिन भगत आदि)') {
+                                                    br.units[u].name = 'किसलय भाग-3 (संपूर्ण पाठ — गद्य व पद्य)';
+                                                    changed = true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         break;
                     }
                 }
@@ -1866,6 +2004,11 @@
         getUnitBadgeLabel: getUnitBadgeLabel,
         formatUnitFullName: formatUnitFullName,
         NOTE_CAT_LABELS: NOTE_CAT_LABELS,
+        SHARE_PRESETS: SHARE_PRESETS,
+        getEffectiveAlsoShowIn: getEffectiveAlsoShowIn,
+        getItemTargetForSelection: getItemTargetForSelection,
+        itemMatchesClass: itemMatchesClass,
+        getSharedSummaryLabels: getSharedSummaryLabels,
         getHierarchyLabels: getHierarchyLabels,
         escapeHtml: escapeHtml,
         formatScienceText: formatScienceText,
