@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Admin Stylesheet -->
-    <link rel="stylesheet" href="css/admin.css?v=20261229a">
+    <link rel="stylesheet" href="css/admin.css?v=20261229e">
 </head>
 
 <body>
@@ -111,6 +111,9 @@
                     <h1 id="page-title">Dashboard Overview</h1>
                 </div>
                 <div class="topbar-right">
+                    <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" id="topbar-restore-btn" title="Restore Deleted Items (Recycle Bin)">
+                        <i class="fas fa-trash-arrow-up"></i> Restore <span class="restore-count-pill" id="topbar-restore-count" style="display:none;">0</span>
+                    </button>
                     <span class="storage-badge" title="Changes save automatically to browser localStorage">
                         <i class="fas fa-check-circle"></i> Auto-Saved
                     </span>
@@ -326,6 +329,9 @@
                                     <option value="all">All Classes</option>
                                 </select>
                                 <input type="search" id="filter-notes-search" placeholder="Search notes...">
+                                <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" data-trash-filter="note">
+                                    <i class="fas fa-trash-arrow-up"></i> Restore
+                                </button>
                                 <button type="button" class="btn btn-danger btn-sm" id="delete-all-notes-btn">
                                     <i class="fas fa-trash"></i> Delete All
                                 </button>
@@ -541,6 +547,9 @@
                                     <option value="all">All Classes</option>
                                 </select>
                                 <input type="search" id="filter-quizzes-search" placeholder="Search quizzes...">
+                                <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" data-trash-filter="quiz">
+                                    <i class="fas fa-trash-arrow-up"></i> Restore
+                                </button>
                                 <button type="button" class="btn btn-danger btn-sm" id="delete-all-quizzes-btn">
                                     <i class="fas fa-trash"></i> Delete All
                                 </button>
@@ -578,6 +587,9 @@
                             <div class="results-head-actions">
                                 <button type="button" class="btn btn-primary btn-sm" id="results-refresh-btn">
                                     <i class="fas fa-rotate"></i> Refresh Live DB
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" data-trash-filter="attempt">
+                                    <i class="fas fa-trash-arrow-up"></i> Restore
                                 </button>
                                 <button type="button" class="btn btn-outline btn-sm" id="results-export-csv-btn">
                                     <i class="fas fa-file-csv"></i> Export CSV
@@ -768,6 +780,9 @@
                                     <option value="holiday">Holiday</option>
                                 </select>
                                 <input type="search" id="filter-notices-search" placeholder="Search title...">
+                                <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" data-trash-filter="notice">
+                                    <i class="fas fa-trash-arrow-up"></i> Restore
+                                </button>
                                 <button type="button" class="btn btn-outline btn-sm" id="refresh-notices-btn">
                                     <i class="fas fa-rotate"></i> Refresh
                                 </button>
@@ -841,6 +856,9 @@
                     <div class="panel-card">
                         <div class="card-header">
                             <h3><i class="fas fa-sitemap text-primary"></i> Curriculum Tree (All Classes &amp; Units)</h3>
+                            <button type="button" class="btn btn-outline btn-sm btn-restore-trigger" data-trash-filter="unit">
+                                <i class="fas fa-trash-arrow-up"></i> Restore Units
+                            </button>
                         </div>
                         <div id="structure-tree-container" class="structure-tree"></div>
                     </div>
@@ -876,6 +894,9 @@
                             </button>
                             <button type="button" class="btn btn-danger" id="reset-data-btn">
                                 <i class="fas fa-rotate-left"></i> Reset to Default Data
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-restore-trigger" id="open-restore-btn" data-trash-filter="all">
+                                <i class="fas fa-trash-arrow-up"></i> Restore Deleted (<span id="settings-restore-count">0</span>)
                             </button>
                         </div>
                     </div>
@@ -989,12 +1010,99 @@
         </div>
     </div>
 
+    <!-- Delete Confirmation Warning Modal (Prevents Accidental Deletes!) -->
+    <div class="admin-modal-overlay" id="delete-warning-modal" aria-hidden="true" style="z-index: 3000;">
+        <div class="admin-modal-box" style="max-width: 460px;">
+            <div class="admin-modal-head" style="background: #fef2f2; border-bottom: 1.5px solid #fecaca;">
+                <div>
+                    <h3 id="del-warn-title" style="color: #b91c1c;"><i class="fas fa-triangle-exclamation"></i> Delete Warning (चेतावनी!)</h3>
+                    <p id="del-warn-subtitle" style="color: #7f1d1d;">कृपया डिलीट करने से पहले ध्यान से जांचें</p>
+                </div>
+                <button type="button" class="modal-close-btn" id="del-warn-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="warn-item-box" id="del-warn-message">क्या आप वाकई इसे डिलीट करना चाहते हैं?</div>
+                <p class="warn-safety-note" id="del-warn-note">
+                    <i class="fas fa-shield-halved"></i> चिंता न करें — डिलीट होने के बाद भी यह <strong>Restore Bin</strong> में सुरक्षित रहेगा और कभी भी वापस लाया जा सकता है!
+                </p>
+                <label class="warn-confirm-check" id="del-warn-check-wrap" style="display: none;">
+                    <input type="checkbox" id="del-warn-check">
+                    <span id="del-warn-check-label">हाँ, मैं वाकई यह डिलीट / रीसेट करना चाहता हूँ।</span>
+                </label>
+                <div class="form-actions" style="justify-content: flex-end; margin-top: 16px;">
+                    <button type="button" class="btn btn-outline" id="del-warn-cancel"><i class="fas fa-xmark"></i> Cancel (नहीं)</button>
+                    <button type="button" class="btn btn-danger" id="del-warn-confirm"><i class="fas fa-trash"></i> Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore / Recycle Bin Modal -->
+    <div class="admin-modal-overlay" id="restore-bin-modal" aria-hidden="true" style="z-index: 2600;">
+        <div class="admin-modal-box" style="max-width: 780px;">
+            <div class="admin-modal-head">
+                <div>
+                    <h3><i class="fas fa-trash-arrow-up text-primary"></i> Restore Deleted Items (Recycle Bin)</h3>
+                    <p>गलती से डिलीट हुए Notes, Quizzes, Units, Notices, Student Results और Reset Backup एक क्लिक में वापस लाएँ!</p>
+                </div>
+                <button type="button" class="modal-close-btn" id="restore-bin-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="restore-toolbar">
+                    <div class="restore-tabs" id="restore-filter-tabs">
+                        <button type="button" class="restore-tab active" data-kind="all">All</button>
+                        <button type="button" class="restore-tab" data-kind="note">Notes</button>
+                        <button type="button" class="restore-tab" data-kind="quiz">Quizzes</button>
+                        <button type="button" class="restore-tab" data-kind="unit">Units</button>
+                        <button type="button" class="restore-tab" data-kind="notice">Notices</button>
+                        <button type="button" class="restore-tab" data-kind="attempt">Results</button>
+                        <button type="button" class="restore-tab" data-kind="backup">Backups</button>
+                    </div>
+                    <button type="button" class="btn btn-danger btn-sm" id="restore-empty-bin-btn">
+                        <i class="fas fa-dumpster-fire"></i> Empty Bin
+                    </button>
+                </div>
+                <div id="restore-bin-list" class="restore-bin-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Student Result Name / Roll Modal -->
+    <div class="admin-modal-overlay" id="edit-attempt-modal" aria-hidden="true" style="z-index: 2550;">
+        <div class="admin-modal-box" style="max-width: 440px;">
+            <div class="admin-modal-head">
+                <div>
+                    <h3><i class="fas fa-user-pen text-primary"></i> Edit Student Details</h3>
+                    <p id="edit-att-sub">छात्र का नाम या Roll No. सुधारें</p>
+                </div>
+                <button type="button" class="modal-close-btn" id="edit-att-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="edit-attempt-form" class="admin-form">
+                    <input type="hidden" id="edit-att-id">
+                    <div class="form-field">
+                        <label for="edit-att-name">Student Name *</label>
+                        <input type="text" id="edit-att-name" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="edit-att-roll">Roll No. / Mobile</label>
+                        <input type="text" id="edit-att-roll">
+                    </div>
+                    <div class="form-actions" style="justify-content: flex-end; margin-top: 8px;">
+                        <button type="button" class="btn btn-outline" id="edit-att-cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261229b"></script>
-    <script src="js/admin.js?v=20261229b"></script>
+    <script src="js/data.js?v=20261229e"></script>
+    <script src="js/admin.js?v=20261229e"></script>
 </body>
 
 </html>

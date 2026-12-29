@@ -1563,3 +1563,154 @@ h1, h2, h3, h4 {
     color: #166534;
     border: 1px solid #86efac;
 }
+
+/* ==========================================================================
+   Delete Warning Modal & Restore / Recycle Bin Styles
+   ========================================================================== */
+.restore-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    margin-left: 4px;
+}
+
+.warn-item-box {
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #7f1d1d;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 10px;
+    word-break: break-word;
+}
+
+.warn-safety-note {
+    font-size: 0.82rem;
+    color: #166534;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.warn-safety-note.danger {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.warn-confirm-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #9a3412;
+    cursor: pointer;
+}
+
+.warn-confirm-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+    accent-color: #dc2626;
+    cursor: pointer;
+}
+
+.restore-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.restore-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.restore-tab {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--secondary);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.restore-tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+.restore-bin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.restore-item-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.restore-item-info {
+    flex: 1;
+    min-width: 200px;
+}
+
+.restore-item-info strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--navy);
+}
+
+.restore-item-info small {
+    color: #64748b;
+    font-size: 0.76rem;
+}
+
+.restore-item-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.restore-empty {
+    text-align: center;
+    padding: 32px 16px;
+    color: #64748b;
+    font-size: 0.9rem;
+}

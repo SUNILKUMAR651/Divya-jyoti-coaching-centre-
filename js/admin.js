@@ -35,6 +35,327 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =========================================================================
+    // Delete Warning Modal & Restore / Recycle Bin Engine
+    // =========================================================================
+    const delWarnModal = document.getElementById("delete-warning-modal");
+    const delWarnTitle = document.getElementById("del-warn-title");
+    const delWarnSubtitle = document.getElementById("del-warn-subtitle");
+    const delWarnMessage = document.getElementById("del-warn-message");
+    const delWarnNote = document.getElementById("del-warn-note");
+    const delWarnCheckWrap = document.getElementById("del-warn-check-wrap");
+    const delWarnCheck = document.getElementById("del-warn-check");
+    const delWarnCheckLabel = document.getElementById("del-warn-check-label");
+    const delWarnConfirmBtn = document.getElementById("del-warn-confirm");
+    const delWarnCancelBtn = document.getElementById("del-warn-cancel");
+    const delWarnCloseBtn = document.getElementById("del-warn-close");
+
+    let _delWarnResolver = null;
+    function finishDeleteWarning(confirmed) {
+        if (delWarnModal) {
+            delWarnModal.classList.remove("active");
+            delWarnModal.setAttribute("aria-hidden", "true");
+        }
+        if (_delWarnResolver) {
+            const fn = _delWarnResolver;
+            _delWarnResolver = null;
+            fn(Boolean(confirmed));
+        }
+    }
+
+    if (delWarnCancelBtn) delWarnCancelBtn.addEventListener("click", () => finishDeleteWarning(false));
+    if (delWarnCloseBtn) delWarnCloseBtn.addEventListener("click", () => finishDeleteWarning(false));
+    if (delWarnCheck && delWarnConfirmBtn) {
+        delWarnCheck.addEventListener("change", () => {
+            delWarnConfirmBtn.disabled = !delWarnCheck.checked;
+        });
+    }
+    if (delWarnConfirmBtn) {
+        delWarnConfirmBtn.addEventListener("click", () => {
+            if (delWarnCheckWrap && delWarnCheckWrap.style.display !== "none" && delWarnCheck && !delWarnCheck.checked) return;
+            finishDeleteWarning(true);
+        });
+    }
+    if (delWarnModal) {
+        delWarnModal.addEventListener("click", (e) => {
+            if (e.target === delWarnModal) finishDeleteWarning(false);
+        });
+    }
+
+    function showDeleteWarning(opts) {
+        const cfg = opts || {};
+        if (!delWarnModal) return Promise.resolve(confirm(cfg.message || "Delete this item?"));
+        if (delWarnTitle) delWarnTitle.innerHTML = `<i class="fas fa-triangle-exclamation"></i> ${esc(cfg.title || "Delete Warning (चेतावनी!)")}`;
+        if (delWarnSubtitle) delWarnSubtitle.textContent = cfg.subtitle || "कृपया डिलीट करने से पहले ध्यान से जांचें";
+        if (delWarnMessage) delWarnMessage.textContent = cfg.message || "क्या आप वाकई इसे डिलीट करना चाहते हैं?";
+        if (delWarnNote) {
+            if (cfg.permanent) {
+                delWarnNote.className = "warn-safety-note danger";
+                delWarnNote.innerHTML = `<i class="fas fa-ban"></i> ${esc(cfg.note || "चेतावनी: यह स्थायी रूप से (permanently) हट जाएगा और वापस Restore नहीं हो सकेगा!")}`;
+            } else {
+                delWarnNote.className = "warn-safety-note";
+                delWarnNote.innerHTML = `<i class="fas fa-shield-halved"></i> ${esc(cfg.note || "चिंता न करें — डिलीट होने के बाद भी यह Restore Bin में सुरक्षित रहेगा और एक क्लिक में वापस लाया जा सकता है!")}`;
+            }
+        }
+        const needCheck = Boolean(cfg.requireCheck);
+        if (delWarnCheckWrap && delWarnCheck && delWarnConfirmBtn) {
+            delWarnCheckWrap.style.display = needCheck ? "flex" : "none";
+            delWarnCheck.checked = false;
+            if (delWarnCheckLabel) delWarnCheckLabel.textContent = cfg.checkLabel || "हाँ, मैं वाकई इसे डिलीट / रीसेट करना चाहता हूँ।";
+            delWarnConfirmBtn.disabled = needCheck;
+            delWarnConfirmBtn.innerHTML = `<i class="fas fa-trash"></i> ${esc(cfg.confirmLabel || "Yes, Delete")}`;
+        }
+        delWarnModal.classList.add("active");
+        delWarnModal.setAttribute("aria-hidden", "false");
+        return new Promise((resolve) => {
+            _delWarnResolver = resolve;
+        });
+    }
+
+    function updateRestoreBadges() {
+        const count = (window.DJCCData && window.DJCCData.loadTrash) ? window.DJCCData.loadTrash().length : 0;
+        const topPill = document.getElementById("topbar-restore-count");
+        if (topPill) {
+            topPill.textContent = count;
+            topPill.style.display = count > 0 ? "inline-flex" : "none";
+        }
+        const setCnt = document.getElementById("settings-restore-count");
+        if (setCnt) setCnt.textContent = count;
+    }
+
+    function recordTrash(entry) {
+        if (window.DJCCData && window.DJCCData.pushTrashItem) {
+            window.DJCCData.pushTrashItem(entry);
+            updateRestoreBadges();
+        }
+    }
+
+    const restoreBinModal = document.getElementById("restore-bin-modal");
+    const restoreBinClose = document.getElementById("restore-bin-close");
+    const restoreBinList = document.getElementById("restore-bin-list");
+    const restoreEmptyBtn = document.getElementById("restore-empty-bin-btn");
+    let currentTrashFilter = "all";
+
+    function matchTrashFilter(item, filter) {
+        if (filter === "all") return true;
+        if (filter === "note") return item.kind === "note" || item.kind === "notes-batch";
+        if (filter === "quiz") return item.kind === "quiz" || item.kind === "quizzes-batch";
+        return item.kind === filter;
+    }
+
+    function trashKindBadge(kind) {
+        const map = {
+            note: ["Note", "tag-note"],
+            "notes-batch": ["Notes Batch", "tag-note"],
+            quiz: ["Quiz", "tag-quiz"],
+            "quizzes-batch": ["Quizzes Batch", "tag-quiz"],
+            unit: ["Unit / Section", "tag-branch"],
+            notice: ["Notice / Result", "tag-cat"],
+            attempt: ["Student Result", "tag-pass"],
+            backup: ["Reset Snapshot", "tag-live"]
+        };
+        const info = map[kind] || [kind, "tag-cat"];
+        return `<span class="tag ${info[1]}">${esc(info[0])}</span>`;
+    }
+
+    async function restoreTrashEntry(item) {
+        if (!item) return;
+        const p = item.payload;
+        if (item.kind === "note" && p && p.id) {
+            if (!data.notes.some(n => n.id === p.id)) data.notes.unshift(p);
+            persist();
+            renderNotesList();
+            renderDashboard();
+            showToast(`Note restored: ${item.title}`);
+        } else if (item.kind === "notes-batch" && Array.isArray(p)) {
+            const ids = new Set(data.notes.map(n => n.id));
+            p.forEach(n => { if (n && n.id && !ids.has(n.id)) { data.notes.push(n); ids.add(n.id); } });
+            persist();
+            renderNotesList();
+            renderDashboard();
+            showToast(`${p.length} Notes restored!`);
+        } else if (item.kind === "quiz" && p && p.id) {
+            if (!data.quizzes.some(q => q.id === p.id)) data.quizzes.unshift(p);
+            persist();
+            renderQuizzesList();
+            renderDashboard();
+            showToast(`Quiz restored: ${item.title}`);
+        } else if (item.kind === "quizzes-batch" && Array.isArray(p)) {
+            const ids = new Set(data.quizzes.map(q => q.id));
+            p.forEach(q => { if (q && q.id && !ids.has(q.id)) { data.quizzes.push(q); ids.add(q.id); } });
+            persist();
+            renderQuizzesList();
+            renderDashboard();
+            showToast(`${p.length} Quizzes restored!`);
+        } else if (item.kind === "unit" && p && p.unit) {
+            const subj = window.DJCCData.findSubject(data, p.classId, p.subjectId);
+            if (!subj) {
+                showToast("Parent subject nahi mila — restore failed.", true);
+                return;
+            }
+            if (subj.hasBranches && p.branchId) {
+                const br = (subj.branches || []).find(b => b.id === p.branchId);
+                if (!br) {
+                    showToast("Parent branch nahi mila — restore failed.", true);
+                    return false;
+                }
+                br.units = br.units || [];
+                if (!br.units.some(u => u.id === p.unit.id)) br.units.push(p.unit);
+            } else {
+                subj.units = subj.units || [];
+                if (!subj.units.some(u => u.id === p.unit.id)) subj.units.push(p.unit);
+            }
+            persist();
+            populateCascadeUnits("note");
+            populateCascadeUnits("quiz");
+            renderStructureTree();
+            renderDashboard();
+            showToast(`Unit restored: ${item.title}`);
+        } else if (item.kind === "notice" && p && p.id) {
+            const res = await window.DJCCData.saveNotice(p);
+            if (typeof loadAdminNotices === "function") await loadAdminNotices();
+            showToast(res && res.cloudSaved
+                ? `Notice / Result restored live: ${item.title}`
+                : `Notice restored locally (offline mode): ${item.title}`);
+        } else if (item.kind === "attempt" && p) {
+            const ok = await window.DJCCData.restoreAttempt(p);
+            if (typeof loadLiveResults === "function") await loadLiveResults(true);
+            showToast(ok
+                ? `Student result restored: ${item.title}`
+                : `Student result restored locally (offline mode): ${item.title}`);
+        } else if (item.kind === "backup" && p && Array.isArray(p.classes)) {
+            data = JSON.parse(JSON.stringify(p));
+            persist();
+            initAll();
+            showToast("Previous backup snapshot restored!");
+        } else {
+            showToast("Could not restore item.", true);
+            return false;
+        }
+        window.DJCCData.removeTrashItem(item.trashId);
+        updateRestoreBadges();
+        renderRestoreBin();
+        return true;
+    }
+
+    function renderRestoreBin() {
+        if (!restoreBinList || !window.DJCCData || !window.DJCCData.loadTrash) return;
+        const all = window.DJCCData.loadTrash();
+        const filtered = all.filter(x => matchTrashFilter(x, currentTrashFilter));
+        restoreBinList.innerHTML = filtered.length ? filtered.map(item => {
+            const when = window.DJCCData.formatDateTime ? window.DJCCData.formatDateTime(item.deletedAt) : item.deletedAt;
+            return `
+                <div class="restore-item-card">
+                    <div class="restore-item-info">
+                        ${trashKindBadge(item.kind)}
+                        <strong>${esc(item.title)}</strong>
+                        <small>${item.meta ? `${esc(item.meta)} • ` : ""}Deleted: ${esc(when)}</small>
+                    </div>
+                    <div class="restore-item-actions">
+                        <button type="button" class="btn btn-primary btn-sm do-restore-btn" data-trash-id="${esc(item.trashId)}">
+                            <i class="fas fa-rotate-left"></i> Restore
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm do-purge-btn" data-trash-id="${esc(item.trashId)}" title="Delete Forever">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join("") : `<div class="restore-empty"><i class="fas fa-check-circle" style="color:#16a34a;font-size:1.8rem;display:block;margin-bottom:6px;"></i>इस श्रेणी में कोई डिलीट किया हुआ आइटम नहीं है।</div>`;
+
+        restoreBinList.querySelectorAll(".do-restore-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const entry = window.DJCCData.loadTrash().find(x => x.trashId === btn.dataset.trashId);
+                if (!entry) return;
+                btn.disabled = true;
+                try {
+                    const ok = await restoreTrashEntry(entry);
+                    if (ok === false) btn.disabled = false;
+                } catch (err) {
+                    btn.disabled = false;
+                    showToast("Restore mein error aaya — dobara try karein.", true);
+                }
+            });
+        });
+
+        restoreBinList.querySelectorAll(".do-purge-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const entry = window.DJCCData.loadTrash().find(x => x.trashId === btn.dataset.trashId);
+                if (!entry) return;
+                const ok = await showDeleteWarning({
+                    title: "Permanent Delete Warning!",
+                    subtitle: "यह कार्रवाई वापस नहीं हो सकती",
+                    message: `"${entry.title}" को Recycle Bin से हमेशा के लिए हटाना चाहते हैं?`,
+                    permanent: true,
+                    requireCheck: true,
+                    checkLabel: "हाँ, मुझे पता है यह हमेशा के लिए हट जाएगा।",
+                    confirmLabel: "Delete Forever"
+                });
+                if (!ok) return;
+                window.DJCCData.removeTrashItem(entry.trashId);
+                updateRestoreBadges();
+                renderRestoreBin();
+                showToast("Item permanently removed from Trash.");
+            });
+        });
+    }
+
+    function openRestoreBin(filterKind) {
+        if (!restoreBinModal) return;
+        currentTrashFilter = filterKind || "all";
+        document.querySelectorAll("#restore-filter-tabs .restore-tab").forEach(t => {
+            t.classList.toggle("active", t.dataset.kind === currentTrashFilter);
+        });
+        renderRestoreBin();
+        restoreBinModal.classList.add("active");
+        restoreBinModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeRestoreBin() {
+        if (!restoreBinModal) return;
+        restoreBinModal.classList.remove("active");
+        restoreBinModal.setAttribute("aria-hidden", "true");
+    }
+
+    if (restoreBinClose) restoreBinClose.addEventListener("click", closeRestoreBin);
+    if (restoreBinModal) {
+        restoreBinModal.addEventListener("click", (e) => {
+            if (e.target === restoreBinModal) closeRestoreBin();
+        });
+    }
+    document.querySelectorAll("#restore-filter-tabs .restore-tab").forEach(t => {
+        t.addEventListener("click", () => {
+            currentTrashFilter = t.dataset.kind || "all";
+            document.querySelectorAll("#restore-filter-tabs .restore-tab").forEach(x => x.classList.remove("active"));
+            t.classList.add("active");
+            renderRestoreBin();
+        });
+    });
+    document.querySelectorAll(".btn-restore-trigger").forEach(btn => {
+        btn.addEventListener("click", () => openRestoreBin(btn.getAttribute("data-trash-filter") || "all"));
+    });
+    if (restoreEmptyBtn) {
+        restoreEmptyBtn.addEventListener("click", async () => {
+            const count = window.DJCCData.loadTrash().length;
+            if (!count) { showToast("Recycle Bin पहले से खाली है।"); return; }
+            const ok = await showDeleteWarning({
+                title: "Empty Recycle Bin?",
+                subtitle: "सभी डिलीट आइटम हमेशा के लिए हट जाएंगे",
+                message: `क्या आप वाकई Restore Bin के सभी ${count} आइटम हमेशा के लिए साफ करना चाहते हैं?`,
+                permanent: true,
+                requireCheck: true,
+                checkLabel: `हाँ, सभी ${count} आइटम हमेशा के लिए हटा दें।`,
+                confirmLabel: "Empty Bin"
+            });
+            if (!ok) return;
+            window.DJCCData.clearTrash();
+            updateRestoreBadges();
+            renderRestoreBin();
+            showToast("Recycle Bin emptied.");
+        });
+    }
+    updateRestoreBadges();
+
+    // =========================================================================
     // Login & Session Handling
     // =========================================================================
     const loginScreen = document.getElementById("login-screen");
@@ -506,7 +827,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function quickDeleteUnit(prefix) {
+    async function quickDeleteUnit(prefix) {
         const clsId = document.getElementById(`${prefix}-class`).value;
         const subjId = document.getElementById(`${prefix}-subject`).value;
         const branchId = getSelectedBranchValue(prefix);
@@ -517,7 +838,29 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const subj = window.DJCCData.findSubject(data, clsId, subjId);
         if (!subj) return;
-        if (!confirm("क्या आप इस Unit / Section को हटाना चाहते हैं?")) return;
+        let removedUnit = null;
+        if (subj.hasBranches && branchId) {
+            const br = (subj.branches || []).find(b => b.id === branchId);
+            if (br) removedUnit = (br.units || []).find(u => u.id === unitId);
+        } else {
+            removedUnit = (subj.units || []).find(u => u.id === unitId);
+        }
+        const uLabel = removedUnit ? (window.DJCCData.formatUnitFullName ? window.DJCCData.formatUnitFullName(removedUnit) : removedUnit.name) : "Selected Unit";
+        const ok = await showDeleteWarning({
+            title: "Unit / Section Delete Warning",
+            message: `क्या आप "${uLabel}" को सूची से हटाना चाहते हैं?`,
+            note: "इससे जुड़े Notes/Quizzes डिलीट नहीं होंगे, और Unit खुद Restore Bin में सुरक्षित रहेगी!"
+        });
+        if (!ok) return;
+
+        if (removedUnit) {
+            recordTrash({
+                kind: "unit",
+                title: uLabel,
+                meta: `${subj.name}${branchId ? ` • ${branchId}` : ""}`,
+                payload: { classId: clsId, subjectId: subjId, branchId: branchId || "", unit: removedUnit }
+            });
+        }
 
         if (subj.hasBranches && branchId) {
             const br = (subj.branches || []).find(b => b.id === branchId);
@@ -531,7 +874,7 @@ document.addEventListener("DOMContentLoaded", function () {
             populateCascadeUnits("quiz");
             renderStructureTree();
             renderDashboard();
-            showToast("Unit / Section deleted!");
+            showToast("Unit moved to Restore Bin!");
         }
     }
 
@@ -640,16 +983,30 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         recentBody.querySelectorAll(".recent-delete-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", async () => {
                 const isNote = btn.dataset.kind === "note";
-                if (!confirm(`क्या आप इस ${isNote ? "Note" : "Quiz"} को हटाना चाहते हैं?`)) return;
+                const item = isNote
+                    ? data.notes.find(n => n.id === btn.dataset.id)
+                    : data.quizzes.find(q => q.id === btn.dataset.id);
+                if (!item) return;
+                const ok = await showDeleteWarning({
+                    title: `${isNote ? "Note" : "Quiz"} Delete Warning`,
+                    message: `क्या आप "${item.title}" को हटाना चाहते हैं?`
+                });
+                if (!ok) return;
+                recordTrash({
+                    kind: isNote ? "note" : "quiz",
+                    title: item.title,
+                    meta: `Class ${item.classId}`,
+                    payload: item
+                });
                 if (isNote) data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
                 else data.quizzes = data.quizzes.filter(q => q.id !== btn.dataset.id);
                 if (persist()) {
                     renderDashboard();
                     renderNotesList();
                     renderQuizzesList();
-                    showToast(`${isNote ? "Note" : "Quiz"} deleted!`);
+                    showToast(`${isNote ? "Note" : "Quiz"} moved to Restore Bin!`);
                 }
             });
         });
@@ -888,13 +1245,25 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         tbody.querySelectorAll(".delete-note-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                if (!confirm("क्या आप इस नोट को हटाना चाहते हैं?")) return;
+            btn.addEventListener("click", async () => {
+                const note = data.notes.find(n => n.id === btn.dataset.id);
+                if (!note) return;
+                const ok = await showDeleteWarning({
+                    title: "Note Delete Warning",
+                    message: `क्या आप Note "${note.title}" को डिलीट करना चाहते हैं?`
+                });
+                if (!ok) return;
+                recordTrash({
+                    kind: "note",
+                    title: note.title,
+                    meta: `Class ${note.classId}`,
+                    payload: note
+                });
                 data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
                 if (persist()) {
                     renderNotesList();
                     renderDashboard();
-                    showToast("Note deleted.");
+                    showToast("Note moved to Restore Bin!");
                 }
             });
         });
@@ -1548,13 +1917,25 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         tbody.querySelectorAll(".delete-quiz-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                if (!confirm("क्या आप इस टेस्ट क्विज़ को हटाना चाहते हैं?")) return;
+            btn.addEventListener("click", async () => {
+                const quiz = data.quizzes.find(q => q.id === btn.dataset.id);
+                if (!quiz) return;
+                const ok = await showDeleteWarning({
+                    title: "Quiz Delete Warning",
+                    message: `क्या आप Quiz "${quiz.title}" (${(quiz.questions || []).length} Questions) को डिलीट करना चाहते हैं?`
+                });
+                if (!ok) return;
+                recordTrash({
+                    kind: "quiz",
+                    title: quiz.title,
+                    meta: `Class ${quiz.classId} • ${(quiz.questions || []).length} Qs`,
+                    payload: quiz
+                });
                 data.quizzes = data.quizzes.filter(q => q.id !== btn.dataset.id);
                 if (persist()) {
                     renderQuizzesList();
                     renderDashboard();
-                    showToast("Quiz deleted.");
+                    showToast("Quiz moved to Restore Bin!");
                 }
             });
         });
@@ -1667,10 +2048,31 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         container.querySelectorAll(".tree-unit-del").forEach(btn => {
-            btn.addEventListener("click", () => {
-                if (!confirm("इस यूनिट को हटाने से इससे जुड़े नोट्स/क्विज़ हटेंगे नहीं, केवल यूनिट सूची से हटेगी। जारी रखें?")) return;
+            btn.addEventListener("click", async () => {
                 const subj = window.DJCCData.findSubject(data, btn.dataset.cls, btn.dataset.subj);
                 if (!subj) return;
+                let removedUnit = null;
+                if (subj.hasBranches && btn.dataset.br) {
+                    const br = (subj.branches || []).find(b => b.id === btn.dataset.br);
+                    if (br) removedUnit = (br.units || []).find(u => u.id === btn.dataset.uid);
+                } else {
+                    removedUnit = (subj.units || []).find(u => u.id === btn.dataset.uid);
+                }
+                const uLabel = removedUnit ? (window.DJCCData.formatUnitFullName ? window.DJCCData.formatUnitFullName(removedUnit) : removedUnit.name) : "Selected Unit";
+                const ok = await showDeleteWarning({
+                    title: "Unit / Section Delete Warning",
+                    message: `क्या आप "${uLabel}" को हटाना चाहते हैं?`,
+                    note: "इससे जुड़े नोट्स/क्विज़ हटेंगे नहीं, केवल यूनिट सूची से हटेगी और Restore Bin में सुरक्षित रहेगी!"
+                });
+                if (!ok) return;
+                if (removedUnit) {
+                    recordTrash({
+                        kind: "unit",
+                        title: uLabel,
+                        meta: `${subj.name}${btn.dataset.br ? ` • ${btn.dataset.br}` : ""}`,
+                        payload: { classId: btn.dataset.cls, subjectId: btn.dataset.subj, branchId: btn.dataset.br || "", unit: removedUnit }
+                    });
+                }
                 if (subj.hasBranches && btn.dataset.br) {
                     const br = (subj.branches || []).find(b => b.id === btn.dataset.br);
                     if (br) br.units = (br.units || []).filter(u => u.id !== btn.dataset.uid);
@@ -1682,7 +2084,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     populateCascadeUnits("quiz");
                     renderStructureTree();
                     renderDashboard();
-                    showToast("Unit removed.");
+                    showToast("Unit moved to Restore Bin!");
                 }
             });
         });
@@ -1758,11 +2160,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    document.getElementById("reset-data-btn").addEventListener("click", () => {
-        if (!confirm("क्या आप वाकई सभी बदलाव रीसेट करके डिफ़ॉल्ट डेटा वापस लाना चाहते हैं?")) return;
+    document.getElementById("reset-data-btn").addEventListener("click", async () => {
+        const ok = await showDeleteWarning({
+            title: "Reset All Data Warning!",
+            subtitle: "यह सभी बदलावों को Default पर रीसेट कर देगा",
+            message: `क्या आप वाकई सभी बदलाव (${data.notes.length} Notes, ${data.quizzes.length} Quizzes) रीसेट करके डिफ़ॉल्ट डेटा वापस लाना चाहते हैं?`,
+            note: "सुरक्षा के लिए रीसेट से पहले आपका पूरा डेटा बैकअप के रूप में Restore Bin → Backups में सेव हो जाएगा!",
+            requireCheck: true,
+            checkLabel: "हाँ, मैं वाकई सारा डेटा Reset करना चाहता हूँ।",
+            confirmLabel: "Yes, Reset Data"
+        });
+        if (!ok) return;
+        recordTrash({
+            kind: "backup",
+            title: `Full Backup before Reset (${data.notes.length} Notes, ${data.quizzes.length} Quizzes)`,
+            meta: "One-click Undo Reset",
+            payload: data
+        });
         data = window.DJCCData.resetData();
         initAll();
-        showToast("Data reset to default.");
+        showToast("Data reset! Restore Bin से वापस ला सकते हैं।");
     });
 
     document.getElementById("password-form").addEventListener("submit", (e) => {
@@ -1788,8 +2205,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const resetPassBtn = document.getElementById("reset-password-btn");
     if (resetPassBtn) {
-        resetPassBtn.addEventListener("click", () => {
-            if (!confirm("क्या आप इस ब्राउज़र का Admin Password वापस default 'admin123' पर रीसेट करना चाहते हैं?")) return;
+        resetPassBtn.addEventListener("click", async () => {
+            const ok = await showDeleteWarning({
+                title: "Reset Password Warning",
+                message: "क्या आप इस ब्राउज़र का Admin Password वापस default 'admin123' पर रीसेट करना चाहते हैं?",
+                note: "यह केवल इस ब्राउज़र के पासवर्ड को बदलेगा।",
+                confirmLabel: "Yes, Reset Password"
+            });
+            if (!ok) return;
             window.DJCCData.resetAdminPassword();
             showToast("Password reset to default: admin123");
         });
@@ -1864,31 +2287,63 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Delete All Notes / Quizzes buttons
+    // Delete All Notes / Quizzes buttons (with warning checkbox + full batch backup in Restore Bin!)
     const deleteAllNotesBtn = document.getElementById("delete-all-notes-btn");
     if (deleteAllNotesBtn) {
-        deleteAllNotesBtn.addEventListener("click", () => {
+        deleteAllNotesBtn.addEventListener("click", async () => {
             if (!data.notes.length) { showToast("No notes to delete."); return; }
-            if (!confirm(`क्या आप वाकई सभी ${data.notes.length} Notes को हमेशा के लिए हटाना चाहते हैं?`)) return;
+            const cnt = data.notes.length;
+            const ok = await showDeleteWarning({
+                title: "Delete All Notes Warning!",
+                subtitle: "बड़ी कार्रवाई — ध्यान से पुष्टि करें",
+                message: `क्या आप वाकई सभी ${cnt} Notes को एक साथ हटाना चाहते हैं?`,
+                note: `सुरक्षित: सभी ${cnt} Notes का पूरा बैच Restore Bin → Notes में सेव रहेगा और वापस लाया जा सकेगा!`,
+                requireCheck: true,
+                checkLabel: `हाँ, मैं सभी ${cnt} Notes हटाना चाहता हूँ।`,
+                confirmLabel: `Delete All (${cnt})`
+            });
+            if (!ok) return;
+            recordTrash({
+                kind: "notes-batch",
+                title: `All ${cnt} Notes (Batch Delete)`,
+                meta: "One-click restore all notes",
+                payload: data.notes
+            });
             data.notes = [];
             if (persist()) {
                 renderNotesList();
                 renderDashboard();
-                showToast("All notes deleted!");
+                showToast(`All ${cnt} notes moved to Restore Bin!`);
             }
         });
     }
 
     const deleteAllQuizzesBtn = document.getElementById("delete-all-quizzes-btn");
     if (deleteAllQuizzesBtn) {
-        deleteAllQuizzesBtn.addEventListener("click", () => {
+        deleteAllQuizzesBtn.addEventListener("click", async () => {
             if (!data.quizzes.length) { showToast("No quizzes to delete."); return; }
-            if (!confirm(`क्या आप वाकई सभी ${data.quizzes.length} Quizzes को हमेशा के लिए हटाना चाहते हैं?`)) return;
+            const cnt = data.quizzes.length;
+            const ok = await showDeleteWarning({
+                title: "Delete All Quizzes Warning!",
+                subtitle: "बड़ी कार्रवाई — ध्यान से पुष्टि करें",
+                message: `क्या आप वाकई सभी ${cnt} Quizzes को एक साथ हटाना चाहते हैं?`,
+                note: `सुरक्षित: सभी ${cnt} Quizzes का पूरा बैच Restore Bin → Quizzes में सेव रहेगा और वापस लाया जा सकेगा!`,
+                requireCheck: true,
+                checkLabel: `हाँ, मैं सभी ${cnt} Quizzes हटाना चाहता हूँ।`,
+                confirmLabel: `Delete All (${cnt})`
+            });
+            if (!ok) return;
+            recordTrash({
+                kind: "quizzes-batch",
+                title: `All ${cnt} Quizzes (Batch Delete)`,
+                meta: "One-click restore all quizzes",
+                payload: data.quizzes
+            });
             data.quizzes = [];
             if (persist()) {
                 renderQuizzesList();
                 renderDashboard();
-                showToast("All quizzes deleted!");
+                showToast(`All ${cnt} quizzes moved to Restore Bin!`);
             }
         });
     }
@@ -2257,6 +2712,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <td>
                             <div class="table-actions">
                                 <button type="button" class="btn-chip edit adm-view-attempt-btn" data-id="${esc(a.attemptId || a._rowId)}"><i class="fas fa-eye"></i> View</button>
+                                <button type="button" class="btn-chip adm-edit-attempt-btn" data-id="${esc(a.attemptId || a._rowId)}" title="Edit Name / Roll"><i class="fas fa-pen"></i></button>
                                 <button type="button" class="btn-chip delete adm-del-attempt-btn" data-row-id="${esc(a._rowId || "")}" data-id="${esc(a.attemptId || "")}"><i class="fas fa-trash"></i></button>
                             </div>
                         </td>
@@ -2371,18 +2827,85 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
 
+        tbody.querySelectorAll(".adm-edit-attempt-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const found = allAttempts.find(a => (a.attemptId || a._rowId) === btn.dataset.id);
+                if (!found) return;
+                const modal = document.getElementById("edit-attempt-modal");
+                if (!modal) return;
+                document.getElementById("edit-att-id").value = found.attemptId || found._rowId || "";
+                document.getElementById("edit-att-name").value = found.studentName || "";
+                document.getElementById("edit-att-roll").value = found.studentRoll || "";
+                document.getElementById("edit-att-sub").textContent = `${found.quizTitle || "Test"} • Score: ${fmtScore(found.score)}/${fmtScore(found.maxMarks)}`;
+                modal.classList.add("active");
+                modal.setAttribute("aria-hidden", "false");
+            });
+        });
+
         tbody.querySelectorAll(".adm-del-attempt-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                if (!confirm("क्या आप इस छात्र के इस टेस्ट रिजल्ट को हटाना चाहते हैं?")) return;
                 const rid = btn.getAttribute("data-row-id");
                 const aid = btn.getAttribute("data-id");
+                const found = allAttempts.find(a => (rid && a._rowId === rid) || (aid && a.attemptId === aid));
+                const ok = await showDeleteWarning({
+                    title: "Student Result Delete Warning",
+                    message: found
+                        ? `क्या आप "${found.studentName}" का "${found.quizTitle || "Test"}" (${fmtScore(found.score)}/${fmtScore(found.maxMarks)}) रिजल्ट हटाना चाहते हैं?`
+                        : "क्या आप इस छात्र के इस टेस्ट रिजल्ट को हटाना चाहते हैं?"
+                });
+                if (!ok) return;
+                if (found) {
+                    recordTrash({
+                        kind: "attempt",
+                        title: `${found.studentName} — ${found.quizTitle || "Test"}`,
+                        meta: `Score: ${fmtScore(found.score)}/${fmtScore(found.maxMarks)}`,
+                        payload: found
+                    });
+                }
                 await window.DJCCData.deleteAttempt(rid, aid);
                 allAttempts = allAttempts.filter(a => a._rowId !== rid && a.attemptId !== aid);
                 updateNavResultsBadge();
                 renderDashboardLatestResults();
                 renderResultsView();
-                showToast("Student attempt deleted.");
+                showToast("Student result moved to Restore Bin!");
             });
+        });
+    }
+
+    // Bind Edit Student Attempt Modal
+    const editAttModal = document.getElementById("edit-attempt-modal");
+    const editAttForm = document.getElementById("edit-attempt-form");
+    const closeEditAttModal = () => {
+        if (!editAttModal) return;
+        editAttModal.classList.remove("active");
+        editAttModal.setAttribute("aria-hidden", "true");
+    };
+    const editAttCloseBtn = document.getElementById("edit-att-close");
+    const editAttCancelBtn = document.getElementById("edit-att-cancel");
+    if (editAttCloseBtn) editAttCloseBtn.addEventListener("click", closeEditAttModal);
+    if (editAttCancelBtn) editAttCancelBtn.addEventListener("click", closeEditAttModal);
+    if (editAttModal) {
+        editAttModal.addEventListener("click", (e) => {
+            if (e.target === editAttModal) closeEditAttModal();
+        });
+    }
+    if (editAttForm) {
+        editAttForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const id = document.getElementById("edit-att-id").value;
+            const newName = document.getElementById("edit-att-name").value.trim();
+            const newRoll = document.getElementById("edit-att-roll").value.trim();
+            const found = allAttempts.find(a => (a.attemptId || a._rowId) === id);
+            if (!found || !newName) return;
+            const res = await window.DJCCData.updateAttemptStudentInfo(found, newName, newRoll);
+            if (res && res.record) {
+                const idx = allAttempts.findIndex(a => (a.attemptId || a._rowId) === id);
+                if (idx !== -1) allAttempts[idx] = res.record;
+                renderDashboardLatestResults();
+                renderResultsView();
+                closeEditAttModal();
+                showToast(res.cloudSaved ? "Student details updated & synced!" : "Updated locally (offline mode).");
+            }
         });
     }
 
@@ -2727,12 +3250,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
         tbody.querySelectorAll(".delete-notice-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                if (!confirm("क्या आप इस नोटिस / रिजल्ट को हटाना चाहते हैं?")) return;
                 const id = btn.dataset.id;
+                const found = adminNotices.find(x => x.id === id);
+                if (!found) return;
+                const ok = await showDeleteWarning({
+                    title: "Notice / Result Delete Warning",
+                    message: `क्या आप "${found.title}" को वेबसाइट से हटाना चाहते हैं?`
+                });
+                if (!ok) return;
+                recordTrash({
+                    kind: "notice",
+                    title: found.title,
+                    meta: `${found.category || "notice"} • ${found.date || ""}`,
+                    payload: found
+                });
                 await window.DJCCData.deleteNotice(id);
                 adminNotices = adminNotices.filter(x => x.id !== id);
                 renderNoticesTable();
-                showToast("Notice / Result deleted.");
+                showToast("Notice / Result moved to Restore Bin!");
             });
         });
     }

@@ -1691,6 +1691,59 @@
         }
     }
 
+    async function restoreAttempt(attemptRecord) {
+        if (!attemptRecord) return false;
+        var rowId = attemptRecord._rowId || attemptRecord.attemptId;
+        if (!rowId) return false;
+        var restored = Object.assign({}, deepClone(attemptRecord), {
+            _rowId: rowId,
+            attemptId: rowId,
+            deleted: false
+        });
+        var local = loadLocalAttempts().slice();
+        var found = false;
+        for (var i = 0; i < local.length; i++) {
+            if (local[i] && (local[i]._rowId === rowId || local[i].attemptId === rowId)) {
+                local[i] = restored;
+                found = true;
+                break;
+            }
+        }
+        if (!found) local.unshift(restored);
+        saveLocalAttempts(local);
+        return await pushAttemptRow(restored);
+    }
+
+    async function updateAttemptStudentInfo(attemptRecord, newName, newRoll) {
+        if (!attemptRecord) return null;
+        var cleanName = String(newName || '').trim();
+        if (!cleanName) return null;
+        var cleanRoll = String(newRoll || '').trim();
+        var rowId = attemptRecord._rowId || attemptRecord.attemptId;
+        if (!rowId) return null;
+        var updated = Object.assign({}, deepClone(attemptRecord), {
+            _rowId: rowId,
+            attemptId: rowId,
+            studentName: cleanName,
+            studentRoll: cleanRoll,
+            studentKey: makeStudentKey(cleanName, cleanRoll),
+            deleted: false
+        });
+        var local = loadLocalAttempts().slice();
+        var found = false;
+        for (var i = 0; i < local.length; i++) {
+            if (local[i] && (local[i]._rowId === rowId || local[i].attemptId === rowId)) {
+                local[i] = updated;
+                found = true;
+                break;
+            }
+        }
+        if (!found) local.unshift(updated);
+        saveLocalAttempts(local);
+        var ok = await pushAttemptRow(updated);
+        return { record: updated, cloudSaved: ok };
+    }
+
     function compareBestAttempt(a, b) {
         var scoreDiff = Number(b.score || 0) - Number(a.score || 0);
         if (Math.abs(scoreDiff) > 0.0001) return scoreDiff;
@@ -2542,6 +2595,55 @@
         return ok;
     }
 
+    // =========================================================================
+    // Admin Recycle Bin / Restore Store (localStorage: djcc_trash_v1)
+    // Captures deleted Notes, Quizzes, Units, Notices, Attempts & Reset Snapshots
+    // =========================================================================
+    var TRASH_KEY = 'djcc_trash_v1';
+    var MAX_TRASH_ITEMS = 120;
+
+    function loadTrash() {
+        try {
+            var raw = safeLsGet(TRASH_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveTrash(list) {
+        var trimmed = (Array.isArray(list) ? list : []).slice(0, MAX_TRASH_ITEMS);
+        return safeLsSet(TRASH_KEY, JSON.stringify(trimmed));
+    }
+
+    function pushTrashItem(entry) {
+        if (!entry || !entry.kind) return null;
+        var list = loadTrash();
+        var item = {
+            trashId: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            kind: String(entry.kind), // note | quiz | unit | notice | attempt | backup | notes-batch | quizzes-batch
+            title: String(entry.title || 'Untitled Item'),
+            meta: String(entry.meta || ''),
+            payload: deepClone(entry.payload),
+            deletedAt: new Date().toISOString()
+        };
+        list.unshift(item);
+        saveTrash(list);
+        return item;
+    }
+
+    function removeTrashItem(trashId) {
+        var next = loadTrash().filter(function (x) { return x && x.trashId !== trashId; });
+        saveTrash(next);
+        return next;
+    }
+
+    function clearTrash() {
+        saveTrash([]);
+        return [];
+    }
+
     global.DJCCData = {
         STORAGE_KEY: STORAGE_KEY,
         DEFAULT_DATA: DEFAULT_DATA,
@@ -2585,6 +2687,8 @@
         fetchAllAttempts: fetchAllAttempts,
         fetchAttemptCountsSummary: fetchAttemptCountsSummary,
         deleteAttempt: deleteAttempt,
+        restoreAttempt: restoreAttempt,
+        updateAttemptStudentInfo: updateAttemptStudentInfo,
         computeRankings: computeRankings,
         formatTimeAgo: formatTimeAgo,
         formatDateTime: formatDateTime,
@@ -2596,6 +2700,11 @@
         fetchNotices: fetchNotices,
         fetchNoticeById: fetchNoticeById,
         saveNotice: saveNotice,
-        deleteNotice: deleteNotice
+        deleteNotice: deleteNotice,
+        // Admin Trash / Restore Bin API
+        loadTrash: loadTrash,
+        pushTrashItem: pushTrashItem,
+        removeTrashItem: removeTrashItem,
+        clearTrash: clearTrash
     };
 })(window);
