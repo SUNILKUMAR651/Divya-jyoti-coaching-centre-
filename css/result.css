@@ -919,4 +919,118 @@ body {
         margin: 0;
         page-break-inside: avoid;
     }
+
+    /* Default print: only individual marksheet */
+    body:not(.print-merit) .rp-merit-card {
+        display: none !important;
+    }
+
+    /* Print All mode: print full class result sheet with official header */
+    body.print-merit #rp-marksheet-wrap {
+        display: none !important;
+    }
+
+    body.print-merit .rp-merit-card {
+        display: block !important;
+        box-shadow: none;
+        border: 1.5px solid #0b132b;
+        padding: 14px;
+    }
+
+    body.print-merit .rp-merit-print-head {
+        display: flex !important;
+    }
+}
+
+/* All Results Button & Toolbar */
+.rp-btn-all {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.rp-btn-all:hover {
+    background: var(--navy-light);
+}
+
+.rp-merit-head-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rp-merit-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.rp-merit-toolbar input,
+.rp-merit-toolbar select {
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.84rem;
+    color: var(--text);
+}
+
+.rp-merit-toolbar input {
+    flex: 1;
+    min-width: 170px;
+}
+
+.rp-merit-count {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--navy);
+    background: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.rp-merit-print-head {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+}
+
+.rp-merit-print-head img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary);
+}
+
+.rp-merit-print-head h2 {
+    font-size: 1.15rem;
+    color: var(--navy);
+}
+
+.rp-merit-print-head p {
+    font-size: 0.8rem;
+    color: #475569;
 }

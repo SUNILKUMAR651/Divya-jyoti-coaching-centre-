@@ -26,13 +26,20 @@ document.addEventListener("DOMContentLoaded", async function () {
     var meritCard = document.getElementById("rp-merit-card");
     var meritTbody = document.getElementById("rp-merit-tbody");
     var meritToggleBtn = document.getElementById("rp-merit-toggle");
+    var meritPrintBtn = document.getElementById("rp-merit-print-btn");
+    var meritSearchInput = document.getElementById("rp-merit-search");
+    var meritFilterSelect = document.getElementById("rp-merit-filter");
+    var meritSortSelect = document.getElementById("rp-merit-sort");
+    var meritCountEl = document.getElementById("rp-merit-count");
+    var viewAllBtn = document.getElementById("rp-view-all-btn");
+    var seeAllFromCardBtn = document.getElementById("rp-btn-see-all");
 
     var allNotices = [];
     var resultNotices = [];
     var activeNotice = null;
     var activeParsed = null;
     var activeStudent = null;
-    var meritShowAll = false;
+    var meritShowAll = true;
 
     function fmtNum(n) {
         var num = Number(n || 0);
@@ -147,10 +154,48 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
         var total = activeParsed.students.length;
-        var limit = meritShowAll ? total : Math.min(10, total);
-        var slice = activeParsed.students.slice(0, limit);
+        var q = meritSearchInput ? meritSearchInput.value.trim().toLowerCase() : "";
+        var statusFilter = meritFilterSelect ? meritFilterSelect.value : "all";
+        var sortBy = meritSortSelect ? meritSortSelect.value : "rank";
 
-        meritTbody.innerHTML = slice.map(function (s) {
+        var list = activeParsed.students.filter(function (s) {
+            if (statusFilter === "pass" && !s.passed) return false;
+            if (statusFilter === "fail" && s.passed) return false;
+            if (q) {
+                var hay = (String(s.roll || "") + " " + String(s.name || "") + " " + String(s.father || "")).toLowerCase();
+                if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+        }).slice();
+
+        if (sortBy === "roll") {
+            list.sort(function (a, b) {
+                var na = parseFloat(String(a.roll || "").replace(/[^\d.]/g, ""));
+                var nb = parseFloat(String(b.roll || "").replace(/[^\d.]/g, ""));
+                if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+                return String(a.roll || "").localeCompare(String(b.roll || ""));
+            });
+        } else if (sortBy === "name") {
+            list.sort(function (a, b) {
+                return String(a.name || "").localeCompare(String(b.name || ""));
+            });
+        } else {
+            list.sort(function (a, b) {
+                if (a.rank !== b.rank) return a.rank - b.rank;
+                return String(a.name || "").localeCompare(String(b.name || ""));
+            });
+        }
+
+        if (meritCountEl) {
+            meritCountEl.textContent = list.length === total
+                ? (total + " Students")
+                : (list.length + " / " + total + " Shown");
+        }
+
+        var limit = meritShowAll ? list.length : Math.min(10, list.length);
+        var slice = list.slice(0, limit);
+
+        meritTbody.innerHTML = slice.length ? slice.map(function (s) {
             var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
             return (
                 '<tr class="' + (isSel ? 'is-selected' : '') + '">' +
@@ -160,10 +205,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                     '<td><strong>' + fmtNum(s.totalObtained) + '</strong> / ' + fmtNum(s.totalMax) + '</td>' +
                     '<td><strong>' + s.percent + '%</strong></td>' +
                     '<td><span class="ms-pill ' + (s.passed ? 'pass' : 'fail') + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
-                    '<td><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
+                    '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
                 '</tr>'
             );
-        }).join("");
+        }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
 
         meritTbody.querySelectorAll(".rp-mini-btn").forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -174,14 +219,19 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
 
         if (meritToggleBtn) {
-            if (total > 10) {
+            if (list.length > 10) {
                 meritToggleBtn.style.display = "inline-flex";
                 meritToggleBtn.innerHTML = meritShowAll
                     ? '<i class="fas fa-compress"></i> Show Top 10'
-                    : '<i class="fas fa-list"></i> Show All (' + total + ')';
+                    : '<i class="fas fa-list"></i> Show All (' + list.length + ')';
             } else {
                 meritToggleBtn.style.display = "none";
             }
+        }
+        var printSub = document.getElementById("rp-merit-print-sub");
+        if (printSub && activeNotice) {
+            printSub.textContent = activeNotice.title + (activeNotice.classLabel ? (" • " + activeNotice.classLabel) : "") +
+                " • Total: " + total + " Students • Pass Rate: " + activeParsed.passRate + "% • Date: " + (activeNotice.date || "");
         }
         meritCard.style.display = "block";
     }
@@ -295,7 +345,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         activeNotice = notice;
         activeParsed = getParsedForNotice(notice);
         activeStudent = null;
-        meritShowAll = false;
+        meritShowAll = true;
+        if (meritSearchInput) meritSearchInput.value = "";
+        if (meritFilterSelect) meritFilterSelect.value = "all";
+        if (meritSortSelect) meritSortSelect.value = "rank";
         marksheetWrap.style.display = "none";
         showError("");
 
@@ -377,10 +430,40 @@ document.addEventListener("DOMContentLoaded", async function () {
         window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
     });
 
+    function jumpToAllResults() {
+        meritShowAll = true;
+        renderMeritList();
+        if (meritCard && meritCard.style.display !== "none") {
+            try { meritCard.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { meritCard.scrollIntoView(true); }
+        }
+    }
+
+    if (viewAllBtn) viewAllBtn.addEventListener("click", jumpToAllResults);
+    if (seeAllFromCardBtn) seeAllFromCardBtn.addEventListener("click", jumpToAllResults);
+
     if (meritToggleBtn) {
         meritToggleBtn.addEventListener("click", function () {
             meritShowAll = !meritShowAll;
             renderMeritList();
+        });
+    }
+
+    if (meritSearchInput) meritSearchInput.addEventListener("input", renderMeritList);
+    if (meritFilterSelect) meritFilterSelect.addEventListener("change", renderMeritList);
+    if (meritSortSelect) meritSortSelect.addEventListener("change", renderMeritList);
+
+    if (meritPrintBtn) {
+        meritPrintBtn.addEventListener("click", function () {
+            var prevShow = meritShowAll;
+            meritShowAll = true;
+            renderMeritList();
+            document.body.classList.add("print-merit");
+            window.print();
+            setTimeout(function () {
+                document.body.classList.remove("print-merit");
+                meritShowAll = prevShow;
+                renderMeritList();
+            }, 300);
         });
     }
 

@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Result Portal Stylesheet -->
-    <link rel="stylesheet" href="css/result.css?v=20261229c">
+    <link rel="stylesheet" href="css/result.css?v=20261229d">
 </head>
 
 <body>
@@ -61,6 +61,9 @@
                 <button type="submit" class="rp-btn-search">
                     <i class="fas fa-magnifying-glass"></i> View Result
                 </button>
+                <button type="button" class="rp-btn-all" id="rp-view-all-btn">
+                    <i class="fas fa-users"></i> All Results (सभी का देखें)
+                </button>
             </form>
 
             <div class="rp-exam-stats-strip" id="rp-exam-stats-strip" style="display: none;"></div>
@@ -91,6 +94,9 @@
                 </button>
                 <button type="button" class="rp-action-btn whatsapp" id="rp-btn-whatsapp">
                     <i class="fab fa-whatsapp"></i> Share on WhatsApp
+                </button>
+                <button type="button" class="rp-action-btn secondary" id="rp-btn-see-all">
+                    <i class="fas fa-users"></i> All Students Result
                 </button>
                 <button type="button" class="rp-action-btn secondary" id="rp-btn-reset">
                     <i class="fas fa-magnifying-glass"></i> Check Another Roll No.
@@ -196,17 +202,46 @@
             <div class="rp-att-preview" id="rp-att-preview"></div>
         </section>
 
-        <!-- Merit List / Toppers Leaderboard Card -->
-        <section class="rp-merit-card no-print" id="rp-merit-card" style="display: none;">
-            <div class="rp-merit-head">
+        <!-- All Students Result Sheet / Merit List -->
+        <section class="rp-merit-card" id="rp-merit-card" style="display: none;">
+            <div class="rp-merit-print-head" id="rp-merit-print-head">
+                <img src="images/djcc-logo.jpg" alt="DJCC Logo">
                 <div>
-                    <h3><i class="fas fa-trophy" style="color:#f59e0b;"></i> Merit List / Top Rankers (मेधा सूची)</h3>
-                    <p>रैंक पर किसी भी छात्र पर क्लिक करके उसकी पूरी मार्कशीट देखें।</p>
+                    <h2>दिव्य ज्योति कोचिंग सेंटर — Combined Result Sheet</h2>
+                    <p id="rp-merit-print-sub">Official Merit List &amp; All Students Result</p>
                 </div>
-                <button type="button" class="rp-action-btn secondary" id="rp-merit-toggle">
-                    <i class="fas fa-list"></i> Show Full Merit List
-                </button>
             </div>
+
+            <div class="rp-merit-head no-print">
+                <div>
+                    <h3><i class="fas fa-trophy" style="color:#f59e0b;"></i> All Students Result / Merit List (सभी छात्रों का रिजल्ट)</h3>
+                    <p>यहाँ सभी छात्रों का रिजल्ट एक साथ देखें — किसी भी छात्र पर <strong>View Card</strong> दबाकर उसकी पूरी मार्कशीट खोलें।</p>
+                </div>
+                <div class="rp-merit-head-btns">
+                    <button type="button" class="rp-action-btn print" id="rp-merit-print-btn">
+                        <i class="fas fa-print"></i> Print All
+                    </button>
+                    <button type="button" class="rp-action-btn secondary" id="rp-merit-toggle">
+                        <i class="fas fa-list"></i> Show All
+                    </button>
+                </div>
+            </div>
+
+            <div class="rp-merit-toolbar no-print">
+                <input type="search" id="rp-merit-search" placeholder="Search Roll No. ya Name...">
+                <select id="rp-merit-filter">
+                    <option value="all">All Status</option>
+                    <option value="pass">PASS Only</option>
+                    <option value="fail">FAIL Only</option>
+                </select>
+                <select id="rp-merit-sort">
+                    <option value="rank">Sort: Rank (High → Low)</option>
+                    <option value="roll">Sort: Roll No. (1 → N)</option>
+                    <option value="name">Sort: Name (A → Z)</option>
+                </select>
+                <span class="rp-merit-count" id="rp-merit-count">0 Students</span>
+            </div>
+
             <div class="rp-merit-table-wrap" id="rp-merit-table-wrap">
                 <table class="rp-merit-table">
                     <thead>
@@ -216,8 +251,8 @@
                             <th class="left">Student Name</th>
                             <th>Marks</th>
                             <th>Percent</th>
-                            <th>Grade / Div</th>
-                            <th>Action</th>
+                            <th>Grade / Status</th>
+                            <th class="no-print">Action</th>
                         </tr>
                     </thead>
                     <tbody id="rp-merit-tbody"></tbody>
@@ -232,7 +267,7 @@
 
     <!-- Shared Data & Result Portal Logic -->
     <script src="js/data.js?v=20261229b"></script>
-    <script src="js/result.js?v=20261229b"></script>
+    <script src="js/result.js?v=20261229d"></script>
 </body>
 
 </html>
