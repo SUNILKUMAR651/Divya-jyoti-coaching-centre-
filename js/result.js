@@ -1,0 +1,410 @@
+/**
+ * DIVYA JYOTI COACHING CENTRE - Official Result Portal Logic
+ * - Lists all published Result Notices & Exams
+ * - Roll Number (or Name) instant lookup
+ * - Real Official Board-Style Marksheet Card (Subject-wise, Grade, Division, Rank, Percentile)
+ * - PDF / DOC / DOCX / Google Drive viewer & download fallback
+ * - Print / Save as PDF & WhatsApp Result Share
+ */
+
+document.addEventListener("DOMContentLoaded", async function () {
+    var D = window.DJCCData;
+    var esc = function (s) { return D.escapeHtml(s); };
+    var params = new URLSearchParams(window.location.search);
+    var requestedId = params.get("id") || "";
+    var requestedRoll = params.get("roll") || "";
+
+    var examSelect = document.getElementById("rp-exam-select");
+    var searchForm = document.getElementById("rp-search-form");
+    var rollInput = document.getElementById("rp-roll-input");
+    var statsStrip = document.getElementById("rp-exam-stats-strip");
+    var errorMsg = document.getElementById("rp-error-msg");
+    var loadingBox = document.getElementById("rp-loading-box");
+    var emptyBox = document.getElementById("rp-empty-box");
+    var marksheetWrap = document.getElementById("rp-marksheet-wrap");
+    var attachmentCard = document.getElementById("rp-attachment-card");
+    var meritCard = document.getElementById("rp-merit-card");
+    var meritTbody = document.getElementById("rp-merit-tbody");
+    var meritToggleBtn = document.getElementById("rp-merit-toggle");
+
+    var allNotices = [];
+    var resultNotices = [];
+    var activeNotice = null;
+    var activeParsed = null;
+    var activeStudent = null;
+    var meritShowAll = false;
+
+    function fmtNum(n) {
+        var num = Number(n || 0);
+        return Math.floor(num) === num ? String(num) : String(Math.round(num * 100) / 100);
+    }
+
+    function medalHtml(rank) {
+        if (rank === 1) return "🥇 #1";
+        if (rank === 2) return "🥈 #2";
+        if (rank === 3) return "🥉 #3";
+        return "#" + rank;
+    }
+
+    function getDrivePreviewUrl(url) {
+        var raw = String(url || "").trim();
+        var m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (m) return "https://drive.google.com/file/d/" + m[1] + "/preview";
+        var m2 = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (raw.indexOf("drive.google.com") !== -1 && m2) return "https://drive.google.com/file/d/" + m2[1] + "/preview";
+        return raw;
+    }
+
+    function getDriveDownloadUrl(url) {
+        var raw = String(url || "").trim();
+        var m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (m) return "https://drive.google.com/uc?export=download&id=" + m[1];
+        return raw;
+    }
+
+    function showError(msg) {
+        if (!errorMsg) return;
+        if (!msg) {
+            errorMsg.style.display = "none";
+            errorMsg.textContent = "";
+        } else {
+            errorMsg.style.display = "block";
+            errorMsg.textContent = msg;
+        }
+    }
+
+    function getParsedForNotice(notice) {
+        if (!notice) return null;
+        if (notice.resultData && Array.isArray(notice.resultData.students) && notice.resultData.students.length) {
+            return notice.resultData;
+        }
+        if (notice.resultText && String(notice.resultText).trim()) {
+            return D.parsePublishedResultsText(notice.resultText, {
+                className: notice.classLabel || "",
+                defaultSubject: notice.defaultSubject || "Total Marks",
+                defaultMaxMarks: Number(notice.defaultMaxMarks || 100),
+                passingPercent: Number(notice.passingPercent || 33)
+            });
+        }
+        return null;
+    }
+
+    function renderAttachmentSection(notice) {
+        if (!notice || !notice.attachmentUrl) {
+            attachmentCard.style.display = "none";
+            return;
+        }
+        var url = String(notice.attachmentUrl || "").trim();
+        var fileType = String(notice.attachmentType || "pdf").toLowerCase();
+        var fileName = notice.attachmentName || (notice.title + (fileType === "doc" ? ".doc" : ".pdf"));
+        var isDataUrl = /^data:/i.test(url);
+        var isDoc = fileType === "doc" || /\.(docx?|rtf)(\?|$)/i.test(url) || /^data:application\/(msword|vnd\.openxmlformats)/i.test(url);
+        var isPdf = !isDoc && (fileType === "pdf" || /\.pdf(\?|$)/i.test(url) || /^data:application\/pdf/i.test(url) || url.indexOf("drive.google.com") !== -1);
+
+        var badge = document.getElementById("rp-att-badge");
+        badge.className = isDoc ? "rp-att-badge doc" : "rp-att-badge";
+        badge.innerHTML = isDoc
+            ? '<i class="fas fa-file-word"></i> Official DOC / DOCX File'
+            : '<i class="fas fa-file-pdf"></i> Official PDF / Document';
+
+        document.getElementById("rp-att-title").textContent = notice.attachmentName || notice.title;
+        document.getElementById("rp-att-desc").textContent = notice.description || "नीचे आधिकारिक फ़ाइल देखें या डाउनलोड करें।";
+
+        var openBtn = document.getElementById("rp-att-open");
+        var dlBtn = document.getElementById("rp-att-download");
+        var dlUrl = isDataUrl ? url : getDriveDownloadUrl(url);
+        dlBtn.href = dlUrl;
+        if (isDataUrl) {
+            dlBtn.setAttribute("download", fileName);
+            dlBtn.removeAttribute("target");
+            openBtn.style.display = isPdf ? "inline-flex" : "none";
+        } else {
+            dlBtn.removeAttribute("download");
+            dlBtn.setAttribute("target", "_blank");
+            dlBtn.setAttribute("rel", "noopener noreferrer");
+            openBtn.style.display = "inline-flex";
+        }
+        openBtn.href = isDataUrl ? url : url;
+
+        var preview = document.getElementById("rp-att-preview");
+        if (isPdf) {
+            var src = isDataUrl ? url : getDrivePreviewUrl(url);
+            preview.innerHTML = '<iframe src="' + esc(src) + '" title="Result Document Preview"></iframe>';
+        } else {
+            preview.innerHTML =
+                '<div class="rp-doc-box">' +
+                    '<i class="fas fa-file-word"></i>' +
+                    '<h4>' + esc(fileName) + '</h4>' +
+                    '<p style="margin:6px 0 14px; font-size:0.86rem;">DOC/DOCX फ़ाइल को देखने के लिए नीचे Download बटन दबाकर अपने फ़ोन/कंप्यूटर में खोलें।</p>' +
+                '</div>';
+        }
+        attachmentCard.style.display = "block";
+    }
+
+    function renderMeritList() {
+        if (!activeParsed || !activeParsed.students || !activeParsed.students.length) {
+            meritCard.style.display = "none";
+            return;
+        }
+        var total = activeParsed.students.length;
+        var limit = meritShowAll ? total : Math.min(10, total);
+        var slice = activeParsed.students.slice(0, limit);
+
+        meritTbody.innerHTML = slice.map(function (s) {
+            var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
+            return (
+                '<tr class="' + (isSel ? 'is-selected' : '') + '">' +
+                    '<td><strong>' + medalHtml(s.rank) + '</strong></td>' +
+                    '<td>' + esc(s.roll) + '</td>' +
+                    '<td class="left"><strong>' + esc(s.name) + '</strong>' + (s.father ? ' <small style="color:#64748b;">(S/O ' + esc(s.father) + ')</small>' : '') + '</td>' +
+                    '<td><strong>' + fmtNum(s.totalObtained) + '</strong> / ' + fmtNum(s.totalMax) + '</td>' +
+                    '<td><strong>' + s.percent + '%</strong></td>' +
+                    '<td><span class="ms-pill ' + (s.passed ? 'pass' : 'fail') + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
+                    '<td><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
+                '</tr>'
+            );
+        }).join("");
+
+        meritTbody.querySelectorAll(".rp-mini-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var r = btn.getAttribute("data-roll");
+                rollInput.value = r;
+                lookupAndRender(r, true);
+            });
+        });
+
+        if (meritToggleBtn) {
+            if (total > 10) {
+                meritToggleBtn.style.display = "inline-flex";
+                meritToggleBtn.innerHTML = meritShowAll
+                    ? '<i class="fas fa-compress"></i> Show Top 10'
+                    : '<i class="fas fa-list"></i> Show All (' + total + ')';
+            } else {
+                meritToggleBtn.style.display = "none";
+            }
+        }
+        meritCard.style.display = "block";
+    }
+
+    function renderMarksheet(student) {
+        activeStudent = student;
+        var notice = activeNotice;
+        var parsed = activeParsed;
+
+        var seal = document.getElementById("ms-status-seal");
+        seal.textContent = student.passed ? "PASS" : "FAIL";
+        seal.className = student.passed ? "ms-status-seal" : "ms-status-seal fail";
+
+        document.getElementById("ms-exam-title").textContent = notice.title;
+        document.getElementById("ms-exam-meta").textContent =
+            (notice.classLabel ? (notice.classLabel + " • ") : "") +
+            "Exam / Notice Date: " + (notice.date || notice.createdAt.slice(0, 10));
+
+        // Candidate Info Grid
+        var cells = [
+            { label: "Roll Number (रोल नं.)", value: student.roll, cls: "highlight" },
+            { label: "Student Name (छात्र का नाम)", value: student.name, cls: "" },
+            { label: "Rank / Position (रैंक)", value: "#" + student.rank + " of " + parsed.totalStudents, cls: "highlight" }
+        ];
+        if (student.father) cells.push({ label: "Father's Name (पिता का नाम)", value: student.father, cls: "" });
+        if (student.mother) cells.push({ label: "Mother's Name (माता का नाम)", value: student.mother, cls: "" });
+        cells.push({ label: "Class / Batch (कक्षा)", value: student.className || notice.classLabel || "—", cls: "" });
+        if (student.attendance) cells.push({ label: "Attendance (उपस्थिति)", value: student.attendance, cls: "" });
+        cells.push({ label: "Percentile", value: student.percentile + "%", cls: "" });
+
+        document.getElementById("ms-candidate-grid").innerHTML = cells.map(function (c) {
+            return '<div class="ms-info-cell ' + c.cls + '"><span>' + esc(c.label) + '</span><strong>' + esc(c.value) + '</strong></div>';
+        }).join("");
+
+        // Subject-wise Marks Table
+        var subjects = student.subjects || [];
+        document.getElementById("ms-subjects-tbody").innerHTML = subjects.map(function (sb, i) {
+            var isPass = sb.status !== "FAIL";
+            return (
+                '<tr>' +
+                    '<td>' + (i + 1) + '</td>' +
+                    '<td class="left"><strong>' + esc(sb.name) + '</strong></td>' +
+                    '<td>' + fmtNum(sb.maxMarks) + '</td>' +
+                    '<td>' + fmtNum(sb.passMarks) + '</td>' +
+                    '<td><strong>' + fmtNum(sb.obtained) + '</strong></td>' +
+                    '<td>' + sb.percent + '%</td>' +
+                    '<td><span class="ms-pill grade">' + esc(sb.grade) + '</span></td>' +
+                    '<td><span class="ms-pill ' + (isPass ? 'pass' : 'fail') + '">' + (isPass ? 'PASS' : 'FAIL') + '</span></td>' +
+                '</tr>'
+            );
+        }).join("");
+
+        document.getElementById("ms-subjects-tfoot").innerHTML = (
+            '<tr>' +
+                '<td colspan="2" class="left">GRAND TOTAL (कुल योग)</td>' +
+                '<td>' + fmtNum(student.totalMax) + '</td>' +
+                '<td>—</td>' +
+                '<td>' + fmtNum(student.totalObtained) + '</td>' +
+                '<td>' + student.percent + '%</td>' +
+                '<td>' + esc(student.grade) + '</td>' +
+                '<td>' + (student.passed ? 'PASS' : 'FAIL') + '</td>' +
+            '</tr>'
+        );
+
+        // Summary KPI Strip
+        document.getElementById("ms-summary-grid").innerHTML = (
+            '<div class="ms-kpi blue"><span>Total Obtained</span><strong>' + fmtNum(student.totalObtained) + ' / ' + fmtNum(student.totalMax) + '</strong></div>' +
+            '<div class="ms-kpi ' + (student.passed ? 'green' : 'red') + '"><span>Percentage</span><strong>' + student.percent + '%</strong></div>' +
+            '<div class="ms-kpi gold"><span>Division / Grade</span><strong>' + esc(student.division) + ' (' + esc(student.grade) + ')</strong></div>' +
+            '<div class="ms-kpi ' + (student.passed ? 'green' : 'red') + '"><span>Final Status</span><strong>' + (student.passed ? 'PASS 🎉' : 'FAIL') + '</strong></div>'
+        );
+
+        var remBar = document.getElementById("ms-remarks-bar");
+        if (student.remarks) {
+            remBar.style.display = "block";
+            remBar.innerHTML = '<strong><i class="fas fa-comment-dots"></i> Remarks:</strong> ' + esc(student.remarks);
+        } else {
+            remBar.style.display = "none";
+        }
+
+        document.getElementById("ms-verify-id").textContent = "Ref: " + (notice.id || "DJCC") + " / R-" + student.roll;
+        document.getElementById("ms-published-date").textContent = "Published: " + (notice.date || String(notice.updatedAt || "").slice(0, 10));
+
+        marksheetWrap.style.display = "block";
+        renderMeritList();
+    }
+
+    function lookupAndRender(query, shouldScroll) {
+        showError("");
+        if (!activeParsed || !activeParsed.students.length) {
+            showError("इस परीक्षा का रोल नंबर आधारित रिजल्ट टेक्स्ट अभी अपलोड नहीं है — नीचे मूल PDF/DOC फ़ाइल देखें।");
+            return;
+        }
+        var stu = D.findStudentResult(activeParsed, query);
+        if (!stu) {
+            marksheetWrap.style.display = "none";
+            showError('"' + query + '" से कोई छात्र नहीं मिला! कृपया सही Roll Number या पूरा नाम दर्ज करें।');
+            return;
+        }
+        renderMarksheet(stu);
+        if (shouldScroll) {
+            try {
+                marksheetWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+            } catch (e) {
+                marksheetWrap.scrollIntoView(true);
+            }
+        }
+    }
+
+    function selectNotice(notice) {
+        activeNotice = notice;
+        activeParsed = getParsedForNotice(notice);
+        activeStudent = null;
+        meritShowAll = false;
+        marksheetWrap.style.display = "none";
+        showError("");
+
+        if (!notice) {
+            searchForm.style.display = "none";
+            statsStrip.style.display = "none";
+            attachmentCard.style.display = "none";
+            meritCard.style.display = "none";
+            return;
+        }
+
+        document.title = notice.title + " | DJCC Official Result";
+        document.getElementById("rp-exam-heading").textContent = notice.title;
+        document.getElementById("rp-exam-sub").textContent = notice.description || "अपना Roll Number (या नाम) दर्ज करके आधिकारिक अंक-पत्र (Marksheet) देखें व प्रिंट करें।";
+
+        if (activeParsed && activeParsed.totalStudents > 0) {
+            searchForm.style.display = "flex";
+            statsStrip.style.display = "flex";
+            statsStrip.innerHTML =
+                '<span class="rp-stat-chip"><i class="fas fa-users"></i> ' + activeParsed.totalStudents + ' Students</span>' +
+                '<span class="rp-stat-chip ok"><i class="fas fa-circle-check"></i> Pass Rate: ' + activeParsed.passRate + '%</span>' +
+                '<span class="rp-stat-chip"><i class="fas fa-chart-line"></i> Avg: ' + activeParsed.averagePercent + '%</span>' +
+                (activeParsed.topper ? '<span class="rp-stat-chip top"><i class="fas fa-trophy"></i> Topper: ' + esc(activeParsed.topper.name) + ' (' + activeParsed.topper.percent + '%)</span>' : '');
+            renderMeritList();
+        } else {
+            searchForm.style.display = "none";
+            statsStrip.style.display = "none";
+            meritCard.style.display = "none";
+        }
+
+        renderAttachmentSection(notice);
+
+        if (requestedRoll && activeParsed && activeParsed.totalStudents > 0) {
+            rollInput.value = requestedRoll;
+            lookupAndRender(requestedRoll, false);
+            requestedRoll = "";
+        }
+    }
+
+    searchForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var q = rollInput.value.trim();
+        if (!q) return;
+        lookupAndRender(q, true);
+    });
+
+    examSelect.addEventListener("change", function () {
+        var found = resultNotices.find(function (n) { return n.id === examSelect.value; });
+        if (found) selectNotice(found);
+    });
+
+    document.getElementById("rp-btn-print").addEventListener("click", function () {
+        window.print();
+    });
+
+    document.getElementById("rp-btn-reset").addEventListener("click", function () {
+        marksheetWrap.style.display = "none";
+        rollInput.value = "";
+        rollInput.focus();
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+    });
+
+    document.getElementById("rp-btn-whatsapp").addEventListener("click", function () {
+        if (!activeStudent || !activeNotice) return;
+        var shareUrl = window.location.origin + window.location.pathname +
+            "?id=" + encodeURIComponent(activeNotice.id) +
+            "&roll=" + encodeURIComponent(activeStudent.roll);
+        var msg = [
+            "🏆 *Divya Jyoti Coaching Centre — Official Test Result*",
+            "📘 Exam: *" + activeNotice.title + "*",
+            "🆔 Roll No.: *" + activeStudent.roll + "*",
+            "👤 Student: *" + activeStudent.name + "*",
+            "📊 Total Marks: *" + fmtNum(activeStudent.totalObtained) + " / " + fmtNum(activeStudent.totalMax) + " (" + activeStudent.percent + "%)*",
+            "🥇 Rank: *#" + activeStudent.rank + " / " + activeParsed.totalStudents + "* | Grade: *" + activeStudent.grade + "*",
+            "✅ Status: *" + (activeStudent.passed ? "PASS" : "FAIL") + "*",
+            "",
+            "अपनी मार्कशीट देखें: " + shareUrl
+        ].join("\n");
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    });
+
+    if (meritToggleBtn) {
+        meritToggleBtn.addEventListener("click", function () {
+            meritShowAll = !meritShowAll;
+            renderMeritList();
+        });
+    }
+
+    // Boot: load published notices/results from Supabase
+    allNotices = await D.fetchNotices({ includeDrafts: false });
+    resultNotices = allNotices.filter(function (n) {
+        return n.category === "result" || Boolean(n.resultText) || Boolean(n.attachmentUrl);
+    });
+
+    loadingBox.style.display = "none";
+
+    if (!resultNotices.length) {
+        emptyBox.style.display = "block";
+        document.getElementById("rp-selector-row").style.display = "none";
+        return;
+    }
+
+    examSelect.innerHTML = resultNotices.map(function (n) {
+        var catLbl = n.category === "result" ? "RESULT" : (D.NOTICE_CAT_LABELS[n.category] || "NOTICE");
+        var cls = n.classLabel ? (" • " + n.classLabel) : "";
+        return '<option value="' + esc(n.id) + '">[' + esc(catLbl) + '] ' + esc(n.title) + esc(cls) + ' (' + esc(n.date || "") + ')</option>';
+    }).join("");
+
+    var initial = resultNotices.find(function (n) { return n.id === requestedId; }) || resultNotices[0];
+    examSelect.value = initial.id;
+    selectNotice(initial);
+});

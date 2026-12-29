@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Enterprise Custom Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261228a">
+    <link rel="stylesheet" href="css/style.css?v=20261229c">
 </head>
 
 <body>
@@ -67,14 +67,15 @@
             <!-- Navigation Links -->
             <ul class="nav-menu" id="nav-menu">
                 <li><a href="#home" class="nav-link active"><i class="fas fa-home"></i> Home</a></li>
-                <li><a href="#about" class="nav-link"><i class="fas fa-university"></i> About Us</a></li>
+                <li><a href="#notices-section" class="nav-link"><i class="fas fa-bullhorn"></i> Notices</a></li>
+                <li><a href="result.html" class="nav-link"><i class="fas fa-award"></i> Results</a></li>
+                <li><a href="#about" class="nav-link"><i class="fas fa-university"></i> About</a></li>
                 <li><a href="#courses" class="nav-link"><i class="fas fa-layer-group"></i> Batches</a></li>
                 <li><a href="#faculty" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Faculty</a></li>
-                <li><a href="#gallery" class="nav-link"><i class="fas fa-trophy"></i> Results</a></li>
                 <li><a href="#notes-hub" class="nav-link"><i class="fas fa-book-reader"></i> Notes</a></li>
-                <li><a href="#quiz-hub" class="nav-link"><i class="fas fa-clipboard-question"></i> Test Quiz</a></li>
+                <li><a href="#quiz-hub" class="nav-link"><i class="fas fa-clipboard-question"></i> Quiz</a></li>
                 <li><a href="admin.html" class="nav-link nav-admin-link"><i class="fas fa-shield-halved"></i> Admin</a></li>
-                <li><a href="#admission" class="nav-btn-call"><i class="fas fa-user-plus"></i> Admission Open</a></li>
+                <li><a href="#admission" class="nav-btn-call"><i class="fas fa-user-plus"></i> Admission</a></li>
             </ul>
         </div>
     </nav>
@@ -647,6 +648,26 @@
             <!-- Unit-by-Unit Accordion Container (Unit-Wise Quizzes) -->
             <div class="units-accordion-container" id="quiz-units-container"></div>
 
+            <!-- Live Notice & Published Test Results Board (Below Quizzes, Above Admin Panel) -->
+            <div class="notices-board-wrap notices-in-hub" id="notices-section">
+                <div class="notices-board-head">
+                    <div>
+                        <span class="section-badge"><i class="fas fa-bullhorn"></i> Live Notice &amp; Result Board</span>
+                        <h2 class="notices-title">नवीनतम सूचनाएँ एवं <span>प्रकाशित टेस्ट रिजल्ट</span></h2>
+                        <p class="notices-sub">किसी भी टेस्ट रिजल्ट लिंक पर क्लिक करें और अपना <strong>Roll Number</strong> डालकर ऑफ़िशियल मार्कशीट देखें।</p>
+                    </div>
+                    <a href="result.html" class="btn-open-result-portal">
+                        <i class="fas fa-award"></i> Check Result Portal <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="notices-list" id="notices-list">
+                    <div class="notices-loading">
+                        <i class="fas fa-spinner fa-spin"></i> नवीनतम सूचनाएँ एवं रिजल्ट लोड हो रहे हैं...
+                    </div>
+                </div>
+            </div>
+
             <div class="hub-admin-cta">
                 <span><i class="fas fa-chalkboard-teacher"></i> क्या आप शिक्षक / एडमिन हैं? नए नोट्स या टेस्ट क्विज़ अपलोड करने के लिए एडमिन पैनल खोलें।</span>
                 <a href="admin.html" class="btn-open-admin"><i class="fas fa-lock"></i> Open Admin Panel</a>
@@ -1040,8 +1061,8 @@
     </div>
 
     <!-- Shared Study Data & Interactive Scripts (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261229a"></script>
-    <script src="js/script.js?v=20261229a"></script>
+    <script src="js/data.js?v=20261229b"></script>
+    <script src="js/script.js?v=20261229b"></script>
 </body>
 
 </html>

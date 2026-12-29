@@ -1713,4 +1713,60 @@ document.addEventListener("DOMContentLoaded", function () {
             openPhotoLightbox(img.src, img.alt || "");
         });
     });
+
+    /* ==========================================================================
+       10. Live Notices & Published Test Results Board (Links to result.html)
+       ========================================================================== */
+    const noticesListEl = document.getElementById("notices-list");
+    async function renderHomepageNotices() {
+        if (!noticesListEl || !window.DJCCData || !window.DJCCData.fetchNotices) return;
+        const catLabels = window.DJCCData.NOTICE_CAT_LABELS || {
+            result: "Test Result", notice: "Notice", urgent: "Urgent", schedule: "Schedule", holiday: "Holiday"
+        };
+        const notices = await window.DJCCData.fetchNotices({ includeDrafts: false });
+        if (!notices.length) {
+            noticesListEl.innerHTML = `
+                <div class="notices-empty">
+                    <i class="fas fa-bullhorn"></i>
+                    <strong>अभी कोई नई सूचना या प्रकाशित टेस्ट रिजल्ट उपलब्ध नहीं है।</strong>
+                    <p style="margin-top:4px;font-size:0.84rem;">नए साप्ताहिक टेस्ट रिजल्ट व जरूरी नोटिस यहाँ सबसे पहले दिखेंगे। आप ऊपर दिए <strong>Check Result Portal</strong> या नीचे <strong>Test Quiz</strong> से ऑनलाइन टेस्ट दे सकते हैं।</p>
+                </div>
+            `;
+            return;
+        }
+        noticesListEl.innerHTML = notices.slice(0, 12).map(n => {
+            const cat = n.category || "notice";
+            const isResult = cat === "result" || Boolean(n.resultText);
+            const hasFile = Boolean(n.attachmentUrl);
+            const stuCount = (n.resultData && Array.isArray(n.resultData.students)) ? n.resultData.students.length : 0;
+            const iconCls = cat === "result" ? "fa-award" : cat === "urgent" ? "fa-triangle-exclamation" : cat === "schedule" ? "fa-calendar-days" : cat === "holiday" ? "fa-umbrella-beach" : "fa-bullhorn";
+
+            const actions = [];
+            if (isResult || hasFile) {
+                actions.push(`<a href="result.html?id=${encodeURIComponent(n.id)}" class="btn-notice-action result"><i class="fas ${isResult ? "fa-award" : "fa-file-arrow-down"}"></i> ${isResult ? "Check Result" : "View File"} <i class="fas fa-arrow-right"></i></a>`);
+            }
+            if (n.externalUrl) {
+                actions.push(`<a href="${esc(n.externalUrl)}" target="_blank" rel="noopener noreferrer" class="btn-notice-action link"><i class="fas fa-up-right-from-square"></i> Open Link</a>`);
+            }
+
+            return `
+                <div class="notice-row-card is-${esc(cat)}">
+                    <div class="notice-row-left">
+                        <div class="notice-tags-line">
+                            <span class="notice-cat-badge ${esc(cat)}"><i class="fas ${iconCls}"></i> ${esc(cat === "result" ? "RESULT LIVE" : (catLabels[cat] || "NOTICE"))}</span>
+                            ${n.pinned ? `<span class="notice-meta-chip pin"><i class="fas fa-thumbtack"></i> Pinned</span>` : ""}
+                            ${n.date ? `<span class="notice-meta-chip"><i class="far fa-calendar-alt"></i> ${esc(n.date)}</span>` : ""}
+                            ${n.classLabel ? `<span class="notice-meta-chip"><i class="fas fa-graduation-cap"></i> ${esc(n.classLabel)}</span>` : ""}
+                            ${stuCount > 0 ? `<span class="notice-meta-chip"><i class="fas fa-users"></i> ${stuCount} Students</span>` : ""}
+                            ${hasFile ? `<span class="notice-meta-chip"><i class="fas ${n.attachmentType === "doc" ? "fa-file-word" : "fa-file-pdf"}"></i> ${esc(String(n.attachmentType || "PDF").toUpperCase())}</span>` : ""}
+                        </div>
+                        <h4>${esc(n.title)}</h4>
+                        ${n.description ? `<p>${esc(n.description)}</p>` : ""}
+                    </div>
+                    ${actions.length ? `<div class="notice-row-actions">${actions.join("")}</div>` : ""}
+                </div>
+            `;
+        }).join("");
+    }
+    renderHomepageNotices();
 });

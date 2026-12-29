@@ -80,6 +80,9 @@
                     <i class="fas fa-trophy"></i> <span>Student Results</span>
                     <em class="nav-badge" id="nav-results-badge" style="display:none;">0</em>
                 </button>
+                <button type="button" class="nav-item" data-tab="notices">
+                    <i class="fas fa-bullhorn"></i> <span>Notices &amp; Publish</span>
+                </button>
                 <button type="button" class="nav-item" data-tab="structure">
                     <i class="fas fa-sitemap"></i> <span>Units &amp; Subjects</span>
                 </button>
@@ -620,7 +623,175 @@
                     </div>
                 </section>
 
-                <!-- TAB 4: Manage Structure (Units & Subjects) -->
+                <!-- TAB 4: Notices & Published Test Results Manager -->
+                <section class="tab-panel" id="tab-notices">
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 id="notice-form-heading"><i class="fas fa-bullhorn text-primary"></i> नया नोटिस / टेस्ट रिजल्ट प्रकाशित करें</h3>
+                                <p class="card-sub">यहाँ से वेबसाइट के सबसे पहले <strong>Notices &amp; Results</strong> सेक्शन में सूचना या ऑफ़िशियल Roll-No आधारित मार्कशीट रिजल्ट (Text / PDF / DOC) प्रकाशित करें।</p>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="notice-cancel-edit-btn" style="display: none;">
+                                <i class="fas fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <form id="notice-form" class="admin-form">
+                            <input type="hidden" id="notice-edit-id">
+                            <div class="form-grid-4">
+                                <div class="form-field">
+                                    <label for="notice-category">Category (प्रकार) *</label>
+                                    <select id="notice-category" required>
+                                        <option value="result">Test Result (मार्कशीट)</option>
+                                        <option value="notice">Notice (सामान्य सूचना)</option>
+                                        <option value="urgent">Urgent Notice (जरूरी सूचना)</option>
+                                        <option value="schedule">Exam Schedule (परीक्षा कार्यक्रम)</option>
+                                        <option value="holiday">Holiday (अवकाश सूचना)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="notice-date">Date (तारीख) *</label>
+                                    <input type="date" id="notice-date" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="notice-class-label">Class / Batch</label>
+                                    <input type="text" id="notice-class-label" placeholder="उदा. Class 10 / 12th Arts / All">
+                                </div>
+                                <div class="form-field">
+                                    <label for="notice-status">Publish Status</label>
+                                    <select id="notice-status">
+                                        <option value="published">LIVE (Published)</option>
+                                        <option value="draft">Draft (Hidden)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="notice-title">Notice / Exam Title *</label>
+                                    <input type="text" id="notice-title" placeholder="उदा. साप्ताहिक OMR टेस्ट रिजल्ट — कक्षा 10 (दिसंबर 2026)" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="notice-external-url">Extra External Link (Optional URL)</label>
+                                    <input type="url" id="notice-external-url" placeholder="https://... (वैकल्पिक लिंक)">
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="notice-description">Short Notice / Description</label>
+                                <textarea id="notice-description" rows="2" placeholder="उदा. सभी छात्र अपना Roll Number डालकर विषयवार अंक-पत्र (Marksheet) डाउनलोड व प्रिंट कर सकते हैं।"></textarea>
+                            </div>
+
+                            <div class="form-field">
+                                <label class="share-check" style="width:fit-content;">
+                                    <input type="checkbox" id="notice-pinned">
+                                    <span><i class="fas fa-thumbtack"></i> Pin to Top (सूचना बोर्ड में सबसे ऊपर दिखाएं)</span>
+                                </label>
+                            </div>
+
+                            <!-- Structured Roll-No Result Text Input -->
+                            <div class="panel-sub-box" id="notice-result-text-box" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px;margin:10px 0 14px;">
+                                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                                    <strong><i class="fas fa-table-list text-primary"></i> Roll-No Wise Result Data (Text / CSV / Pipe Format)</strong>
+                                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                        <button type="button" class="btn btn-outline btn-sm" id="btn-sample-multi-res">Sample (Multi-Subject)</button>
+                                        <button type="button" class="btn btn-outline btn-sm" id="btn-sample-single-res">Sample (1 Subject)</button>
+                                    </div>
+                                </div>
+                                <div class="form-grid-3" style="margin-bottom:8px;">
+                                    <div class="form-field">
+                                        <label for="notice-default-subj">Default Subject (अगर सिंगल टेस्ट हो)</label>
+                                        <input type="text" id="notice-default-subj" placeholder="उदा. Science / Weekly Test" value="Total Marks">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="notice-default-max">Default Full Marks</label>
+                                        <input type="number" id="notice-default-max" min="1" value="100">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="notice-pass-pct">Pass Marks (%)</label>
+                                        <input type="number" id="notice-pass-pct" min="1" max="100" value="33">
+                                    </div>
+                                </div>
+                                <textarea id="notice-result-text" rows="6" style="width:100%;font-family:monospace;font-size:0.84rem;padding:10px;border:1px solid #cbd5e1;border-radius:8px;" placeholder="Roll, Name, Father, Hindi, Maths, Science, SST, English&#10;101, राहुल कुमार, रमेश प्रसाद, 88, 95, 91, 86, 84&#10;102, प्रिया कुमारी, सुरेश यादव, 92, 90, 94, 89, 88"></textarea>
+                                <div id="notice-parse-preview" style="margin-top:8px;font-size:0.82rem;color:#475569;"></div>
+                            </div>
+
+                            <!-- PDF / DOC / DOCX File Attachment -->
+                            <div class="panel-sub-box" style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:14px;margin-bottom:14px;">
+                                <strong style="display:block;margin-bottom:8px;"><i class="fas fa-paperclip text-primary"></i> Official PDF / DOC / DOCX Attachment (Optional — File ya Google Drive Link)</strong>
+                                <div class="form-grid-3">
+                                    <div class="form-field">
+                                        <label for="notice-att-type">File Type</label>
+                                        <select id="notice-att-type">
+                                            <option value="pdf">PDF File / Drive PDF</option>
+                                            <option value="doc">DOC / DOCX Word File</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="notice-att-url">Google Drive / File Link (URL)</label>
+                                        <input type="url" id="notice-att-url" placeholder="https://drive.google.com/file/d/.../view">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="notice-att-file">या सीधे PDF / DOC चुनें (Max 2MB)</label>
+                                        <div style="display:flex;gap:6px;align-items:center;">
+                                            <input type="file" id="notice-att-file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="font-size:0.78rem;max-width:185px;">
+                                            <button type="button" class="btn btn-outline btn-sm" id="notice-att-clear">Clear</button>
+                                        </div>
+                                        <small id="notice-att-status" style="color:#64748b;font-size:0.74rem;"></small>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="notice-att-name">
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-cloud-arrow-up"></i> <span id="notice-submit-label">Publish Notice / Result</span>
+                                </button>
+                                <button type="button" class="btn btn-outline" id="notice-reset-btn">Clear Form</button>
+                                <a href="result.html" target="_blank" class="btn btn-outline">
+                                    <i class="fas fa-award"></i> Open Live Result Portal
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-list text-primary"></i> Published Notices &amp; Results (<span id="notices-count-label">0</span>)</h3>
+                            <div class="table-filters">
+                                <select id="filter-notices-cat">
+                                    <option value="all">All Categories</option>
+                                    <option value="result">Test Results</option>
+                                    <option value="notice">Notices</option>
+                                    <option value="urgent">Urgent</option>
+                                    <option value="schedule">Schedule</option>
+                                    <option value="holiday">Holiday</option>
+                                </select>
+                                <input type="search" id="filter-notices-search" placeholder="Search title...">
+                                <button type="button" class="btn btn-outline btn-sm" id="refresh-notices-btn">
+                                    <i class="fas fa-rotate"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Title &amp; Category</th>
+                                        <th>Class / Date</th>
+                                        <th>Data / File</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="notices-list-tbody">
+                                    <tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">Loading published notices...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: Manage Structure (Units & Subjects) -->
                 <section class="tab-panel" id="tab-structure">
                     <div class="panel-card">
                         <div class="card-header">
@@ -822,8 +993,8 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261229a"></script>
-    <script src="js/admin.js?v=20261229a"></script>
+    <script src="js/data.js?v=20261229b"></script>
+    <script src="js/admin.js?v=20261229b"></script>
 </body>
 
 </html>

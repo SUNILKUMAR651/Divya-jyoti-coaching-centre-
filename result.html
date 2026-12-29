@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Result Portal | दिव्य ज्योति कोचिंग सेंटर</title>
+    <link rel="icon" type="image/jpeg" href="images/djcc-logo.jpg">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Result Portal Stylesheet -->
+    <link rel="stylesheet" href="css/result.css?v=20261229c">
+</head>
+
+<body>
+    <!-- Top Portal Header -->
+    <header class="rp-header no-print">
+        <div class="rp-container rp-header-inner">
+            <a href="index.html" class="rp-brand">
+                <img src="images/djcc-logo.jpg" alt="DJCC Logo">
+                <div>
+                    <h1>दिव्य ज्योति कोचिंग सेंटर</h1>
+                    <span>Official Notice &amp; Test Result Portal</span>
+                </div>
+            </a>
+            <div class="rp-header-actions">
+                <a href="index.html#notices-section" class="rp-nav-btn"><i class="fas fa-bullhorn"></i> Notices</a>
+                <a href="index.html" class="rp-nav-btn primary"><i class="fas fa-home"></i> Home</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="rp-container rp-main">
+        <!-- Exam Selector + Roll Number Search Card -->
+        <section class="rp-search-card no-print" id="rp-search-card">
+            <div class="rp-search-head">
+                <span class="rp-badge"><i class="fas fa-award"></i> OFFICIAL RESULT PORTAL</span>
+                <h2 id="rp-exam-heading">अपना परीक्षा परिणाम देखें (Check Your Result)</h2>
+                <p id="rp-exam-sub">परीक्षा चुनें और अपना <strong>Roll Number</strong> (या नाम) डालकर अपना ऑफ़िशियल मार्कशीट कार्ड देखें व प्रिंट करें।</p>
+            </div>
+
+            <div class="rp-selector-row" id="rp-selector-row">
+                <label for="rp-exam-select"><i class="fas fa-file-lines"></i> Published Exam / Notice</label>
+                <select id="rp-exam-select">
+                    <option value="">Loading published results...</option>
+                </select>
+            </div>
+
+            <form id="rp-search-form" class="rp-search-form" style="display: none;">
+                <div class="rp-input-wrap">
+                    <i class="fas fa-id-card"></i>
+                    <input type="text" id="rp-roll-input" placeholder="Enter Roll Number (उदा. 101) या छात्र का नाम..." autocomplete="off" required>
+                </div>
+                <button type="submit" class="rp-btn-search">
+                    <i class="fas fa-magnifying-glass"></i> View Result
+                </button>
+            </form>
+
+            <div class="rp-exam-stats-strip" id="rp-exam-stats-strip" style="display: none;"></div>
+            <p class="rp-error-msg" id="rp-error-msg" style="display: none;"></p>
+        </section>
+
+        <!-- Loading State -->
+        <div class="rp-state-box no-print" id="rp-loading-box">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>लाइव डेटाबेस से प्रकाशित रिजल्ट लोड हो रहे हैं...</p>
+        </div>
+
+        <!-- Empty State (no published results yet) -->
+        <div class="rp-state-box no-print" id="rp-empty-box" style="display: none;">
+            <i class="fas fa-clipboard-list"></i>
+            <h3>अभी कोई प्रकाशित रिजल्ट उपलब्ध नहीं है</h3>
+            <p>जैसे ही Admin Panel से नया टेस्ट रिजल्ट या नोटिस प्रकाशित होगा, वह यहाँ दिख जाएगा।</p>
+            <a href="index.html#quiz-hub" class="rp-btn-search" style="text-decoration:none; display:inline-flex; margin-top:12px;">
+                <i class="fas fa-play"></i> ऑनलाइन टेस्ट दें (Online Quizzes)
+            </a>
+        </div>
+
+        <!-- Official Statement of Marks (Printable Real Board-Style Result Card) -->
+        <section id="rp-marksheet-wrap" style="display: none;">
+            <div class="rp-marksheet-actions no-print">
+                <button type="button" class="rp-action-btn print" id="rp-btn-print">
+                    <i class="fas fa-print"></i> Print / Save PDF
+                </button>
+                <button type="button" class="rp-action-btn whatsapp" id="rp-btn-whatsapp">
+                    <i class="fab fa-whatsapp"></i> Share on WhatsApp
+                </button>
+                <button type="button" class="rp-action-btn secondary" id="rp-btn-reset">
+                    <i class="fas fa-magnifying-glass"></i> Check Another Roll No.
+                </button>
+            </div>
+
+            <article class="marksheet" id="rp-marksheet-card">
+                <div class="ms-border-inner">
+                    <!-- Official Institute Header -->
+                    <div class="ms-header">
+                        <img src="images/djcc-logo.jpg" alt="DJCC Logo" class="ms-logo">
+                        <div class="ms-inst-info">
+                            <span class="ms-estd">Established Coaching Institute • Excellence in Education</span>
+                            <h2>दिव्य ज्योति कोचिंग सेंटर</h2>
+                            <h3>DIVYA JYOTI COACHING CENTRE</h3>
+                            <p>परसौनी खिरोधर, जिला: सीतामढ़ी - 843325 (बिहार) • मो.: 9931922883 / 7856094083</p>
+                        </div>
+                        <div class="ms-seal-col">
+                            <div class="ms-status-seal" id="ms-status-seal">PASS</div>
+                        </div>
+                    </div>
+
+                    <div class="ms-ribbon" id="ms-ribbon-title">
+                        <span>OFFICIAL STATEMENT OF MARKS (अंक पत्र)</span>
+                    </div>
+
+                    <!-- Exam Title Sub-banner -->
+                    <div class="ms-exam-banner">
+                        <strong id="ms-exam-title">Weekly Test Result</strong>
+                        <span id="ms-exam-meta">Class 10 • Published: --</span>
+                    </div>
+
+                    <!-- Candidate Personal Details -->
+                    <div class="ms-candidate-grid" id="ms-candidate-grid"></div>
+
+                    <!-- Subject-wise Marks Table -->
+                    <div class="ms-table-wrap">
+                        <table class="ms-table">
+                            <thead>
+                                <tr>
+                                    <th>S.No.</th>
+                                    <th class="left">Subject / Paper (विषय)</th>
+                                    <th>Full Marks</th>
+                                    <th>Pass Marks</th>
+                                    <th>Obtained</th>
+                                    <th>Percent</th>
+                                    <th>Grade</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ms-subjects-tbody"></tbody>
+                            <tfoot id="ms-subjects-tfoot"></tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Grand KPI Result Summary Strip -->
+                    <div class="ms-summary-grid" id="ms-summary-grid"></div>
+
+                    <!-- Remarks Bar -->
+                    <div class="ms-remarks-bar" id="ms-remarks-bar" style="display: none;"></div>
+
+                    <!-- Official Signature & Verification Footer -->
+                    <div class="ms-footer">
+                        <div class="ms-verify-box">
+                            <i class="fas fa-shield-check"></i>
+                            <div>
+                                <strong>Digitally Verified Result</strong>
+                                <span id="ms-verify-id">Ref: DJCC-RES</span>
+                                <small id="ms-published-date">Published: --</small>
+                            </div>
+                        </div>
+                        <div class="ms-sign-box">
+                            <div class="ms-sign-line"></div>
+                            <strong>Director / Controller of Exam</strong>
+                            <span>Divya Jyoti Coaching Centre</span>
+                        </div>
+                    </div>
+
+                    <p class="ms-disclaimer">
+                        Note: This is an electronically published coaching test result sheet for immediate student &amp; parent reference. In case of any discrepancy, please contact the coaching office.
+                    </p>
+                </div>
+            </article>
+        </section>
+
+        <!-- Uploaded Original File Viewer (PDF / DOC / DOCX / Google Drive / Link) -->
+        <section class="rp-attachment-card no-print" id="rp-attachment-card" style="display: none;">
+            <div class="rp-att-head">
+                <div>
+                    <span class="rp-att-badge" id="rp-att-badge"><i class="fas fa-file-pdf"></i> Official File</span>
+                    <h3 id="rp-att-title">Original Result Sheet / Notice</h3>
+                    <p id="rp-att-desc"></p>
+                </div>
+                <div class="rp-att-actions">
+                    <a id="rp-att-open" href="#" target="_blank" rel="noopener noreferrer" class="rp-action-btn secondary">
+                        <i class="fas fa-up-right-from-square"></i> Open Full File
+                    </a>
+                    <a id="rp-att-download" href="#" class="rp-action-btn print">
+                        <i class="fas fa-download"></i> Download File
+                    </a>
+                </div>
+            </div>
+            <div class="rp-att-preview" id="rp-att-preview"></div>
+        </section>
+
+        <!-- Merit List / Toppers Leaderboard Card -->
+        <section class="rp-merit-card no-print" id="rp-merit-card" style="display: none;">
+            <div class="rp-merit-head">
+                <div>
+                    <h3><i class="fas fa-trophy" style="color:#f59e0b;"></i> Merit List / Top Rankers (मेधा सूची)</h3>
+                    <p>रैंक पर किसी भी छात्र पर क्लिक करके उसकी पूरी मार्कशीट देखें।</p>
+                </div>
+                <button type="button" class="rp-action-btn secondary" id="rp-merit-toggle">
+                    <i class="fas fa-list"></i> Show Full Merit List
+                </button>
+            </div>
+            <div class="rp-merit-table-wrap" id="rp-merit-table-wrap">
+                <table class="rp-merit-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Roll No.</th>
+                            <th class="left">Student Name</th>
+                            <th>Marks</th>
+                            <th>Percent</th>
+                            <th>Grade / Div</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rp-merit-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="rp-footer no-print">
+        <p>&copy; 2025-2026 Divya Jyoti Coaching Centre, Parsauni Khirodhar, Sitamarhi (Bihar)</p>
+    </footer>
+
+    <!-- Shared Data & Result Portal Logic -->
+    <script src="js/data.js?v=20261229b"></script>
+    <script src="js/result.js?v=20261229b"></script>
+</body>
+
+</html>

@@ -117,6 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
         notes: "Upload & Manage Notes",
         quizzes: "Test Quizzes Builder",
         results: "Student Results & Live Rankings",
+        notices: "Publish Notices & Official Test Results",
         structure: "Manage Units & Subjects",
         settings: "Backup & Settings"
     };
@@ -128,6 +129,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (sidebar) sidebar.classList.remove("open");
         if (tabId === "results" && typeof loadLiveResults === "function") {
             loadLiveResults(false);
+        }
+        if (tabId === "notices" && typeof loadAdminNotices === "function") {
+            loadAdminNotices();
         }
     }
 
@@ -2510,6 +2514,292 @@ document.addEventListener("DOMContentLoaded", function () {
             showToast("Results CSV exported!");
         });
     }
+
+    // =========================================================================
+    // Notices & Published Official Test Results Manager (Supabase: ntc-<id>)
+    // =========================================================================
+    let adminNotices = [];
+    const noticeForm = document.getElementById("notice-form");
+    const noticeDateInput = document.getElementById("notice-date");
+    const noticeResultText = document.getElementById("notice-result-text");
+    const noticeParsePreview = document.getElementById("notice-parse-preview");
+    const noticeAttFile = document.getElementById("notice-att-file");
+    const noticeAttUrl = document.getElementById("notice-att-url");
+    const noticeAttType = document.getElementById("notice-att-type");
+    const noticeAttName = document.getElementById("notice-att-name");
+    const noticeAttStatus = document.getElementById("notice-att-status");
+    const noticeCancelEditBtn = document.getElementById("notice-cancel-edit-btn");
+
+    if (noticeDateInput && !noticeDateInput.value) {
+        noticeDateInput.value = new Date().toISOString().slice(0, 10);
+    }
+
+    function updateNoticeResultPreview() {
+        if (!noticeParsePreview || !noticeResultText || !window.DJCCData || !window.DJCCData.parsePublishedResultsText) return;
+        const raw = noticeResultText.value.trim();
+        if (!raw) {
+            noticeParsePreview.innerHTML = `<span style="color:#64748b;">Tip: CSV/Excel se copy karke paste karein ya upar diye <strong>Sample</strong> button par click karein. PDF/DOC ke saath ya bina PDF ke bhi kaam karta hai!</span>`;
+            return;
+        }
+        const parsed = window.DJCCData.parsePublishedResultsText(raw, {
+            className: (document.getElementById("notice-class-label") || {}).value || "",
+            defaultSubject: (document.getElementById("notice-default-subj") || {}).value || "Total Marks",
+            defaultMaxMarks: Number((document.getElementById("notice-default-max") || {}).value || 100),
+            passingPercent: Number((document.getElementById("notice-pass-pct") || {}).value || 33)
+        });
+        if (!parsed.totalStudents) {
+            noticeParsePreview.innerHTML = `<span style="color:#b91c1c;"><i class="fas fa-circle-exclamation"></i> कोई वैध छात्र रिकॉर्ड नहीं मिला। कृपया Format देखें (Roll, Name, Marks...)</span>`;
+            return;
+        }
+        const top = parsed.topper ? ` • Topper: <strong>${esc(parsed.topper.name)} (${parsed.topper.percent}%)</strong>` : "";
+        const sampleRows = parsed.students.slice(0, 3).map(s =>
+            `<tr><td>#${s.rank}</td><td>${esc(s.roll)}</td><td>${esc(s.name)}</td><td>${s.totalObtained}/${s.totalMax}</td><td>${s.percent}%</td><td>${s.grade}</td></tr>`
+        ).join("");
+        noticeParsePreview.innerHTML = `
+            <div style="color:#166534;font-weight:700;margin-bottom:6px;">
+                <i class="fas fa-circle-check"></i> Parsed: ${parsed.totalStudents} Students • ${parsed.subjects.length} Subject(s) • Pass: ${parsed.passRate}%${top}
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:0.78rem;background:#fff;border:1px solid #cbd5e1;">
+                    <thead><tr style="background:#e2e8f0;"><th>Rank</th><th>Roll</th><th>Name</th><th>Total</th><th>%</th><th>Grade</th></tr></thead>
+                    <tbody>${sampleRows}</tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    if (noticeResultText) {
+        noticeResultText.addEventListener("input", updateNoticeResultPreview);
+        ["notice-default-subj", "notice-default-max", "notice-pass-pct"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener("input", updateNoticeResultPreview);
+        });
+    }
+
+    const sampleMultiBtn = document.getElementById("btn-sample-multi-res");
+    if (sampleMultiBtn && noticeResultText) {
+        sampleMultiBtn.addEventListener("click", () => {
+            noticeResultText.value = [
+                "Roll, Name, Father, Hindi, Maths, Science, SST, English, Remarks",
+                "101, राहुल कुमार, रमेश प्रसाद, 88, 95, 91, 86, 84, Excellent",
+                "102, प्रिया कुमारी, सुरेश यादव, 92, 90, 94, 89, 88, Outstanding Topper",
+                "103, अमित राज, विनोद सिंह, 74, 68, 79, 71, 66, Good Effort"
+            ].join("\n");
+            updateNoticeResultPreview();
+        });
+    }
+
+    const sampleSingleBtn = document.getElementById("btn-sample-single-res");
+    if (sampleSingleBtn && noticeResultText) {
+        sampleSingleBtn.addEventListener("click", () => {
+            noticeResultText.value = [
+                "101 | राहुल कुमार | पिता: रमेश प्रसाद | 92 | 100 | Excellent",
+                "102 | प्रिया कुमारी | पिता: सुरेश यादव | 96 | 100 | Topper",
+                "103 | अमित राज | पिता: विनोद सिंह | 78 | 100 | Good"
+            ].join("\n");
+            updateNoticeResultPreview();
+        });
+    }
+
+    if (noticeAttFile) {
+        noticeAttFile.addEventListener("change", () => {
+            const file = noticeAttFile.files && noticeAttFile.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                showToast("File 2MB से बड़ी है! कृपया Google Drive पर अपलोड करके लिंक पेस्ट करें।", true);
+                noticeAttFile.value = "";
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                noticeAttUrl.value = String(reader.result || "");
+                noticeAttName.value = file.name;
+                const isDoc = /\.(docx?|rtf)$/i.test(file.name);
+                if (noticeAttType) noticeAttType.value = isDoc ? "doc" : "pdf";
+                if (noticeAttStatus) noticeAttStatus.textContent = `Ready: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    const noticeAttClearBtn = document.getElementById("notice-att-clear");
+    if (noticeAttClearBtn) {
+        noticeAttClearBtn.addEventListener("click", () => {
+            if (noticeAttFile) noticeAttFile.value = "";
+            if (noticeAttUrl) noticeAttUrl.value = "";
+            if (noticeAttName) noticeAttName.value = "";
+            if (noticeAttStatus) noticeAttStatus.textContent = "";
+        });
+    }
+
+    function resetNoticeForm() {
+        if (!noticeForm) return;
+        noticeForm.reset();
+        document.getElementById("notice-edit-id").value = "";
+        document.getElementById("notice-form-heading").innerHTML = `<i class="fas fa-bullhorn text-primary"></i> नया नोटिस / टेस्ट रिजल्ट प्रकाशित करें`;
+        document.getElementById("notice-submit-label").textContent = "Publish Notice / Result";
+        if (noticeCancelEditBtn) noticeCancelEditBtn.style.display = "none";
+        if (noticeDateInput) noticeDateInput.value = new Date().toISOString().slice(0, 10);
+        if (noticeAttName) noticeAttName.value = "";
+        if (noticeAttStatus) noticeAttStatus.textContent = "";
+        updateNoticeResultPreview();
+    }
+
+    if (noticeCancelEditBtn) noticeCancelEditBtn.addEventListener("click", resetNoticeForm);
+    const noticeResetBtn = document.getElementById("notice-reset-btn");
+    if (noticeResetBtn) noticeResetBtn.addEventListener("click", resetNoticeForm);
+
+    function renderNoticesTable() {
+        const tbody = document.getElementById("notices-list-tbody");
+        const countEl = document.getElementById("notices-count-label");
+        if (!tbody) return;
+        const fCat = (document.getElementById("filter-notices-cat") || {}).value || "all";
+        const fSearch = ((document.getElementById("filter-notices-search") || {}).value || "").trim().toLowerCase();
+
+        const filtered = adminNotices.filter(n => {
+            if (fCat !== "all" && (n.category || "notice") !== fCat) return false;
+            if (fSearch) {
+                const hay = `${n.title || ""} ${n.description || ""} ${n.classLabel || ""}`.toLowerCase();
+                if (!hay.includes(fSearch)) return false;
+            }
+            return true;
+        });
+
+        if (countEl) countEl.textContent = filtered.length;
+        const catMap = (window.DJCCData && window.DJCCData.NOTICE_CAT_LABELS) || {};
+        tbody.innerHTML = filtered.length ? filtered.map(n => {
+            const cat = n.category || "notice";
+            const stuCount = (n.resultData && Array.isArray(n.resultData.students)) ? n.resultData.students.length : 0;
+            const hasFile = Boolean(n.attachmentUrl);
+            const isDraft = (n.status || "published") === "draft";
+            return `
+                <tr>
+                    <td>
+                        <strong>${esc(n.title)}</strong><br>
+                        <span class="tag ${cat === "result" ? "tag-pass" : "tag-cat"}">${esc(catMap[cat] || cat)}</span>
+                        <span class="tag ${isDraft ? "tag-draft" : "tag-live"}">${isDraft ? "DRAFT" : "LIVE"}</span>
+                        ${n.pinned ? `<span class="tag" style="background:#fef3c7;color:#92400e;">PINNED</span>` : ""}
+                    </td>
+                    <td>${esc(n.classLabel || "All Classes")}<br><small style="color:#64748b;">${esc(n.date || "")}</small></td>
+                    <td>
+                        ${stuCount > 0 ? `<span class="tag tag-pass">${stuCount} Students</span>` : `<small style="color:#64748b;">No Roll Table</small>`}
+                        ${hasFile ? `<br><span class="tag tag-note">${esc(String(n.attachmentType || "PDF").toUpperCase())} File</span>` : ""}
+                    </td>
+                    <td>
+                        <div class="table-actions">
+                            ${(cat === "result" || stuCount > 0 || hasFile) ? `<a href="result.html?id=${encodeURIComponent(n.id)}" target="_blank" class="action-icon-btn" title="Open Live Result Page"><i class="fas fa-up-right-from-square"></i></a>` : ""}
+                            <button type="button" class="action-icon-btn edit-notice-btn" data-id="${esc(n.id)}" title="Edit"><i class="fas fa-pen"></i></button>
+                            <button type="button" class="action-icon-btn delete delete-notice-btn" data-id="${esc(n.id)}" title="Delete"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("") : `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:20px;">अभी कोई नोटिस या रिजल्ट प्रकाशित नहीं हुआ है।</td></tr>`;
+
+        tbody.querySelectorAll(".edit-notice-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const n = adminNotices.find(x => x.id === btn.dataset.id);
+                if (!n) return;
+                document.getElementById("notice-edit-id").value = n.id;
+                document.getElementById("notice-category").value = n.category || "notice";
+                document.getElementById("notice-date").value = n.date || new Date().toISOString().slice(0, 10);
+                document.getElementById("notice-class-label").value = n.classLabel || "";
+                document.getElementById("notice-status").value = n.status || "published";
+                document.getElementById("notice-title").value = n.title || "";
+                document.getElementById("notice-external-url").value = n.externalUrl || "";
+                document.getElementById("notice-description").value = n.description || "";
+                document.getElementById("notice-pinned").checked = Boolean(n.pinned);
+                document.getElementById("notice-default-subj").value = n.defaultSubject || "Total Marks";
+                document.getElementById("notice-default-max").value = n.defaultMaxMarks || 100;
+                document.getElementById("notice-pass-pct").value = n.passingPercent || 33;
+                if (noticeResultText) noticeResultText.value = n.resultText || "";
+                if (noticeAttType) noticeAttType.value = n.attachmentType || "pdf";
+                if (noticeAttUrl) noticeAttUrl.value = n.attachmentUrl || "";
+                if (noticeAttName) noticeAttName.value = n.attachmentName || "";
+                if (noticeAttStatus) noticeAttStatus.textContent = n.attachmentUrl ? (`Attached: ${n.attachmentName || n.attachmentType}`) : "";
+                updateNoticeResultPreview();
+                document.getElementById("notice-form-heading").innerHTML = `<i class="fas fa-pen text-primary"></i> Edit Notice / Result`;
+                document.getElementById("notice-submit-label").textContent = "Update Notice / Result";
+                if (noticeCancelEditBtn) noticeCancelEditBtn.style.display = "inline-flex";
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+        });
+
+        tbody.querySelectorAll(".delete-notice-btn").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                if (!confirm("क्या आप इस नोटिस / रिजल्ट को हटाना चाहते हैं?")) return;
+                const id = btn.dataset.id;
+                await window.DJCCData.deleteNotice(id);
+                adminNotices = adminNotices.filter(x => x.id !== id);
+                renderNoticesTable();
+                showToast("Notice / Result deleted.");
+            });
+        });
+    }
+
+    async function loadAdminNotices() {
+        if (!window.DJCCData || !window.DJCCData.fetchNotices) return;
+        adminNotices = await window.DJCCData.fetchNotices({ includeDrafts: true });
+        renderNoticesTable();
+    }
+
+    if (noticeForm) {
+        noticeForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById("notice-edit-id").value;
+            const rawText = noticeResultText ? noticeResultText.value.trim() : "";
+            const classLabel = document.getElementById("notice-class-label").value.trim();
+            const defaultSubject = document.getElementById("notice-default-subj").value.trim() || "Total Marks";
+            const defaultMaxMarks = Math.max(1, Number(document.getElementById("notice-default-max").value) || 100);
+            const passingPercent = Math.min(100, Math.max(1, Number(document.getElementById("notice-pass-pct").value) || 33));
+            const resultData = rawText
+                ? window.DJCCData.parsePublishedResultsText(rawText, { className: classLabel, defaultSubject, defaultMaxMarks, passingPercent })
+                : null;
+
+            const existing = editId ? adminNotices.find(x => x.id === editId) : null;
+            const payload = {
+                id: editId || undefined,
+                category: document.getElementById("notice-category").value || "notice",
+                date: document.getElementById("notice-date").value || new Date().toISOString().slice(0, 10),
+                classLabel,
+                status: document.getElementById("notice-status").value || "published",
+                title: document.getElementById("notice-title").value.trim(),
+                externalUrl: document.getElementById("notice-external-url").value.trim(),
+                description: document.getElementById("notice-description").value.trim(),
+                pinned: document.getElementById("notice-pinned").checked,
+                defaultSubject,
+                defaultMaxMarks,
+                passingPercent,
+                resultText: rawText,
+                resultData,
+                attachmentType: noticeAttType ? noticeAttType.value : "pdf",
+                attachmentUrl: noticeAttUrl ? noticeAttUrl.value.trim() : "",
+                attachmentName: noticeAttName ? noticeAttName.value.trim() : "",
+                createdAt: existing ? existing.createdAt : undefined
+            };
+
+            const submitBtn = noticeForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const saved = await window.DJCCData.saveNotice(payload);
+                showToast(saved.cloudSaved
+                    ? (editId ? "Notice / Result updated & synced to Cloud!" : "Published live to Cloud & Website!")
+                    : "Saved locally (offline mode).");
+                resetNoticeForm();
+                await loadAdminNotices();
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
+
+    const filterNoticesCat = document.getElementById("filter-notices-cat");
+    const filterNoticesSearch = document.getElementById("filter-notices-search");
+    const refreshNoticesBtn = document.getElementById("refresh-notices-btn");
+    if (filterNoticesCat) filterNoticesCat.addEventListener("change", renderNoticesTable);
+    if (filterNoticesSearch) filterNoticesSearch.addEventListener("input", renderNoticesTable);
+    if (refreshNoticesBtn) refreshNoticesBtn.addEventListener("click", loadAdminNotices);
+    updateNoticeResultPreview();
 
     // Auto-login ONLY after all variables, helpers, and listeners are initialized
     if (safeSessionGet(SESSION_KEY) === "1") {

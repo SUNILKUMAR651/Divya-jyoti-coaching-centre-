@@ -1983,6 +1983,565 @@
         );
     }
 
+    // =========================================================================
+    // Notices & Published Test Results Engine (Atomic Supabase rows: ntc-<id>)
+    // Supports Text/CSV Roll-No Result Sheets, PDF, DOC/DOCX, and External Links
+    // Soft-delete sets payload.deleted = true (works without SQL DELETE grant)
+    // =========================================================================
+    var NOTICE_PREFIX = 'ntc-';
+    var NOTICES_KEY = 'djcc_notices_v1';
+    var _memNotices = null;
+
+    var NOTICE_CAT_LABELS = {
+        result: 'Test Result',
+        notice: 'Notice',
+        urgent: 'Urgent Notice',
+        schedule: 'Exam Schedule',
+        holiday: 'Holiday'
+    };
+
+    function getGradeFromPercent(pct) {
+        var p = Number(pct || 0);
+        if (p >= 90) return 'A+';
+        if (p >= 80) return 'A';
+        if (p >= 70) return 'B+';
+        if (p >= 60) return 'B';
+        if (p >= 45) return 'C';
+        if (p >= 30) return 'D';
+        return 'F';
+    }
+
+    function getDivisionFromPercent(pct, passed) {
+        if (!passed) return 'Fail (Need Practice)';
+        var p = Number(pct || 0);
+        if (p >= 75) return '1st Division (Distinction)';
+        if (p >= 60) return '1st Division';
+        if (p >= 45) return '2nd Division';
+        return '3rd Division';
+    }
+
+    function normalizeRollKey(val) {
+        return String(val == null ? '' : val).trim().toLowerCase().replace(/\s+/g, '');
+    }
+
+    function splitResultLine(line, delimiter) {
+        var raw = String(line || '').replace(/\u200b/g, '').trim();
+        if (!raw) return [];
+        if (delimiter === 'pipe') return raw.split('|').map(function (c) { return c.trim(); });
+        if (delimiter === 'tab') return raw.split('\t').map(function (c) { return c.trim(); });
+        if (delimiter === 'comma') return raw.split(',').map(function (c) { return c.trim(); });
+        if (raw.indexOf('|') !== -1) return raw.split('|').map(function (c) { return c.trim(); });
+        if (raw.indexOf('\t') !== -1) return raw.split('\t').map(function (c) { return c.trim(); });
+        return raw.split(',').map(function (c) { return c.trim(); });
+    }
+
+    function parseMarkPair(token, defaultMax) {
+        var t = String(token || '').trim();
+        if (!t) return null;
+        var m = t.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+        if (m) return { obtained: Number(m[1]), maxMarks: Number(m[2]) };
+        if (/^-?\d+(?:\.\d+)?$/.test(t)) return { obtained: Number(t), maxMarks: defaultMax || 100 };
+        return null;
+    }
+
+    function isResultHeaderRow(cols) {
+        if (!cols || cols.length < 2) return false;
+        var joined = cols.join(' ').toLowerCase();
+        var hasRoll = /\b(roll|roll\s*no|roll\s*number|रौल|रोल)\b/i.test(joined);
+        var hasName = /\b(name|student|छात्र|नाम)\b/i.test(joined);
+        return hasRoll || hasName;
+    }
+
+    function isMetaHeaderCol(h) {
+        var s = String(h || '').trim().toLowerCase();
+        if (/^(roll|roll\s*no\.?|roll\s*number|रोल(\s*नंबर)?|रौल)$/.test(s)) return 'roll';
+        if (/^(name|student(\s*name)?|छात्र(\s*का\s*नाम)?|नाम)$/.test(s)) return 'name';
+        if (/^(father|father'?s?\s*name|पिता(\s*का\s*नाम)?)$/.test(s)) return 'father';
+        if (/^(mother|mother'?s?\s*name|माता(\s*का\s*नाम)?)$/.test(s)) return 'mother';
+        if (/^(class|batch|कक्षा|बैच)$/.test(s)) return 'className';
+        if (/^(max|max\s*marks|full\s*marks|total\s*marks|पूर्णांक|fm)$/.test(s)) return 'maxMarks';
+        if (/^(total|obtained|marks|score|प्राप्तांक|कुल)$/.test(s)) return 'obtained';
+        if (/^(remark|remarks|note|status|comment|टिप्पणी)$/.test(s)) return 'remarks';
+        if (/^(attendance|att\.?|उपस्थिति)$/.test(s)) return 'attendance';
+        if (/^(rank|रैंक|%|percent|percentage|grade|division|result)$/.test(s)) return 'ignore';
+        return 'subject';
+    }
+
+    function parsePublishedResultsText(rawText, options) {
+        var opts = options || {};
+        var defaultSubjName = String(opts.defaultSubject || 'Total Marks').trim() || 'Total Marks';
+        var defaultMax = Math.max(1, Number(opts.defaultMaxMarks || 100));
+        var passPct = Math.min(100, Math.max(1, Number(opts.passingPercent || 33)));
+
+        var lines = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        var nonEmpty = [];
+        for (var i = 0; i < lines.length; i++) {
+            var ln = lines[i].replace(/\u200b/g, '').trim();
+            if (!ln || ln.indexOf('#') === 0) continue;
+            nonEmpty.push(ln);
+        }
+        if (!nonEmpty.length) {
+            return { students: [], subjects: [], totalStudents: 0, topper: null, averagePercent: 0, passCount: 0, passRate: 0 };
+        }
+
+        // Detect delimiter preference from first line
+        var firstRaw = nonEmpty[0];
+        var delim = firstRaw.indexOf('|') !== -1 ? 'pipe' : (firstRaw.indexOf('\t') !== -1 ? 'tab' : 'comma');
+        var firstCols = splitResultLine(firstRaw, delim);
+        var hasHeader = isResultHeaderRow(firstCols);
+
+        var headerMap = [];
+        var startIdx = 0;
+        var subjectNames = [];
+        if (hasHeader) {
+            startIdx = 1;
+            for (var c = 0; c < firstCols.length; c++) {
+                var rawH = firstCols[c].trim();
+                var role = isMetaHeaderCol(rawH);
+                var maxOverride = defaultMax;
+                var maxMatch = rawH.match(/\(\s*(\d+(?:\.\d+)?)\s*\)/);
+                var cleanName = rawH.replace(/\(\s*\d+(?:\.\d+)?\s*\)/, '').trim();
+                if (maxMatch) maxOverride = Number(maxMatch[1]);
+                headerMap.push({ role: role, name: cleanName || rawH, maxOverride: maxOverride });
+                if (role === 'subject') {
+                    subjectNames.push(cleanName || rawH);
+                }
+            }
+        }
+
+        var students = [];
+        var discoveredSubjects = {};
+        for (var si = 0; si < subjectNames.length; si++) {
+            discoveredSubjects[subjectNames[si]] = true;
+        }
+
+        for (var r = startIdx; r < nonEmpty.length; r++) {
+            var cols = splitResultLine(nonEmpty[r], delim);
+            if (cols.length < 2) continue;
+
+            var roll = '';
+            var name = '';
+            var father = '';
+            var mother = '';
+            var className = String(opts.className || '').trim();
+            var remarks = '';
+            var attendance = '';
+            var rowMax = null;
+            var rowObtained = null;
+            var subjects = [];
+
+            if (hasHeader && headerMap.length) {
+                for (var h = 0; h < headerMap.length; h++) {
+                    var hm = headerMap[h];
+                    var val = cols[h] !== undefined ? String(cols[h]).trim() : '';
+                    if (hm.role === 'roll') roll = val;
+                    else if (hm.role === 'name') name = val;
+                    else if (hm.role === 'father') father = val;
+                    else if (hm.role === 'mother') mother = val;
+                    else if (hm.role === 'className') className = val || className;
+                    else if (hm.role === 'remarks') remarks = val;
+                    else if (hm.role === 'attendance') attendance = val;
+                    else if (hm.role === 'maxMarks') {
+                        var mm = parseFloat(val);
+                        if (!isNaN(mm) && mm > 0) rowMax = mm;
+                    } else if (hm.role === 'obtained') {
+                        var mp = parseMarkPair(val, rowMax || defaultMax);
+                        if (mp) {
+                            rowObtained = mp.obtained;
+                            if (val.indexOf('/') !== -1) rowMax = mp.maxMarks;
+                        }
+                    } else if (hm.role === 'subject') {
+                        var sp = parseMarkPair(val, hm.maxOverride || defaultMax);
+                        if (sp) {
+                            var sPct = sp.maxMarks > 0 ? Math.round((sp.obtained / sp.maxMarks) * 1000) / 10 : 0;
+                            var sPassMarks = Math.round((sp.maxMarks * passPct) / 100);
+                            var sPassed = sp.obtained >= sPassMarks;
+                            subjects.push({
+                                name: hm.name,
+                                obtained: sp.obtained,
+                                maxMarks: sp.maxMarks,
+                                passMarks: sPassMarks,
+                                percent: sPct,
+                                grade: getGradeFromPercent(sPct),
+                                status: sPassed ? 'PASS' : 'FAIL'
+                            });
+                            discoveredSubjects[hm.name] = true;
+                        }
+                    }
+                }
+            } else {
+                // Header-less smart parsing: Roll | Name | [Father: ...] | [Subject: Marks ...] | [Obtained] | [Max] | [Remarks]
+                roll = cols[0];
+                name = cols[1];
+                var nums = [];
+                for (var idx = 2; idx < cols.length; idx++) {
+                    var tok = cols[idx].trim();
+                    if (!tok) continue;
+                    // Father / Mother / Class / Remarks tagged fields
+                    var fMatch = tok.match(/^(?:father|father'?s?\s*name|पिता)\s*[:\-]\s*(.+)$/i);
+                    if (fMatch) { father = fMatch[1].trim(); continue; }
+                    var mMatch = tok.match(/^(?:mother|mother'?s?\s*name|माता)\s*[:\-]\s*(.+)$/i);
+                    if (mMatch) { mother = mMatch[1].trim(); continue; }
+                    var remMatch = tok.match(/^(?:remark|remarks|note|टिप्पणी)\s*[:\-]\s*(.+)$/i);
+                    if (remMatch) { remarks = remMatch[1].trim(); continue; }
+                    var attMatch = tok.match(/^(?:attendance|att|उपस्थिति)\s*[:\-]\s*(.+)$/i);
+                    if (attMatch) { attendance = attMatch[1].trim(); continue; }
+
+                    // Check "Subj: 88" or "Subj: 88/100" inside token (possibly comma-separated pairs when pipe delimited!)
+                    var kvMatch = tok.match(/^([A-Za-z\u0900-\u097F.\s]+)\s*[:=]\s*(-?\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?$/);
+                    if (kvMatch) {
+                        var sName = kvMatch[1].trim();
+                        var sObt = Number(kvMatch[2]);
+                        var sMax = kvMatch[3] ? Number(kvMatch[3]) : defaultMax;
+                        var spct = sMax > 0 ? Math.round((sObt / sMax) * 1000) / 10 : 0;
+                        var spass = Math.round((sMax * passPct) / 100);
+                        subjects.push({
+                            name: sName,
+                            obtained: sObt,
+                            maxMarks: sMax,
+                            passMarks: spass,
+                            percent: spct,
+                            grade: getGradeFromPercent(spct),
+                            status: sObt >= spass ? 'PASS' : 'FAIL'
+                        });
+                        discoveredSubjects[sName] = true;
+                        continue;
+                    }
+
+                    // Plain "88/100" or numeric score
+                    var pair = parseMarkPair(tok, defaultMax);
+                    if (pair) {
+                        nums.push({ raw: tok, obtained: pair.obtained, maxMarks: pair.maxMarks, hasSlash: tok.indexOf('/') !== -1 });
+                        continue;
+                    }
+
+                    // Text fallback: first untagged text becomes Father Name if empty, else Remarks
+                    if (!father && idx === 2) father = tok;
+                    else if (!remarks) remarks = tok;
+                }
+
+                if (!subjects.length && nums.length) {
+                    if (nums[0].hasSlash) {
+                        rowObtained = nums[0].obtained;
+                        rowMax = nums[0].maxMarks;
+                    } else if (nums.length === 1) {
+                        rowObtained = nums[0].obtained;
+                        rowMax = defaultMax;
+                    } else {
+                        rowObtained = nums[0].obtained;
+                        rowMax = nums[1].obtained;
+                    }
+                }
+            }
+
+            if (!roll && !name) continue;
+            if (!roll) roll = String(students.length + 1);
+            if (!name) name = 'Student ' + roll;
+
+            var totalObt = 0;
+            var totalMax = 0;
+            var allSubjectsPassed = true;
+
+            if (subjects.length) {
+                for (var sb = 0; sb < subjects.length; sb++) {
+                    totalObt += Number(subjects[sb].obtained || 0);
+                    totalMax += Number(subjects[sb].maxMarks || 0);
+                    if (subjects[sb].status === 'FAIL') allSubjectsPassed = false;
+                }
+            } else if (rowObtained !== null) {
+                totalObt = Number(rowObtained || 0);
+                totalMax = Number(rowMax || defaultMax);
+                var singlePct = totalMax > 0 ? Math.round((totalObt / totalMax) * 1000) / 10 : 0;
+                var singlePass = Math.round((totalMax * passPct) / 100);
+                allSubjectsPassed = totalObt >= singlePass;
+                subjects.push({
+                    name: defaultSubjName,
+                    obtained: totalObt,
+                    maxMarks: totalMax,
+                    passMarks: singlePass,
+                    percent: singlePct,
+                    grade: getGradeFromPercent(singlePct),
+                    status: allSubjectsPassed ? 'PASS' : 'FAIL'
+                });
+                discoveredSubjects[defaultSubjName] = true;
+            } else {
+                continue;
+            }
+
+            totalObt = Math.round(totalObt * 100) / 100;
+            totalMax = Math.round(totalMax * 100) / 100;
+            var overallPct = totalMax > 0 ? Math.round((totalObt / totalMax) * 1000) / 10 : 0;
+            var passed = allSubjectsPassed && overallPct >= passPct;
+
+            students.push({
+                roll: roll,
+                rollKey: normalizeRollKey(roll),
+                name: name,
+                father: father,
+                mother: mother,
+                className: className,
+                attendance: attendance,
+                remarks: remarks,
+                subjects: subjects,
+                totalObtained: totalObt,
+                totalMax: totalMax,
+                percent: overallPct,
+                grade: getGradeFromPercent(overallPct),
+                division: getDivisionFromPercent(overallPct, passed),
+                passed: passed,
+                rank: 0,
+                percentile: 0
+            });
+        }
+
+        // Compute tie-aware Rank & Percentile across all students
+        var ranked = students.slice().sort(function (a, b) {
+            if (b.percent !== a.percent) return b.percent - a.percent;
+            if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+            return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+
+        var totalStu = ranked.length;
+        var sumPct = 0;
+        var passCount = 0;
+        for (var rk = 0; rk < totalStu; rk++) {
+            var cur = ranked[rk];
+            if (rk === 0) {
+                cur.rank = 1;
+            } else {
+                var prev = ranked[rk - 1];
+                cur.rank = (cur.percent === prev.percent && cur.totalObtained === prev.totalObtained) ? prev.rank : (rk + 1);
+            }
+            cur.percentile = totalStu <= 1 ? 100 : Math.round(((totalStu - cur.rank) / (totalStu - 1)) * 1000) / 10;
+            sumPct += cur.percent;
+            if (cur.passed) passCount++;
+        }
+
+        return {
+            students: ranked,
+            subjects: Object.keys(discoveredSubjects),
+            totalStudents: totalStu,
+            topper: totalStu ? ranked[0] : null,
+            averagePercent: totalStu ? Math.round((sumPct / totalStu) * 10) / 10 : 0,
+            passCount: passCount,
+            passRate: totalStu ? Math.round((passCount / totalStu) * 1000) / 10 : 0
+        };
+    }
+
+    function findStudentResult(resultData, query) {
+        if (!resultData || !Array.isArray(resultData.students)) return null;
+        var q = String(query == null ? '' : query).trim();
+        if (!q) return null;
+        var qKey = normalizeRollKey(q);
+        var qNoZero = qKey.replace(/^0+/, '') || qKey;
+        var qLower = q.toLowerCase().replace(/\s+/g, ' ');
+
+        // 1) Exact Roll Number match
+        for (var i = 0; i < resultData.students.length; i++) {
+            var s = resultData.students[i];
+            if (s.rollKey === qKey || (s.rollKey.replace(/^0+/, '') || s.rollKey) === qNoZero) {
+                return s;
+            }
+        }
+        // 2) Exact Name match
+        for (var j = 0; j < resultData.students.length; j++) {
+            if (String(resultData.students[j].name || '').trim().toLowerCase().replace(/\s+/g, ' ') === qLower) {
+                return resultData.students[j];
+            }
+        }
+        // 3) Partial Name match (only if at least 3 chars)
+        if (qLower.length >= 3) {
+            for (var k = 0; k < resultData.students.length; k++) {
+                if (String(resultData.students[k].name || '').toLowerCase().indexOf(qLower) !== -1) {
+                    return resultData.students[k];
+                }
+            }
+        }
+        return null;
+    }
+
+    function loadLocalNotices() {
+        if (_memNotices) return _memNotices;
+        try {
+            var raw = safeLsGet(NOTICES_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            _memNotices = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            _memNotices = [];
+        }
+        return _memNotices;
+    }
+
+    function saveLocalNotices(list) {
+        var trimmed = (list || []).slice(0, 100);
+        _memNotices = trimmed;
+        safeLsSet(NOTICES_KEY, JSON.stringify(trimmed));
+    }
+
+    function mergeNotices(cloudList, localList) {
+        var map = {};
+        var deletedIds = {};
+        for (var i = 0; i < (cloudList || []).length; i++) {
+            var c = cloudList[i];
+            if (!c) continue;
+            var cid = c.id || c._rowId;
+            if (!cid) continue;
+            if (c.deleted) {
+                deletedIds[cid] = true;
+                continue;
+            }
+            map[cid] = c;
+        }
+        for (var j = 0; j < (localList || []).length; j++) {
+            var l = localList[j];
+            if (!l) continue;
+            var lid = l.id || l._rowId;
+            if (!lid || deletedIds[lid]) continue;
+            if (l.deleted) {
+                deletedIds[lid] = true;
+                delete map[lid];
+                continue;
+            }
+            if (!map[lid]) map[lid] = l;
+        }
+        var out = [];
+        Object.keys(map).forEach(function (k) { out.push(map[k]); });
+        out.sort(function (a, b) {
+            if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+            return String(b.updatedAt || b.date || b.createdAt || '').localeCompare(String(a.updatedAt || a.date || a.createdAt || ''));
+        });
+        return out;
+    }
+
+    async function fetchNotices(options) {
+        var includeDrafts = Boolean(options && options.includeDrafts);
+        var local = loadLocalNotices();
+        var merged = local.filter(function (x) { return x && !x.deleted; });
+        if (typeof fetch === 'function') {
+            try {
+                var url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=like.' + NOTICE_PREFIX + '*&select=id,payload,updated_at&order=updated_at.desc';
+                var res = await fetchWithTimeout(url, {
+                    method: 'GET',
+                    headers: supabaseHeaders({ Accept: 'application/json' }),
+                    cache: 'no-store'
+                }, 12000);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var rows = await res.json();
+                var cloudList = [];
+                if (Array.isArray(rows)) {
+                    for (var i = 0; i < rows.length; i++) {
+                        var row = rows[i];
+                        if (row && row.payload) {
+                            var rec = deepClone(row.payload);
+                            rec._rowId = row.id;
+                            rec.id = rec.id || row.id;
+                            rec.synced = true;
+                            cloudList.push(rec);
+                        }
+                    }
+                }
+                merged = mergeNotices(cloudList, local);
+                saveLocalNotices(merged);
+            } catch (err) {
+                console.warn('Notices cloud fetch failed (using local cache):', err);
+            }
+        }
+        if (!includeDrafts) {
+            merged = merged.filter(function (x) { return (x.status || 'published') !== 'draft'; });
+        }
+        return merged;
+    }
+
+    async function fetchNoticeById(noticeId) {
+        if (!noticeId) return null;
+        var list = await fetchNotices({ includeDrafts: true });
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === noticeId) return list[i];
+        }
+        return null;
+    }
+
+    async function pushNoticeRow(record) {
+        if (typeof fetch !== 'function') return false;
+        var rowId = record._rowId || record.id;
+        var payloadCopy = deepClone(record);
+        payloadCopy.synced = true;
+        try {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+                method: 'POST',
+                headers: supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    id: rowId,
+                    payload: payloadCopy,
+                    updated_at: record.updatedAt || new Date().toISOString()
+                })
+            }, 15000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return true;
+        } catch (err) {
+            console.warn('Notice cloud save failed (saved locally):', err);
+            return false;
+        }
+    }
+
+    async function saveNotice(noticeInput) {
+        var nowIso = new Date().toISOString();
+        var id = noticeInput.id || (NOTICE_PREFIX + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+        if (id.indexOf(NOTICE_PREFIX) !== 0) id = NOTICE_PREFIX + safeKey(id);
+        var record = Object.assign({}, noticeInput, {
+            id: id,
+            _rowId: id,
+            updatedAt: nowIso,
+            createdAt: noticeInput.createdAt || nowIso,
+            deleted: false,
+            synced: false
+        });
+        var local = loadLocalNotices().slice();
+        var found = false;
+        for (var i = 0; i < local.length; i++) {
+            if (local[i] && local[i].id === id) {
+                local[i] = record;
+                found = true;
+                break;
+            }
+        }
+        if (!found) local.unshift(record);
+        saveLocalNotices(local);
+
+        var ok = await pushNoticeRow(record);
+        if (ok) {
+            record.synced = true;
+            var latest = loadLocalNotices().slice();
+            for (var j = 0; j < latest.length; j++) {
+                if (latest[j] && latest[j].id === id) {
+                    latest[j].synced = true;
+                    break;
+                }
+            }
+            saveLocalNotices(latest);
+        }
+        return { record: record, cloudSaved: ok };
+    }
+
+    async function deleteNotice(noticeId) {
+        if (!noticeId) return false;
+        var nowIso = new Date().toISOString();
+        var local = loadLocalNotices().slice();
+        var next = local.filter(function (x) { return x && x.id !== noticeId; });
+        saveLocalNotices(next);
+
+        var ok = await pushNoticeRow({
+            id: noticeId,
+            _rowId: noticeId,
+            deleted: true,
+            updatedAt: nowIso
+        });
+        return ok;
+    }
+
     global.DJCCData = {
         STORAGE_KEY: STORAGE_KEY,
         DEFAULT_DATA: DEFAULT_DATA,
@@ -2028,6 +2587,15 @@
         deleteAttempt: deleteAttempt,
         computeRankings: computeRankings,
         formatTimeAgo: formatTimeAgo,
-        formatDateTime: formatDateTime
+        formatDateTime: formatDateTime,
+        // Notices & Published Official Results API
+        NOTICE_CAT_LABELS: NOTICE_CAT_LABELS,
+        parsePublishedResultsText: parsePublishedResultsText,
+        findStudentResult: findStudentResult,
+        loadLocalNotices: loadLocalNotices,
+        fetchNotices: fetchNotices,
+        fetchNoticeById: fetchNoticeById,
+        saveNotice: saveNotice,
+        deleteNotice: deleteNotice
     };
 })(window);
