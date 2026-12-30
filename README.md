@@ -1,7 +1,7 @@
 # 📚 Divya Jyoti Coaching Centre (दिव्य ज्योति कोचिंग सेंटर)
 
 > **Official Web Portal for Divya Jyoti Coaching Centre, Parsauni Khirodhar, Sitamarhi (Bihar - 843325)**  
-> *Committed to Excellence in Education for Classes 1 to 12 (BSEB Hindi Medium)*
+> *Committed to Excellence in Education for Classes 6 to 12 (BSEB Hindi Medium)*
 
 ---
 

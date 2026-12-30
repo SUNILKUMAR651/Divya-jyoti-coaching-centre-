@@ -1472,10 +1472,10 @@ document.addEventListener("DOMContentLoaded", function () {
             return 'नमस्ते! 🙏 दिव्य ज्योति कोचिंग सेंटर में आपका स्वागत है।\nआप मुझसे Admission, Batch Timings, Address, Notes, Test Series, Result, या किसी Subject की जानकारी पूछ सकते हैं!';
         }
         if (/(admission|enroll|join|fee|fees|नामांकन|एडमिशन|फीस|जुड़)/.test(q)) {
-            return '📌 Admission Process:\n• वेबसाइट के "Admission" फॉर्म से ऑनलाइन नाम दर्ज करें या सीधे कोचिंग में संपर्क करें।\n• Classes: 1 से 12 (Bihar Board — Science, Arts, Hindi, Urdu & Non-Hindi)।\n• संपर्क: 9931922883 / 7856094083\n• WhatsApp पर भी तुरंत जानकारी ले सकते हैं!';
+            return '📌 Admission Process:\n• वेबसाइट के "Admission" फॉर्म से ऑनलाइन नाम दर्ज करें या सीधे कोचिंग में संपर्क करें।\n• Classes: 6 से 12 (Bihar Board — Science, Arts, Hindi, Urdu & Non-Hindi)।\n• संपर्क: 9931922883 / 7856094083\n• WhatsApp पर भी तुरंत जानकारी ले सकते हैं!';
         }
         if (/(timing|time|batch|kab|schedule|समय|कब|बैच|क्लास)/.test(q)) {
-            return '🕒 Class Timings:\n• सुबह और शाम के अलग-अलग बैच चलते हैं (Classes 1–12 BSEB)।\n• सटीक बैच टाइमिंग जानने के लिए कॉल/WhatsApp करें: 9931922883 या 7856094083।';
+            return '🕒 Class Timings:\n• सुबह और शाम के अलग-अलग बैच चलते हैं (Classes 6–12 BSEB)।\n• सटीक बैच टाइमिंग जानने के लिए कॉल/WhatsApp करें: 9931922883 या 7856094083।';
         }
         if (/(address|location|where|kaha|parsauni|sitamarhi|पता|कहाँ|लोकेशन)/.test(q)) {
             return '📍 Address:\nDivya Jyoti Coaching Centre\nParsauni Khirodhar, Sitamarhi, Bihar\n📞 Call / WhatsApp: 9931922883 / 7856094083';
@@ -1512,7 +1512,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: JSON.stringify({
                     contents: [{
                         parts: [{
-                            text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883 / 7856094083, offers coaching for Classes 1 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
+                            text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883 / 7856094083, offers coaching for Classes 6 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
                         }]
                     }]
                 })
