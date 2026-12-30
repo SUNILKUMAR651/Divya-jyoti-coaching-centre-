@@ -1445,7 +1445,8 @@ document.addEventListener("DOMContentLoaded", function () {
         chatToggle.addEventListener('click', () => {
             const isFlex = window.getComputedStyle(chatContainer).display === 'flex';
             chatContainer.style.display = isFlex ? 'none' : 'flex';
-            if (!isFlex && userInput) userInput.focus();
+            if (!isFlex && userInput && window.innerWidth > 768) userInput.focus();
+            if (!isFlex && chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
         });
     }
 
@@ -1465,22 +1466,68 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    async function generateResponse(prompt) {
-        const response = await fetch(`${API_URL}?key=${API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [{
-                        text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883 / 7856094083, offers coaching for Classes 1 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
-                    }]
-                }]
-            })
-        });
+    function getLocalCoachingReply(prompt) {
+        const q = String(prompt || '').toLowerCase();
+        if (/^(hi+|hey|hello+|namaste|pranam|salaam|assalam|good\s*(morning|afternoon|evening)|नमस्ते|प्रणाम|हेलो|हाय)\b/i.test(q.trim())) {
+            return 'नमस्ते! 🙏 दिव्य ज्योति कोचिंग सेंटर में आपका स्वागत है।\nआप मुझसे Admission, Batch Timings, Address, Notes, Test Series, Result, या किसी Subject की जानकारी पूछ सकते हैं!';
+        }
+        if (/(admission|enroll|join|fee|fees|नामांकन|एडमिशन|फीस|जुड़)/.test(q)) {
+            return '📌 Admission Process:\n• वेबसाइट के "Admission" फॉर्म से ऑनलाइन नाम दर्ज करें या सीधे कोचिंग में संपर्क करें।\n• Classes: 1 से 12 (Bihar Board — Science, Arts, Hindi, Urdu & Non-Hindi)।\n• संपर्क: 9931922883 / 7856094083\n• WhatsApp पर भी तुरंत जानकारी ले सकते हैं!';
+        }
+        if (/(timing|time|batch|kab|schedule|समय|कब|बैच|क्लास)/.test(q)) {
+            return '🕒 Class Timings:\n• सुबह और शाम के अलग-अलग बैच चलते हैं (Classes 1–12 BSEB)।\n• सटीक बैच टाइमिंग जानने के लिए कॉल/WhatsApp करें: 9931922883 या 7856094083।';
+        }
+        if (/(address|location|where|kaha|parsauni|sitamarhi|पता|कहाँ|लोकेशन)/.test(q)) {
+            return '📍 Address:\nDivya Jyoti Coaching Centre\nParsauni Khirodhar, Sitamarhi, Bihar\n📞 Call / WhatsApp: 9931922883 / 7856094083';
+        }
+        if (/(contact|phone|number|call|whatsapp|email|youtube|instagram|नंबर|संपर्क|ईमेल)/.test(q)) {
+            return '📞 Contact & Social Links:\n• Phone/WhatsApp: 9931922883, 7856094083\n• Email: divyajyoticoachingcentreparsau@gmail.com\n• YouTube & Instagram के लिंक वेबसाइट के Contact/Footer सेक्शन में दिए गए हैं।';
+        }
+        if (/(teacher|faculty|director|sir|sharma|bhola|शिक्षक|सर)/.test(q)) {
+            return '👨‍🏫 Leadership & Faculty:\n• Director: Sharma Jee\n• Co-Director: Bhola Jee\n• अनुभवी 11 शिक्षकों की टीम (Science, Maths, Hindi, English, Social Science, Arts & Urdu/Non-Hindi)।';
+        }
+        if (/(result|rank|topper|roll|रिजल्ट|परिणाम|टॉपर|रैंक)/.test(q)) {
+            return '🏆 Test Results:\n• वेबसाइट के "Results" (Notice & Results) सेक्शन में जाकर अपना Roll No. डालकर Official Result Card देखें और प्रिंट करें!\n• Online Quiz का Live Ranking देखने के लिए हर Quiz कार्ड पर "Rank" बटन दबाएँ।';
+        }
+        if (/(12th|arts|history|geography|polity|12वीं|आर्ट्स)/.test(q)) {
+            return '📘 12th Arts & Notes:\n• वेबसाइट के "Notes Hub" में Class 12 चुनकर विषय के अनुसार Unit-Wise Notes, Full Notes, PYQ और Model Papers डाउनलोड/पढ़ें।\n• Online Practice के लिए "Quiz / Test Series" सेक्शन खोलें।';
+        }
+        if (/(10th|science|physics|chemistry|biology|math|hindi|urdu|kislay|10वीं|विज्ञान|गणित|हिंदी|उर्दू|किसलय)/.test(q)) {
+            return '📚 Bihar Board 10th Study Material:\n• Notes Hub → Class 10 → Physics / Chemistry / Biology / Maths / Hindi / Social Science / Non-Hindi (किसलय) चुनें।\n• Quiz Hub में 100-Q VVI Test और Chapter-wise Test देकर तुरंत Solution Notes & Ranking देखें!';
+        }
+        if (/(note|pdf|quiz|test|mcq|model|pyq|formula|नोट्स|टेस्ट|क्विज|मॉडल|सूत्र)/.test(q)) {
+            return '📝 Notes & Online Test Series:\n• Notes: "Notes Hub" से Unit Notes, Full Notes, Formula Sheet, PYQ & Model Paper पढ़ें या डाउनलोड करें।\n• Tests: "Quiz Hub" में Start Test दबाकर Live CBT Quiz दें — Submit के बाद Point-wise Solution और Rank तुरंत मिलेगा!';
+        }
+        return '🙏 अभी Live AI सर्वर से कनेक्शन उपलब्ध नहीं है।\nआप कोचिंग से जुड़ी ये जानकारी तुरंत पूछ सकते हैं:\n• Admission Process / Fees\n• Class Timings / Address\n• 10th Science / 12th Arts Notes & Quiz\n• Test Results / Contact Number\n\nकिसी विषय के डाउट के लिए WhatsApp करें: 9931922883 / 7856094083';
+    }
 
-        if (!response.ok) throw new Error('Failed to generate response');
-        const data = await response.json();
-        return data.candidates[0].content.parts[0].text;
+    async function generateResponse(prompt) {
+        if (!API_KEY) return getLocalCoachingReply(prompt);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timerId = controller ? setTimeout(() => controller.abort(), 8000) : null;
+        try {
+            const fetchOpts = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{
+                            text: `You are the friendly and smart AI Study Assistant for Divya Jyoti Coaching Centre (located in Parsauni Khirodhar, Sitamarhi, Bihar, Director: Sharma Jee, Co-Director: Bhola Jee, Contact: 9931922883 / 7856094083, offers coaching for Classes 1 to 12 BSEB). Answer students' academic questions in clear Hindi or English, concise and helpful: ${prompt}`
+                        }]
+                    }]
+                })
+            };
+            if (controller) fetchOpts.signal = controller.signal;
+            const response = await fetch(`${API_URL}?key=${API_KEY}`, fetchOpts);
+            if (!response.ok) throw new Error('Failed to generate response');
+            const data = await response.json();
+            if (!data || !data.candidates || !data.candidates[0] || !data.candidates[0].content || !data.candidates[0].content.parts || !data.candidates[0].content.parts[0]) {
+                throw new Error('Empty AI response');
+            }
+            return data.candidates[0].content.parts[0].text;
+        } finally {
+            if (timerId) clearTimeout(timerId);
+        }
     }
 
     function cleanMarkdown(text) {
@@ -1532,14 +1579,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (typingEl) typingEl.remove();
                 addMessage(cleanMarkdown(botMessage), false);
             } catch (error) {
-                console.error('Error:', error);
+                console.warn('AI API unreachable, using built-in assistant:', error);
                 const typingEl = document.getElementById('bot-typing');
                 if (typingEl) typingEl.remove();
-                addMessage('क्षमा करें, सर्वर से संपर्क नहीं हो पाया। कृपया पुनः प्रयास करें।', false);
+                addMessage(getLocalCoachingReply(userMessage), false);
             } finally {
                 if (sendButton) sendButton.disabled = false;
                 userInput.disabled = false;
-                userInput.focus();
+                if (window.innerWidth > 768) userInput.focus();
             }
         }
     }
