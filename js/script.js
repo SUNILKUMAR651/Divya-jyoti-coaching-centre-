@@ -1400,24 +1400,42 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================================================
     const admissionForm = document.getElementById("admission-form");
     if (admissionForm) {
+        const phoneField = document.getElementById("student-phone");
+        if (phoneField) {
+            phoneField.addEventListener("input", function () {
+                this.value = this.value.replace(/\D/g, "").slice(0, 10);
+            });
+        }
         admissionForm.addEventListener("submit", function (e) {
             e.preventDefault();
             const studentName = document.getElementById("student-name").value.trim();
+            const fatherName = (document.getElementById("student-father") ? document.getElementById("student-father").value.trim() : "");
+            const studentPhone = document.getElementById("student-phone").value.replace(/\D/g, "").trim();
+            const studentEmail = (document.getElementById("student-email") ? document.getElementById("student-email").value.trim() : "");
+            const studentVillage = (document.getElementById("student-village") ? document.getElementById("student-village").value.trim() : "");
+            const currentStudy = (document.getElementById("student-current-study") ? document.getElementById("student-current-study").value : "");
             const studentClass = document.getElementById("student-class").value;
-            const studentPhone = document.getElementById("student-phone").value.trim();
             const studentMessage = document.getElementById("student-message").value.trim();
 
-            if (!studentName || !studentPhone) {
-                alert("कृपया अपना नाम और मोबाइल नंबर भरें!");
+            if (!studentName || !fatherName || !studentVillage || !currentStudy || studentPhone.length !== 10) {
+                alert("कृपया सभी अनिवार्य (*) जानकारी और 10 अंकों का सही मोबाइल नंबर भरें!");
+                return;
+            }
+            if (studentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) {
+                alert("कृपया सही Gmail / Email दर्ज करें या इसे खाली छोड़ दें।");
                 return;
             }
 
-            const whatsappMessage = `*📚 दिव्य ज्योति कोचिंग सेंटर - नया नामांकन पूछताछ*\n\n` +
-                `👤 *छात्र का नाम:* ${studentName}\n` +
-                `🎯 *कक्षा:* ${studentClass}\n` +
-                `📞 *मोबाइल:* ${studentPhone}\n` +
+            const whatsappMessage = `*📚 दिव्य ज्योति कोचिंग सेंटर — नया नामांकन फॉर्म*\n\n` +
+                `👤 *छात्र/छात्रा का नाम:* ${studentName}\n` +
+                `👨 *पिता का नाम:* ${fatherName}\n` +
+                `📞 *मोबाइल (WhatsApp):* ${studentPhone}\n` +
+                (studentEmail ? `📧 *Gmail:* ${studentEmail}\n` : ``) +
+                `📍 *गाँव / पता:* ${studentVillage}\n` +
+                `📖 *वर्तमान पढ़ाई (Current Study):* ${currentStudy}\n` +
+                `🎯 *नामांकन कक्षा (Admission For):* ${studentClass}\n` +
                 (studentMessage ? `📝 *संदेश:* ${studentMessage}\n\n` : `\n`) +
-                `कृपया प्रवेश प्रक्रिया और बैच समय की जानकारी दें। धन्यवाद!`;
+                `कृपया प्रवेश प्रक्रिया, फीस और बैच समय की जानकारी दें। धन्यवाद!`;
 
             const encodedMessage = encodeURIComponent(whatsappMessage);
             const whatsappUrl = `https://wa.me/919931922883?text=${encodedMessage}`;

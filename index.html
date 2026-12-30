@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Enterprise Custom Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261230a">
+    <link rel="stylesheet" href="css/style.css?v=20261230c">
 </head>
 
 <body>
@@ -887,39 +887,81 @@
 
                 <!-- Instant WhatsApp Admission Form -->
                 <div class="admission-form-wrapper">
-                    <h3>ऑनलाइन नामांकन पूछताछ फॉर्म</h3>
-                    <p>नीचे दिया गया फॉर्म भरें, हमारी टीम आपसे तुरंत संपर्क करेगी।</p>
+                    <div class="admission-form-head">
+                        <span class="admission-form-badge"><i class="fas fa-file-signature"></i> Session 2027-28</span>
+                        <h3>ऑनलाइन नामांकन फॉर्म</h3>
+                        <p>नीचे सही जानकारी भरें — हमारी टीम तुरंत संपर्क करेगी। <span class="required-hint"><span class="req-star">*</span> अनिवार्य</span></p>
+                    </div>
 
-                    <form id="admission-form">
-                        <div class="form-group">
-                            <label for="student-name"><i class="fas fa-user"></i> छात्र/छात्रा का पूरा नाम *</label>
-                            <input type="text" id="student-name" class="form-control" placeholder="उदा. राहुल कुमार" required>
+                    <form id="admission-form" class="admission-form-structured">
+                        <div class="admission-form-row">
+                            <div class="form-group">
+                                <label for="student-name"><i class="fas fa-user"></i> छात्र/छात्रा का पूरा नाम <span class="req-star">*</span></label>
+                                <input type="text" id="student-name" class="form-control" placeholder="उदा. राहुल कुमार" autocomplete="name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="student-father"><i class="fas fa-user-tie"></i> पिता का नाम (Father's Name) <span class="req-star">*</span></label>
+                                <input type="text" id="student-father" class="form-control" placeholder="उदा. राजेश प्रसाद" required>
+                            </div>
+                        </div>
+
+                        <div class="admission-form-row">
+                            <div class="form-group">
+                                <label for="student-phone"><i class="fas fa-phone"></i> मोबाइल नंबर (WhatsApp) <span class="req-star">*</span></label>
+                                <input type="tel" id="student-phone" class="form-control" placeholder="10 अंकों का नंबर" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="tel" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="student-email"><i class="fas fa-envelope"></i> Gmail / Email <span class="opt-tag">(Optional)</span></label>
+                                <input type="email" id="student-email" class="form-control" placeholder="उदा. rahul@gmail.com" autocomplete="email">
+                            </div>
                         </div>
 
                         <div class="form-group">
-                            <label for="student-class"><i class="fas fa-layer-group"></i> किस कक्षा के लिए नामांकन चाहिए? *</label>
-                            <select id="student-class" class="form-control" required>
-                                <option value="कक्षा 10वीं (10th Board)">कक्षा 10वीं (10th Board)</option>
-                                <option value="कक्षा 12वीं आर्ट्स (12th Arts)">कक्षा 12वीं आर्ट्स (12th Arts)</option>
-                                <option value="कक्षा 9वीं (Class 9)">कक्षा 9वीं (Class 9)</option>
-                                <option value="कक्षा 8वीं (Class 8)">कक्षा 8वीं (Class 8)</option>
-                                <option value="कक्षा 6th या 7th">कक्षा 6th या 7th</option>
-                                <option value="नवोदय / अन्य प्रवेश परीक्षा">नवोदय / अन्य प्रवेश परीक्षा</option>
-                            </select>
+                            <label for="student-village"><i class="fas fa-location-dot"></i> गाँव / पता (Village / Address) <span class="req-star">*</span></label>
+                            <input type="text" id="student-village" class="form-control" placeholder="उदा. परसौनी खिरोधर, सीतामढ़ी" required>
+                        </div>
+
+                        <div class="admission-form-row">
+                            <div class="form-group">
+                                <label for="student-current-study"><i class="fas fa-book-open-reader"></i> वर्तमान पढ़ाई (Current Study) <span class="req-star">*</span></label>
+                                <select id="student-current-study" class="form-control" required>
+                                    <option value="" disabled selected>वर्तमान कक्षा चुनें...</option>
+                                    <option value="कक्षा 5वीं (Class 5)">कक्षा 5वीं (Class 5)</option>
+                                    <option value="कक्षा 6वीं (Class 6)">कक्षा 6वीं (Class 6)</option>
+                                    <option value="कक्षा 7वीं (Class 7)">कक्षा 7वीं (Class 7)</option>
+                                    <option value="कक्षा 8वीं (Class 8)">कक्षा 8वीं (Class 8)</option>
+                                    <option value="कक्षा 9वीं (Class 9)">कक्षा 9वीं (Class 9)</option>
+                                    <option value="कक्षा 10वीं (Class 10)">कक्षा 10वीं (Class 10)</option>
+                                    <option value="कक्षा 11वीं (Class 11)">कक्षा 11वीं (Class 11)</option>
+                                    <option value="कक्षा 12वीं (Class 12)">कक्षा 12वीं (Class 12)</option>
+                                    <option value="अन्य (Other)">अन्य (Other)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="student-class"><i class="fas fa-layer-group"></i> किस कक्षा में नामांकन चाहिए? <span class="req-star">*</span></label>
+                                <select id="student-class" class="form-control" required>
+                                    <option value="कक्षा 6वीं (Class 6)">कक्षा 6वीं (Class 6)</option>
+                                    <option value="कक्षा 7वीं (Class 7)">कक्षा 7वीं (Class 7)</option>
+                                    <option value="कक्षा 8वीं (Class 8)">कक्षा 8वीं (Class 8)</option>
+                                    <option value="कक्षा 9वीं (Class 9)">कक्षा 9वीं (Class 9)</option>
+                                    <option value="कक्षा 10वीं (10th Board)" selected>कक्षा 10वीं (10th Board)</option>
+                                    <option value="कक्षा 11वीं (11th Arts)">कक्षा 11वीं (11th Arts)</option>
+                                    <option value="कक्षा 12वीं आर्ट्स (12th Arts)">कक्षा 12वीं आर्ट्स (12th Arts)</option>
+                                    <option value="नवोदय / अन्य प्रवेश परीक्षा">नवोदय / अन्य प्रवेश परीक्षा</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="form-group">
-                            <label for="student-phone"><i class="fas fa-phone"></i> मोबाइल नंबर (WhatsApp) *</label>
-                            <input type="tel" id="student-phone" class="form-control" placeholder="उदा. 9931922883" pattern="[0-9]{10}" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="student-message"><i class="fas fa-comment-dots"></i> अतिरिक्त संदेश / सवाल (वैकल्पिक)</label>
-                            <textarea id="student-message" class="form-control" rows="3" placeholder="उदा. मुझे बैच टाइमिंग और फीस की जानकारी चाहिए..."></textarea>
+                            <label for="student-message"><i class="fas fa-comment-dots"></i> अतिरिक्त संदेश / सवाल <span class="opt-tag">(Optional)</span></label>
+                            <textarea id="student-message" class="form-control" rows="2" placeholder="उदा. बैच टाइमिंग, फीस या विषय की जानकारी चाहिए..."></textarea>
                         </div>
 
                         <button type="submit" class="btn-submit-inquiry">
-                            <i class="fab fa-whatsapp"></i> व्हाट्सएप पर पूछताछ भेजें (1-Click)
+                            <i class="fab fa-whatsapp"></i> व्हाट्सएप पर नामांकन फॉर्म भेजें (1-Click)
                         </button>
                     </form>
                 </div>
@@ -1062,7 +1104,7 @@
 
     <!-- Shared Study Data & Interactive Scripts (cache-busted for mobile browsers) -->
     <script src="js/data.js?v=20261229b"></script>
-    <script src="js/script.js?v=20261230b"></script>
+    <script src="js/script.js?v=20261230c"></script>
 </body>
 
 </html>

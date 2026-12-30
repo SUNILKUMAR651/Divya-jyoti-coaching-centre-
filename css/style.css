@@ -1638,51 +1638,107 @@ button, input, select, textarea {
 
 /* Admission Form */
 .admission-form-wrapper {
-    background: var(--gray-50);
+    background: var(--white);
     border-radius: var(--radius-lg);
-    padding: 36px;
-    border: 1px solid var(--gray-200);
+    padding: 28px 30px;
+    border: 1.5px solid #e2e8f0;
+    border-top: 4px solid var(--primary);
     box-shadow: var(--shadow-md);
 }
 
-.admission-form-wrapper h3 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: var(--dark);
+.admission-form-head {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.admission-form-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
     margin-bottom: 8px;
 }
 
+.admission-form-wrapper h3 {
+    font-size: 1.38rem;
+    font-weight: 800;
+    color: var(--dark);
+    margin-bottom: 4px;
+}
+
 .admission-form-wrapper p {
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     color: var(--gray-600);
-    margin-bottom: 24px;
+    margin-bottom: 0;
+}
+
+.required-hint {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.78rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.req-star {
+    color: #dc2626;
+    font-weight: 800;
+}
+
+.opt-tag {
+    color: #64748b;
+    font-weight: 500;
+    font-size: 0.76rem;
+}
+
+.admission-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
 }
 
 .form-group {
-    margin-bottom: 16px;
+    margin-bottom: 13px;
 }
 
 .form-group label {
-    display: block;
-    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
     font-weight: 700;
-    color: var(--dark);
-    margin-bottom: 6px;
+    color: #1e293b;
+    margin-bottom: 5px;
+}
+
+.form-group label i {
+    color: var(--primary);
+    font-size: 0.78rem;
 }
 
 .form-control {
     width: 100%;
-    padding: 11px 16px;
-    border: 1.5px solid var(--gray-300);
+    padding: 10px 13px;
+    border: 1.5px solid #cbd5e1;
     border-radius: var(--radius-sm);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
+    font-family: inherit;
     outline: none;
-    background: var(--white);
+    background: #f8fafc;
+    box-sizing: border-box;
     transition: var(--transition);
 }
 
 .form-control:focus {
     border-color: var(--primary);
+    background: var(--white);
     box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
@@ -1691,15 +1747,16 @@ button, input, select, textarea {
     background: linear-gradient(135deg, #25d366, #128c7e);
     color: var(--white);
     border: none;
-    padding: 13px;
+    padding: 13px 16px;
     border-radius: var(--radius-sm);
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
+    margin-top: 4px;
     box-shadow: 0 4px 15px rgba(37, 211, 102, 0.35);
     transition: var(--transition);
 }
@@ -1707,6 +1764,19 @@ button, input, select, textarea {
 .btn-submit-inquiry:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(37, 211, 102, 0.45);
+}
+
+@media (max-width: 600px) {
+    .admission-form-wrapper {
+        padding: 20px 16px;
+    }
+    .admission-form-wrapper h3 {
+        font-size: 1.24rem;
+    }
+    .admission-form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
 }
 
 /* ==========================================================================
