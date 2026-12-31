@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const CAT_LABELS = {
         unit: "Unit-Wise",
-        full: "Full Test",
+        full: "Full Mock Test",
         pyq: "PYQ",
         model: "Model Paper"
     };
@@ -404,7 +404,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <span class="branch-icon"><i class="fas ${esc(br.icon || "fa-atom")}"></i></span>
                         <span class="branch-label">
                             <strong>${esc(br.name)}</strong>
-                            <small>${count} ${isQuiz ? "Test Quiz" : "Notes"}</small>
+                            <small>${count} ${isQuiz ? "Mock Test (Quiz)" : "Notes"}</small>
                         </span>
                     </button>
                 `;
@@ -461,7 +461,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const hasQuestions = Array.isArray(quiz.questions) && quiz.questions.length > 0;
             const fmt = hasQuestions ? "mcq" : (quiz.format || "mcq");
             const cat = quiz.category || "unit";
-            const catLabel = CAT_LABELS[cat] || "Quiz";
+            const catLabel = CAT_LABELS[cat] || "Mock Test (Quiz)";
             const posM = Number(quiz.positiveMarks || 1);
             const negM = Number(quiz.negativeMarks || 0);
             const qCount = fmt === "mcq"
@@ -547,7 +547,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             <i class="fas fa-trophy"></i> Rank
                         </button>
                         <a href="test.html?id=${encodeURIComponent(quiz.id)}" class="btn-start-quiz">
-                            <i class="fas fa-play"></i> Start Test
+                            <i class="fas fa-play"></i> Start Mock Test
                         </a>
                     </div>
                 </div>
@@ -638,7 +638,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     specialContainer.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
                         btn.addEventListener("click", () => {
                             const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
-                            if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                            if (quiz) openTextPreviewModal(quiz, data, "Text Mock Test (Quiz)");
                         });
                     });
                     specialContainer.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
@@ -673,7 +673,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="hub-breadcrumb"><i class="fas ${isQuiz ? "fa-clipboard-question" : "fa-folder-open"}"></i> <strong>${esc(pathText)}</strong></div>
                 <div class="hub-summary-stats">
                     <span><i class="fas fa-layer-group"></i> ${units.length} Sections</span>
-                    <span><i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${filteredItems.length} ${isQuiz ? "Test Quizzes" : "Notes"}</span>
+                    <span><i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${filteredItems.length} ${isQuiz ? "Mock Tests (Quiz)" : "Notes"}</span>
                     ${units.length > 1 ? `
                         <button type="button" class="btn-toggle-all-units" data-action="${allOpen ? "collapse" : "expand"}">
                             <i class="fas ${allOpen ? "fa-compress-alt" : "fa-expand-alt"}"></i>
@@ -712,7 +712,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="hub-empty-state">
                     <i class="fas ${isQuiz ? "fa-clipboard-question" : "fa-folder-plus"}"></i>
                     <h4>अभी कोई यूनिट उपलब्ध नहीं है</h4>
-                    <p>एडमिन पैनल से इस विषय के लिए नई यूनिट व ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} जोड़ें।</p>
+                    <p>एडमिन पैनल से इस विषय के लिए नई यूनिट व ${isQuiz ? "Mock Test (Quiz)" : "नोट्स"} जोड़ें।</p>
                 </div>
             `;
             return;
@@ -755,7 +755,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         </div>
                         <div class="unit-header-right">
                             <span class="unit-count-pill ${isQuiz ? "quiz-pill" : ""} ${unitItems.length ? "has-data" : ""}">
-                                <i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${unitItems.length} ${isQuiz ? "Quiz" : "Notes"}
+                                <i class="fas ${isQuiz ? "fa-circle-question" : "fa-file-pdf"}"></i> ${unitItems.length} ${isQuiz ? "Mock (Quiz)" : "Notes"}
                             </span>
                             <i class="fas fa-chevron-down unit-chevron"></i>
                         </div>
@@ -764,7 +764,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         ${unitItems.length
                             ? `<div class="notes-grid">${cardsHtml}</div>`
                             : `<div class="unit-empty-inline">
-                                   <i class="far fa-clock"></i> इस सेक्शन में अभी कोई ${isQuiz ? "टेस्ट क्विज़" : "नोट्स"} अपलोड नहीं हुआ है। जल्द ही उपलब्ध होगा!
+                                   <i class="far fa-clock"></i> इस सेक्शन में अभी कोई ${isQuiz ? "Mock Test (Quiz)" : "नोट्स"} अपलोड नहीं हुआ है। जल्द ही उपलब्ध होगा!
                                </div>`
                         }
                     </div>
@@ -806,7 +806,7 @@ document.addEventListener("DOMContentLoaded", function () {
             unitsContainerEl.querySelectorAll(".btn-view-text-quiz").forEach(btn => {
                 btn.addEventListener("click", () => {
                     const quiz = data.quizzes.find(q => q.id === btn.getAttribute("data-quiz-id"));
-                    if (quiz) openTextPreviewModal(quiz, data, "Text Quiz");
+                    if (quiz) openTextPreviewModal(quiz, data, "Text Mock Test (Quiz)");
                 });
             });
             unitsContainerEl.querySelectorAll(".btn-view-pdf-quiz").forEach(btn => {
@@ -1510,18 +1510,18 @@ document.addEventListener("DOMContentLoaded", function () {
             return '👨‍🏫 Leadership & Faculty:\n• Director: Sharma Jee\n• Co-Director: Bhola Jee\n• अनुभवी 11 शिक्षकों की टीम (Science, Maths, Hindi, English, Social Science, Arts & Urdu/Non-Hindi)।';
         }
         if (/(result|rank|topper|roll|रिजल्ट|परिणाम|टॉपर|रैंक)/.test(q)) {
-            return '🏆 Test Results:\n• वेबसाइट के "Results" (Notice & Results) सेक्शन में जाकर अपना Roll No. डालकर Official Result Card देखें और प्रिंट करें!\n• Online Quiz का Live Ranking देखने के लिए हर Quiz कार्ड पर "Rank" बटन दबाएँ।';
+            return '🏆 Test Results:\n• वेबसाइट के "Results" (Notice & Results) सेक्शन में जाकर अपना Roll No. डालकर Official Result Card देखें और प्रिंट करें!\n• Online Mock Test (Quiz) का Live Ranking देखने के लिए हर कार्ड पर "Rank" बटन दबाएँ।';
         }
         if (/(12th|arts|history|geography|polity|12वीं|आर्ट्स)/.test(q)) {
-            return '📘 12th Arts & Notes:\n• वेबसाइट के "Notes Hub" में Class 12 चुनकर विषय के अनुसार Unit-Wise Notes, Full Notes, PYQ और Model Papers डाउनलोड/पढ़ें।\n• Online Practice के लिए "Quiz / Test Series" सेक्शन खोलें।';
+            return '📘 12th Arts & Notes:\n• वेबसाइट के "Notes Hub" में Class 12 चुनकर विषय के अनुसार Unit-Wise Notes, Full Notes, PYQ और Model Papers डाउनलोड/पढ़ें।\n• Online Practice के लिए "Mock Test (Quiz)" सेक्शन खोलें।';
         }
         if (/(10th|science|physics|chemistry|biology|math|hindi|urdu|kislay|10वीं|विज्ञान|गणित|हिंदी|उर्दू|किसलय)/.test(q)) {
-            return '📚 Bihar Board 10th Study Material:\n• Notes Hub → Class 10 → Physics / Chemistry / Biology / Maths / Hindi / Social Science / Non-Hindi (किसलय) चुनें।\n• Quiz Hub में 100-Q VVI Test और Chapter-wise Test देकर तुरंत Solution Notes & Ranking देखें!';
+            return '📚 Bihar Board 10th Study Material:\n• Notes Hub → Class 10 → Physics / Chemistry / Biology / Maths / Hindi / Social Science / Non-Hindi (किसलय) चुनें।\n• Mock Test (Quiz) सेक्शन में 100-Q VVI Test और Chapter-wise Test देकर तुरंत Solution Notes & Ranking देखें!';
         }
         if (/(note|pdf|quiz|test|mcq|model|pyq|formula|नोट्स|टेस्ट|क्विज|मॉडल|सूत्र)/.test(q)) {
-            return '📝 Notes & Online Test Series:\n• Notes: "Notes Hub" से Unit Notes, Full Notes, Formula Sheet, PYQ & Model Paper पढ़ें या डाउनलोड करें।\n• Tests: "Quiz Hub" में Start Test दबाकर Live CBT Quiz दें — Submit के बाद Point-wise Solution और Rank तुरंत मिलेगा!';
+            return '📝 Notes & Mock Test (Quiz):\n• Notes: "Notes Hub" से Unit Notes, Full Notes, Formula Sheet, PYQ & Model Paper पढ़ें या डाउनलोड करें।\n• Tests: "Mock Test (Quiz)" में Start Mock Test दबाकर Live CBT टेस्ट दें — Submit के बाद Point-wise Solution और Rank तुरंत मिलेगा!';
         }
-        return '🙏 अभी Live AI सर्वर से कनेक्शन उपलब्ध नहीं है।\nआप कोचिंग से जुड़ी ये जानकारी तुरंत पूछ सकते हैं:\n• Admission Process / Fees\n• Class Timings / Address\n• 10th Science / 12th Arts Notes & Quiz\n• Test Results / Contact Number\n\nकिसी विषय के डाउट के लिए WhatsApp करें: 9931922883 / 7856094083';
+        return '🙏 अभी Live AI सर्वर से कनेक्शन उपलब्ध नहीं है।\nआप कोचिंग से जुड़ी ये जानकारी तुरंत पूछ सकते हैं:\n• Admission Process / Fees\n• Class Timings / Address\n• 10th Science / 12th Arts Notes & Mock Test (Quiz)\n• Test Results / Contact Number\n\nकिसी विषय के डाउट के लिए WhatsApp करें: 9931922883 / 7856094083';
     }
 
     async function generateResponse(prompt) {
@@ -1835,7 +1835,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="notices-empty">
                     <i class="fas fa-bullhorn"></i>
                     <strong>अभी कोई नई सूचना या प्रकाशित टेस्ट रिजल्ट उपलब्ध नहीं है।</strong>
-                    <p style="margin-top:4px;font-size:0.84rem;">नए साप्ताहिक टेस्ट रिजल्ट व जरूरी नोटिस यहाँ सबसे पहले दिखेंगे। आप ऊपर दिए <strong>Check Result Portal</strong> या नीचे <strong>Test Quiz</strong> से ऑनलाइन टेस्ट दे सकते हैं।</p>
+                    <p style="margin-top:4px;font-size:0.84rem;">नए साप्ताहिक टेस्ट रिजल्ट व जरूरी नोटिस यहाँ सबसे पहले दिखेंगे। आप ऊपर दिए <strong>Check Result Portal</strong> या नीचे <strong>Mock Test (Quiz)</strong> से ऑनलाइन टेस्ट दे सकते हैं।</p>
                 </div>
             `;
             return;
