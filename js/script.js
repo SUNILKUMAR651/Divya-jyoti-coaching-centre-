@@ -575,9 +575,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <div class="note-card-bottom">
                         <div class="note-card-actions">
-                            <button type="button" class="btn-preview-note" data-note-id="${esc(note.id)}">
-                                <i class="fas fa-eye"></i> Read Note
-                            </button>
+                            <a href="note.html?id=${encodeURIComponent(note.id)}" class="btn-preview-note" style="text-decoration:none;">
+                                <i class="fas fa-book-open"></i> Read &amp; Print
+                            </a>
                             <button type="button" class="btn-drive-dl btn-dl-text-item" data-kind="note" data-id="${esc(note.id)}" style="border:none;cursor:pointer;">
                                 <i class="fas fa-download"></i> Download
                             </button>
@@ -865,8 +865,13 @@ document.addEventListener("DOMContentLoaded", function () {
             .filter(Boolean).join(" • ");
         notePreviewDesc.textContent = item.description || "";
 
-        notePreviewBody.classList.add("text-mode");
-        notePreviewBody.innerHTML = `<div class="text-reader-content">${formatReadableText(item.contentText || "")}</div>`;
+        if (badgeLabel === "Text Note" && window.DJCCNoteRenderer) {
+            notePreviewBody.classList.add("text-mode");
+            notePreviewBody.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(item);
+        } else {
+            notePreviewBody.classList.add("text-mode");
+            notePreviewBody.innerHTML = `<div class="text-reader-content">${formatReadableText(item.contentText || "")}</div>`;
+        }
 
         notePreviewDownload.href = "#";
         notePreviewDownload.removeAttribute("target");

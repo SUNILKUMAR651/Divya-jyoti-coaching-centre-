@@ -1,0 +1,478 @@
+/* ==========================================================================
+   DIVYA JYOTI COACHING CENTRE - Textbook / Printed Notes Stylesheet
+   Exact coaching-class print layout: Navy Header, Yellow Institute Pill,
+   Chapter Banner, 2-Column Flow, Colored Heading Pills, Yellow Key Terms,
+   Watermark Logo, Auto-highlighted Years, Q&A PYQ Blocks & A4 Print Support
+   ========================================================================== */
+
+.tb-pages-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    padding: 16px 8px 32px;
+}
+
+.tb-page {
+    position: relative;
+    width: 100%;
+    max-width: 820px;
+    min-height: 1060px;
+    background: #ffffff;
+    border: 2px solid #0b1938;
+    box-shadow: 0 12px 34px rgba(11, 25, 56, 0.16);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+    color: #111827;
+    box-sizing: border-box;
+    page-break-after: always;
+    break-after: page;
+}
+
+.tb-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+}
+
+/* Watermark behind page content */
+.tb-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.tb-watermark img {
+    width: 310px;
+    max-width: 55%;
+    opacity: 0.085;
+    border-radius: 50%;
+    filter: grayscale(10%);
+}
+
+/* Top Navy Header Bar with Yellow Institute Pill */
+.tb-page-header {
+    position: relative;
+    z-index: 2;
+    background: linear-gradient(90deg, #0b1b40 0%, #102657 50%, #0b1b40 100%);
+    color: #ffffff;
+    padding: 8px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 4px solid #dc2626;
+}
+
+.tb-header-left {
+    font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #ffffff;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tb-header-center {
+    background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+    color: #0b1b40;
+    font-family: 'Noto Sans Devanagari', 'Outfit', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 900;
+    padding: 4px 22px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    text-align: center;
+    white-space: nowrap;
+}
+
+.tb-header-right {
+    font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #ffffff;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Chapter Banner (Page 1) */
+.tb-chapter-banner {
+    position: relative;
+    z-index: 2;
+    margin: 14px 16px 6px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+}
+
+.tb-chapter-circle {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0f172a;
+    border: 3px solid #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1.05;
+}
+
+.tb-chapter-circle small {
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: #334155;
+}
+
+.tb-chapter-circle strong {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #0b1b40;
+}
+
+.tb-chapter-chevron {
+    color: #f8fafc;
+    font-size: 1.3rem;
+    font-weight: 900;
+    letter-spacing: -2px;
+    flex-shrink: 0;
+}
+
+.tb-chapter-title-pill {
+    flex: 1;
+    background: #ffffff;
+    color: #0b1b40;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 1.18rem;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: inset 0 -2px 0 #e2e8f0;
+}
+
+/* Main Content Area (2-column magazine layout or 1-column) */
+.tb-page-body {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    padding: 12px 16px 14px;
+    font-size: 0.87rem;
+    line-height: 1.56;
+}
+
+.tb-page-body.cols-2 {
+    column-count: 2;
+    column-gap: 22px;
+    column-rule: 1.6px solid #1e293b;
+}
+
+.tb-page-body.cols-1 {
+    column-count: 1;
+}
+
+/* Colored Section Heading Pills */
+.tb-heading-pill {
+    display: inline-block;
+    max-width: 100%;
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 6px;
+    margin: 10px 0 7px;
+    line-height: 1.35;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
+    break-after: avoid;
+    page-break-after: avoid;
+}
+
+.tb-heading-pill.first {
+    margin-top: 2px;
+}
+
+.tb-color-0 { background: #2563eb; } /* Royal Blue */
+.tb-color-1 { background: #6d28d9; } /* Deep Purple */
+.tb-color-2 { background: #dc2626; } /* Crimson Red */
+.tb-color-3 { background: #db2777; } /* Magenta Pink */
+.tb-color-4 { background: #0f766e; } /* Teal Green */
+.tb-color-5 { background: #ea580c; } /* Saffron Orange */
+
+/* Dark Star Sub-heading Box (e.g. ★ प्रमुख निर्णय :) */
+.tb-star-box {
+    display: inline-block;
+    background: #334155;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    padding: 3px 11px;
+    border-radius: 5px;
+    margin: 8px 0 6px;
+    break-after: avoid;
+}
+
+/* Part Divider Banner (भाग 2 :- महत्वपूर्ण वस्तुनिष्ठ प्रश्न) */
+.tb-part-divider {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 8px;
+    padding: 5px 8px;
+    background: #fef9c3;
+    border-left: 4px solid #ca8a04;
+    border-radius: 4px;
+    font-weight: 800;
+    font-size: 0.86rem;
+    color: #0f172a;
+    break-after: avoid;
+}
+
+.tb-part-tag {
+    background: #f59e0b;
+    color: #0f172a;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 900;
+}
+
+/* Bullet Points with orange chevron */
+.tb-bullet {
+    position: relative;
+    padding-left: 16px;
+    margin: 0 0 5.5px;
+    break-inside: avoid;
+}
+
+.tb-bullet::before {
+    content: "➤";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    color: #ea580c;
+    font-size: 0.72rem;
+    font-weight: 900;
+}
+
+.tb-para {
+    margin: 0 0 6px;
+    break-inside: avoid;
+}
+
+/* Highlighted Key-Term / Label (e.g. यूरोप :-, परिणाम :-, नोट :-, उत्तर:-) */
+.tb-key-label {
+    background: #fef08a;
+    color: #0f172a;
+    font-weight: 800;
+    padding: 0 5px;
+    border-radius: 3px;
+    margin-right: 3px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+.tb-key-label.ans-label {
+    background: #fde047;
+    color: #7c2d12;
+}
+
+/* Highlighted Dates / Years / Exam tags */
+.tb-year-hl {
+    color: #b91c1c;
+    font-weight: 800;
+}
+
+.tb-exam-tag {
+    color: #b45309;
+    font-weight: 700;
+    font-size: 0.8em;
+    margin-left: 4px;
+}
+
+/* PYQ / Objective Question Row */
+.tb-qa-q {
+    margin: 7px 0 2px;
+    font-weight: 700;
+    color: #0f172a;
+    break-after: avoid;
+}
+
+.tb-qa-a {
+    margin: 0 0 6px;
+    padding-left: 4px;
+    font-weight: 600;
+    color: #1e293b;
+    break-inside: avoid;
+}
+
+/* Styled Quote / Callout Box */
+.tb-quote {
+    margin: 6px 0;
+    padding: 6px 10px;
+    background: #fffbeb;
+    border-left: 3.5px solid #f59e0b;
+    border-radius: 4px;
+    font-style: italic;
+    font-weight: 600;
+    color: #78350f;
+    break-inside: avoid;
+}
+
+/* Textbook Table */
+.tb-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 10px;
+    font-size: 0.78rem;
+    line-height: 1.38;
+    break-inside: avoid;
+}
+
+.tb-table th {
+    background: #0b1b40;
+    color: #fde047;
+    font-weight: 800;
+    padding: 5px 6px;
+    border: 1px solid #0b1b40;
+    text-align: left;
+}
+
+.tb-table td {
+    padding: 4.5px 6px;
+    border: 1px solid #cbd5e1;
+    vertical-align: top;
+    color: #0f172a;
+}
+
+.tb-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+/* Page Footer Strip */
+.tb-page-footer {
+    position: relative;
+    z-index: 2;
+    background: #0b1b40;
+    color: #f8fafc;
+    padding: 4px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-top: 2px solid #facc15;
+}
+
+.tb-footer-num {
+    background: #facc15;
+    color: #0b1b40;
+    font-weight: 900;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+}
+
+/* Mobile Responsive: cleanly switch 2-column to 1-column on small screens */
+@media (max-width: 720px) {
+    .tb-page {
+        min-height: auto;
+        border-width: 1.5px;
+    }
+    .tb-page-header {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 8px 12px;
+        gap: 5px;
+    }
+    .tb-header-left,
+    .tb-header-right {
+        text-align: center;
+        font-size: 0.9rem;
+    }
+    .tb-header-center {
+        font-size: 0.96rem;
+        padding: 3px 14px;
+    }
+    .tb-chapter-banner {
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        margin: 10px 10px 4px;
+    }
+    .tb-chapter-chevron {
+        display: none;
+    }
+    .tb-chapter-title-pill {
+        width: 100%;
+        font-size: 1rem;
+    }
+    .tb-page-body.cols-2 {
+        column-count: 1;
+        column-rule: none;
+    }
+    .tb-page-body {
+        padding: 10px 12px 14px;
+        font-size: 0.9rem;
+    }
+}
+
+/* Print / Save as PDF Mode (A4 Exact!) */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 6mm;
+    }
+    html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .tb-pages-wrapper {
+        gap: 0 !important;
+        padding: 0 !important;
+    }
+    .tb-page {
+        max-width: 100% !important;
+        min-height: 282mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: 1.8px solid #0b1938 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .tb-page-body.cols-2 {
+        column-count: 2 !important;
+        column-rule: 1.4px solid #1e293b !important;
+    }
+    .tb-heading-pill,
+    .tb-page-header,
+    .tb-header-center,
+    .tb-chapter-banner,
+    .tb-key-label,
+    .tb-star-box,
+    .tb-part-divider,
+    .tb-part-tag,
+    .tb-table th,
+    .tb-page-footer,
+    .tb-footer-num {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}

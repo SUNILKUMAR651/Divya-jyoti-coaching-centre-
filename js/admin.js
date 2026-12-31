@@ -1131,6 +1131,16 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const meta = {
+            instituteName: document.getElementById("note-meta-institute").value.trim() || "दिव्य ज्योति कोचिंग सेंटर",
+            subjectLabel: document.getElementById("note-meta-subject").value.trim() || "",
+            classLabel: document.getElementById("note-meta-class").value.trim() || "",
+            chapterNo: document.getElementById("note-meta-chapter").value.trim() || "01",
+            chapterTitle: document.getElementById("note-title").value.trim(),
+            columns: Number(document.getElementById("note-meta-columns").value) === 1 ? 1 : 2,
+            showWatermark: document.getElementById("note-meta-watermark").checked
+        };
+
         const payload = {
             id: editId || window.DJCCData.generateId("note"),
             classId: document.getElementById("note-class").value,
@@ -1145,6 +1155,7 @@ document.addEventListener("DOMContentLoaded", function () {
             badge: document.getElementById("note-badge").value.trim() || (category === "full" ? "Full Notes" : category === "model" ? "Model Paper" : category === "pyq" ? "PYQ" : category === "formula" ? "Formula" : "Board Notes"),
             url,
             contentText,
+            meta,
             alsoShowIn: readShareCheckboxes("note"),
             createdAt: new Date().toISOString().slice(0, 10)
         };
@@ -1237,6 +1248,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 setNoteFormat(fmt);
                 document.getElementById("note-url").value = note.url || "";
                 document.getElementById("note-content-text").value = note.contentText || "";
+                const m = note.meta || {};
+                document.getElementById("note-meta-institute").value = m.instituteName || "दिव्य ज्योति कोचिंग सेंटर";
+                document.getElementById("note-meta-subject").value = m.subjectLabel || "";
+                document.getElementById("note-meta-class").value = m.classLabel || "";
+                document.getElementById("note-meta-chapter").value = m.chapterNo || "01";
+                document.getElementById("note-meta-columns").value = String(m.columns === 1 ? 1 : 2);
+                document.getElementById("note-meta-watermark").checked = m.showWatermark !== false;
                 document.getElementById("note-form-heading").innerHTML = `<i class="fas fa-pen text-primary"></i> Edit Note`;
                 document.getElementById("note-submit-label").textContent = "Update Note";
                 noteCancelEditBtn.style.display = "inline-flex";
@@ -3335,6 +3353,107 @@ document.addEventListener("DOMContentLoaded", function () {
     if (filterNoticesSearch) filterNoticesSearch.addEventListener("input", renderNoticesTable);
     if (refreshNoticesBtn) refreshNoticesBtn.addEventListener("click", loadAdminNotices);
     updateNoticeResultPreview();
+
+    // =========================================================================
+    // Textbook Note Designer Toolbar & Live Preview
+    // =========================================================================
+    const noteTextArea = document.getElementById("note-content-text");
+    const tbInlinePreviewWrap = document.getElementById("tb-inline-preview-wrap");
+    const tbInlinePreviewContent = document.getElementById("tb-inline-preview-content");
+
+    function buildDraftNoteForPreview() {
+        const cls = window.DJCCData.findClass(data, document.getElementById("note-class").value);
+        const subj = window.DJCCData.findSubject(data, document.getElementById("note-class").value, document.getElementById("note-subject").value);
+        const brId = document.getElementById("note-branch").value || "";
+        const br = brId ? window.DJCCData.findBranch(data, document.getElementById("note-class").value, document.getElementById("note-subject").value, brId) : null;
+        return {
+            title: document.getElementById("note-title").value.trim() || "अध्याय का शीर्षक",
+            contentText: noteTextArea.value,
+            meta: {
+                instituteName: document.getElementById("note-meta-institute").value.trim() || "दिव्य ज्योति कोचिंग सेंटर",
+                subjectLabel: document.getElementById("note-meta-subject").value.trim() || (br ? br.name : (subj ? subj.name : "Notes")),
+                classLabel: document.getElementById("note-meta-class").value.trim() || (cls ? `Class - ${cls.id}th` : "Class - 10th"),
+                chapterNo: document.getElementById("note-meta-chapter").value.trim() || "01",
+                chapterTitle: document.getElementById("note-title").value.trim() || "अध्याय का शीर्षक",
+                columns: Number(document.getElementById("note-meta-columns").value) === 1 ? 1 : 2,
+                showWatermark: document.getElementById("note-meta-watermark").checked
+            }
+        };
+    }
+
+    function refreshInlineTextbookPreview() {
+        if (!window.DJCCNoteRenderer || !tbInlinePreviewContent) return;
+        tbInlinePreviewContent.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(buildDraftNoteForPreview());
+    }
+
+    const tbLivePreviewBtn = document.getElementById("tb-live-preview-btn");
+    if (tbLivePreviewBtn) {
+        tbLivePreviewBtn.addEventListener("click", () => {
+            tbInlinePreviewWrap.style.display = "block";
+            refreshInlineTextbookPreview();
+            tbInlinePreviewWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+    }
+
+    const tbClosePreviewBtn = document.getElementById("tb-close-preview-btn");
+    if (tbClosePreviewBtn) {
+        tbClosePreviewBtn.addEventListener("click", () => {
+            tbInlinePreviewWrap.style.display = "none";
+        });
+    }
+
+    const tbLoadSampleBtn = document.getElementById("tb-load-sample-btn");
+    if (tbLoadSampleBtn) {
+        tbLoadSampleBtn.addEventListener("click", () => {
+            if (window.DJCCNoteRenderer) {
+                if (!document.getElementById("note-title").value.trim()) {
+                    document.getElementById("note-title").value = "यूरोप में राष्ट्रवाद";
+                }
+                if (!document.getElementById("note-meta-subject").value.trim()) {
+                    document.getElementById("note-meta-subject").value = "History";
+                }
+                if (!document.getElementById("note-meta-class").value.trim()) {
+                    document.getElementById("note-meta-class").value = "Class - 10th";
+                }
+                noteTextArea.value = window.DJCCNoteRenderer.SAMPLE_CHAPTER_TEXT;
+                tbInlinePreviewWrap.style.display = "block";
+                refreshInlineTextbookPreview();
+                showToast("Sample textbook chapter loaded!");
+            }
+        });
+    }
+
+    const TB_SNIPPETS = {
+        heading: "\n# नया शीर्षक (Heading) :-\n",
+        bullet: "- मुख्य शब्द :- विवरण यहाँ लिखें।\n",
+        star: "\n★ प्रमुख निर्णय :\nयहाँ महत्वपूर्ण जानकारी लिखें।\n",
+        quote: '> नोट :- "महत्वपूर्ण कथन यहाँ लिखें।"\n',
+        table: "\n| शीर्षक 1 | शीर्षक 2 | विशेषता |\n| --- | --- | --- |\n| मान 1 | मान 2 | विवरण |\n",
+        pyq: "\nभाग 2 :- महत्वपूर्ण वस्तुनिष्ठ प्रश्न (PYQ • VVI)\nयहाँ प्रश्न लिखें? [2024]\nउत्तर:- सही उत्तर\n",
+        page: "\n\n---page---\n\n"
+    };
+
+    document.querySelectorAll("#tb-toolbar .tb-tool-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const snippet = TB_SNIPPETS[btn.dataset.insert] || "";
+            const start = noteTextArea.selectionStart || noteTextArea.value.length;
+            const end = noteTextArea.selectionEnd || start;
+            noteTextArea.value = noteTextArea.value.slice(0, start) + snippet + noteTextArea.value.slice(end);
+            noteTextArea.focus();
+            if (tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+        });
+    });
+
+    [noteTextArea, document.getElementById("note-title"), document.getElementById("note-meta-institute"),
+        document.getElementById("note-meta-subject"), document.getElementById("note-meta-class"),
+        document.getElementById("note-meta-chapter"), document.getElementById("note-meta-columns"),
+        document.getElementById("note-meta-watermark")].forEach(el => {
+        if (!el) return;
+        const ev = (el.tagName === "SELECT" || el.type === "checkbox") ? "change" : "input";
+        el.addEventListener(ev, () => {
+            if (tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+        });
+    });
 
     // Auto-login ONLY after all variables, helpers, and listeners are initialized
     if (safeSessionGet(SESSION_KEY) === "1") {

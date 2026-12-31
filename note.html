@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Notes | दिव्य ज्योति कोचिंग सेंटर</title>
+    <link rel="icon" type="image/jpeg" href="images/djcc-logo.jpg">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Textbook Print Stylesheet -->
+    <link rel="stylesheet" href="css/note-book.css?v=20261231">
+
+    <style>
+        body {
+            margin: 0;
+            background: #e2e8f0;
+            font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+        }
+        .reader-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #0b132b;
+            color: #fff;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 3px solid #ff6b00;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        .rt-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .rt-left img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ff6b00;
+            background: #fff;
+        }
+        .rt-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 340px;
+        }
+        .rt-sub {
+            font-size: 0.72rem;
+            color: #cbd5e1;
+        }
+        .rt-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rt-btn {
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .rt-btn-print { background: #16a34a; color: #fff; }
+        .rt-btn-dl { background: #ff6b00; color: #fff; }
+        .rt-btn-back { background: rgba(255, 255, 255, 0.14); color: #fff; }
+        .loading-box {
+            max-width: 520px;
+            margin: 60px auto;
+            background: #fff;
+            padding: 36px 26px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+        }
+        .loading-box i {
+            font-size: 2.5rem;
+            color: #ff6b00;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="reader-toolbar no-print">
+        <div class="rt-left">
+            <img src="images/djcc-logo.jpg" alt="DJCC Logo">
+            <div>
+                <div class="rt-title" id="rt-title">Loading Notes...</div>
+                <div class="rt-sub" id="rt-sub">Divya Jyoti Coaching Centre</div>
+            </div>
+        </div>
+        <div class="rt-actions">
+            <button type="button" class="rt-btn rt-btn-print" id="rt-print-btn">
+                <i class="fas fa-print"></i> Print / Save PDF
+            </button>
+            <button type="button" class="rt-btn rt-btn-dl" id="rt-dl-btn">
+                <i class="fas fa-download"></i> Download .txt
+            </button>
+            <a href="index.html#notes-hub" class="rt-btn rt-btn-back">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </header>
+
+    <main id="note-render-root">
+        <div class="loading-box no-print">
+            <i class="fas fa-spinner fa-spin"></i>
+            <h3>नोट्स लोड हो रहा है...</h3>
+            <p style="color:#64748b;font-size:0.88rem;">Please wait while fetching from Cloud...</p>
+        </div>
+    </main>
+
+    <script src="js/data.js?v=20261231"></script>
+    <script src="js/note-renderer.js?v=20261231"></script>
+    <script>
+        (async function () {
+            var params = new URLSearchParams(window.location.search);
+            var noteId = params.get('id');
+            var root = document.getElementById('note-render-root');
+            var titleEl = document.getElementById('rt-title');
+            var subEl = document.getElementById('rt-sub');
+
+            var data = window.DJCCData.loadData();
+            var note = (data.notes || []).find(function (n) { return n.id === noteId; });
+
+            if (!note && typeof window.DJCCData.syncFromCloud === 'function') {
+                data = await window.DJCCData.syncFromCloud();
+                note = (data.notes || []).find(function (n) { return n.id === noteId; });
+            }
+
+            if (!note) {
+                titleEl.textContent = 'Note Not Found';
+                root.innerHTML = '<div class="loading-box"><i class="fas fa-triangle-exclamation"></i><h3>नोट्स नहीं मिला!</h3><p style="color:#64748b;font-size:0.88rem;margin:8px 0 18px;">यह नोट उपलब्ध नहीं है या हटा दिया गया है।</p><a href="index.html#notes-hub" class="rt-btn rt-btn-dl" style="justify-content:center;">Notes Section पर वापस जाएं</a></div>';
+                return;
+            }
+
+            var labels = window.DJCCData.getHierarchyLabels(data, note);
+            var hier = [labels.className, labels.subjectName, labels.branchName, labels.unitName].filter(Boolean).join(' • ');
+            document.title = note.title + ' | DJCC Notes';
+            titleEl.textContent = note.title;
+            subEl.textContent = hier;
+
+            root.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(note);
+
+            document.getElementById('rt-print-btn').addEventListener('click', function () {
+                window.print();
+            });
+
+            document.getElementById('rt-dl-btn').addEventListener('click', function () {
+                var txt = note.title + '\n' + '========================================\n' + (note.description || '') + '\n\n' + (note.contentText || '');
+                var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = (note.title || 'djcc-note').replace(/[\\/:*?"<>|]/g, '_') + '.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+        })();
+    </script>
+</body>
+
+</html>

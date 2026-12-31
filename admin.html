@@ -16,7 +16,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Admin Stylesheet -->
-    <link rel="stylesheet" href="css/admin.css?v=20261229e">
+    <link rel="stylesheet" href="css/admin.css?v=20261231">
+    <link rel="stylesheet" href="css/note-book.css?v=20261231">
 </head>
 
 <body>
@@ -306,10 +307,73 @@
                                 </div>
                             </div>
 
-                            <div id="note-text-fields" class="form-field" style="display: none;">
+                            <div id="note-text-fields" class="form-field textbook-editor-box" style="display: none;">
+                                <div class="tb-editor-header">
+                                    <strong><i class="fas fa-book-open"></i> Textbook Page Designer (Print / PDF Ready Notes)</strong>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <button type="button" class="btn btn-outline btn-sm" id="tb-load-sample-btn">
+                                            <i class="fas fa-magic"></i> Load Sample Chapter
+                                        </button>
+                                        <button type="button" class="btn btn-secondary btn-sm" id="tb-live-preview-btn">
+                                            <i class="fas fa-eye"></i> Live Textbook Preview
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="form-grid-4">
+                                    <div class="form-field">
+                                        <label for="note-meta-institute">Institute Name (Yellow Pill)</label>
+                                        <input type="text" id="note-meta-institute" value="दिव्य ज्योति कोचिंग सेंटर">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="note-meta-subject">Subject Header Label</label>
+                                        <input type="text" id="note-meta-subject" placeholder="उदा. History / Physics">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="note-meta-class">Class Header Label</label>
+                                        <input type="text" id="note-meta-class" placeholder="उदा. Class - 10th">
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="note-meta-chapter">Chapter No. &amp; Layout</label>
+                                        <div class="form-grid-2 compact">
+                                            <input type="text" id="note-meta-chapter" placeholder="01" value="01">
+                                            <select id="note-meta-columns">
+                                                <option value="2">2-Column</option>
+                                                <option value="1">1-Column</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <label class="check-pill" style="align-self:flex-start;">
+                                    <input type="checkbox" id="note-meta-watermark" checked> Show Coaching Logo Watermark behind every page
+                                </label>
+
+                                <!-- Quick Formatting Toolbar -->
+                                <div class="tb-toolbar" id="tb-toolbar">
+                                    <button type="button" class="tb-tool-btn" data-insert="heading">+ Heading</button>
+                                    <button type="button" class="tb-tool-btn" data-insert="bullet">+ Bullet</button>
+                                    <button type="button" class="tb-tool-btn" data-insert="star">+ ★ Box</button>
+                                    <button type="button" class="tb-tool-btn" data-insert="quote">+ Quote</button>
+                                    <button type="button" class="tb-tool-btn" data-insert="table">+ Table</button>
+                                    <button type="button" class="tb-tool-btn" data-insert="pyq">+ PYQ / Q&amp;A</button>
+                                    <button type="button" class="tb-tool-btn tb-page-btn" data-insert="page">+ New Page</button>
+                                </div>
+
                                 <label for="note-content-text">Full Note Content (Text Format — Hindi/English) *</label>
-                                <textarea id="note-content-text" rows="8" placeholder="यहाँ पूरा नोट्स लिखें या पेस्ट करें...&#10;&#10;# प्रकाश का परावर्तन&#10;1. परावर्तन का प्रथम नियम: आपतन कोण = परावर्तन कोण&#10;2. ..."></textarea>
-                                <small class="field-help">Tip: Line starting with <code>#</code> shows as a heading. Students can read cleanly in Preview or Download as <code>.txt</code>!</small>
+                                <textarea id="note-content-text" rows="12" placeholder="# यूरोप एवं राष्ट्रवाद का अर्थ :-&#10;- यूरोप :- यूरोप एक महादेश है...&#10;- 1789 ई० की फ्रांसीसी क्रांति...&#10;&#10;---page---&#10;&#10;भाग 2 :- महत्वपूर्ण वस्तुनिष्ठ प्रश्न&#10;इटली एवं जर्मनी किस महादेश में आते हैं? [2019]&#10;उत्तर:- यूरोप"></textarea>
+                                <small class="field-help">
+                                    Shortcut Guide: <code># Heading</code> = Colored Pill | <code>- Key :- text</code> = Orange arrow + Yellow Key Pill | <code>★ Box</code> = Dark Subheading | <code>&gt; Quote</code> = Yellow Box | <code>| a | b |</code> = Table | <code>---page---</code> = Next A4 Page | <code>10^8, H2O, sqrt(2)</code> = Auto Science Format!
+                                </small>
+
+                                <!-- Inline Live Preview Area -->
+                                <div id="tb-inline-preview-wrap" class="tb-inline-preview-wrap" style="display:none;">
+                                    <div class="tb-preview-bar">
+                                        <strong><i class="fas fa-book"></i> Live Textbook Preview (Exact Student &amp; Print View)</strong>
+                                        <button type="button" class="btn btn-outline btn-sm" id="tb-close-preview-btn">Hide Preview</button>
+                                    </div>
+                                    <div id="tb-inline-preview-content" class="tb-inline-preview-scroll"></div>
+                                </div>
                             </div>
 
                             <div class="form-actions">
@@ -1101,8 +1165,9 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
-    <script src="js/data.js?v=20261229e"></script>
-    <script src="js/admin.js?v=20261229e"></script>
+    <script src="js/data.js?v=20261231"></script>
+    <script src="js/note-renderer.js?v=20261231"></script>
+    <script src="js/admin.js?v=20261231"></script>
 </body>
 
 </html>
