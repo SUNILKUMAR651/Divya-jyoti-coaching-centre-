@@ -1089,6 +1089,8 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    var tbMediaImages = [];
+
     function resetNoteForm() {
         document.getElementById("note-edit-id").value = "";
         document.getElementById("note-form-heading").innerHTML = `<i class="fas fa-cloud-arrow-up text-primary"></i> नया नोट्स अपलोड करें (Upload Note)`;
@@ -1096,6 +1098,7 @@ document.addEventListener("DOMContentLoaded", function () {
         noteCancelEditBtn.style.display = "none";
         noteFileStatus.textContent = "Browser localStorage limit ~5MB total.";
         noteForm.reset();
+        if (typeof applyTbMetaAndMedia === "function") applyTbMetaAndMedia(null, []);
         if (noteCategorySelect) noteCategorySelect.value = "unit";
         setNoteFormat("pdf");
         populateCascadeClasses("note");
@@ -1131,7 +1134,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const meta = {
+        const meta = typeof collectTbMeta === "function" ? collectTbMeta() : {
             instituteName: document.getElementById("note-meta-institute").value.trim() || "दिव्य ज्योति कोचिंग सेंटर",
             subjectLabel: document.getElementById("note-meta-subject").value.trim() || "",
             classLabel: document.getElementById("note-meta-class").value.trim() || "",
@@ -1156,6 +1159,7 @@ document.addEventListener("DOMContentLoaded", function () {
             url,
             contentText,
             meta,
+            mediaImages: fmt === "text" ? (Array.isArray(tbMediaImages) ? tbMediaImages.slice() : []) : [],
             alsoShowIn: readShareCheckboxes("note"),
             createdAt: new Date().toISOString().slice(0, 10)
         };
@@ -1249,12 +1253,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("note-url").value = note.url || "";
                 document.getElementById("note-content-text").value = note.contentText || "";
                 const m = note.meta || {};
-                document.getElementById("note-meta-institute").value = m.instituteName || "दिव्य ज्योति कोचिंग सेंटर";
-                document.getElementById("note-meta-subject").value = m.subjectLabel || "";
-                document.getElementById("note-meta-class").value = m.classLabel || "";
-                document.getElementById("note-meta-chapter").value = m.chapterNo || "01";
-                document.getElementById("note-meta-columns").value = String(m.columns === 1 ? 1 : 2);
-                document.getElementById("note-meta-watermark").checked = m.showWatermark !== false;
+                if (typeof applyTbMetaAndMedia === "function") {
+                    applyTbMetaAndMedia(m, note.mediaImages || []);
+                } else {
+                    document.getElementById("note-meta-institute").value = m.instituteName || "दिव्य ज्योति कोचिंग सेंटर";
+                    document.getElementById("note-meta-subject").value = m.subjectLabel || "";
+                    document.getElementById("note-meta-class").value = m.classLabel || "";
+                    document.getElementById("note-meta-chapter").value = m.chapterNo || "01";
+                    document.getElementById("note-meta-columns").value = String(m.columns === 1 ? 1 : 2);
+                    document.getElementById("note-meta-watermark").checked = m.showWatermark !== false;
+                }
                 document.getElementById("note-form-heading").innerHTML = `<i class="fas fa-pen text-primary"></i> Edit Note`;
                 document.getElementById("note-submit-label").textContent = "Update Note";
                 noteCancelEditBtn.style.display = "inline-flex";
@@ -3355,35 +3363,277 @@ document.addEventListener("DOMContentLoaded", function () {
     updateNoticeResultPreview();
 
     // =========================================================================
-    // Textbook Note Designer Toolbar & Live Preview
+    // Textbook Note Designer v2 (Logo, 3D Heading, Watermark, Banners, Footer, Fonts, Size, Topic Pics)
     // =========================================================================
     const noteTextArea = document.getElementById("note-content-text");
     const tbInlinePreviewWrap = document.getElementById("tb-inline-preview-wrap");
     const tbInlinePreviewContent = document.getElementById("tb-inline-preview-content");
+    const NR = window.DJCCNoteRenderer || null;
+
+    var tbAssets = {
+        logoSrc: "images/djcc-logo.jpg",
+        watermarkImgSrc: "",
+        topBannerSrc: "",
+        bottomBannerSrc: "",
+        footerPicSrc: ""
+    };
+
+    const tbId = (id) => document.getElementById(id);
+
+    function populateTbSelects() {
+        if (!NR) return;
+        const fill = (id, arr) => {
+            const el = tbId(id);
+            if (!el || !Array.isArray(arr)) return;
+            el.innerHTML = arr.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("");
+        };
+        fill("note-meta-heading-style", NR.HEADING_STYLES);
+        fill("note-meta-font", NR.FONT_OPTIONS);
+        fill("note-meta-size", NR.SIZE_OPTIONS);
+    }
+
+    function setTbThumb(id, src, emptyTxt) {
+        const box = tbId(id);
+        if (!box) return;
+        const s = String(src || "").trim();
+        box.innerHTML = s ? `<img src="${esc(s)}" alt="">` : esc(emptyTxt || "None");
+    }
+
+    function renderTbMediaChips() {
+        const wrap = tbId("tb-media-chips");
+        if (!wrap) return;
+        if (!tbMediaImages.length) { wrap.innerHTML = ""; return; }
+        const layMap = { below: "नीचे", right: "दाएँ बगल", left: "बाएँ बगल" };
+        wrap.innerHTML = tbMediaImages.map(m => `
+            <div class="tb-media-chip">
+                <img src="${esc(m.src)}" alt="">
+                <div style="display:flex;flex-direction:column;max-width:140px;">
+                    <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.caption || m.id)}</strong>
+                    <small style="color:#0369a1;">${esc(layMap[m.layout] || "नीचे")} • ${esc(m.id)}</small>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm tb-chip-add" data-id="${esc(m.id)}" style="padding:2px 6px;">+</button>
+                <button type="button" class="btn btn-danger btn-sm tb-chip-del" data-id="${esc(m.id)}" style="padding:2px 6px;">&times;</button>
+            </div>
+        `).join("");
+        wrap.querySelectorAll(".tb-chip-add").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const m = tbMediaImages.find(x => x.id === btn.dataset.id);
+                if (!m || !noteTextArea) return;
+                const tok = `\n[[IMG:${m.id}|${m.layout || "below"}|${m.caption || ""}]]\n`;
+                const s = noteTextArea.selectionStart || noteTextArea.value.length;
+                noteTextArea.value = noteTextArea.value.slice(0, s) + tok + noteTextArea.value.slice(s);
+                noteTextArea.focus();
+                if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+            });
+        });
+        wrap.querySelectorAll(".tb-chip-del").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const rid = btn.dataset.id;
+                tbMediaImages = tbMediaImages.filter(x => x.id !== rid);
+                if (noteTextArea) {
+                    const re = new RegExp(`\\n?\\[\\[IMG:${rid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\|[^\\]]*)?\\]\\]\\n?`, "gi");
+                    noteTextArea.value = noteTextArea.value.replace(re, "\n");
+                }
+                renderTbMediaChips();
+                if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+            });
+        });
+    }
+
+    function applyTbMetaAndMedia(metaObj, mediaArr) {
+        if (!NR) return;
+        const m = NR.mergeMeta(data.noteBranding, metaObj);
+        if (tbId("note-meta-institute")) tbId("note-meta-institute").value = m.instituteName || "दिव्य ज्योति कोचिंग सेंटर";
+        if (tbId("note-meta-subject")) tbId("note-meta-subject").value = (metaObj && metaObj.subjectLabel) || "";
+        if (tbId("note-meta-class")) tbId("note-meta-class").value = (metaObj && metaObj.classLabel) || "";
+        if (tbId("note-meta-chapter")) tbId("note-meta-chapter").value = (metaObj && metaObj.chapterNo) || "01";
+        if (tbId("note-meta-columns")) tbId("note-meta-columns").value = String(Number(m.columns) === 1 ? 1 : 2);
+        if (tbId("note-meta-heading-style")) tbId("note-meta-heading-style").value = m.headingStyle || "3d-gold";
+        if (tbId("note-meta-font")) tbId("note-meta-font").value = m.fontFamily || "noto";
+        if (tbId("note-meta-size")) tbId("note-meta-size").value = m.textSize || "sm";
+        if (tbId("note-meta-watermark")) tbId("note-meta-watermark").checked = (m.showWatermark !== false);
+        if (tbId("note-meta-show-logo")) tbId("note-meta-show-logo").checked = (m.showLogo !== false);
+        if (tbId("tb-wm-text")) tbId("tb-wm-text").value = m.watermarkText || "";
+        if (tbId("tb-wm-use-logo")) tbId("tb-wm-use-logo").checked = (m.watermarkUseLogo !== false);
+        if (tbId("tb-wm-angle")) tbId("tb-wm-angle").value = String(m.watermarkAngle != null ? m.watermarkAngle : -28);
+        if (tbId("tb-wm-opacity")) tbId("tb-wm-opacity").value = String(m.watermarkOpacity != null ? m.watermarkOpacity : 0.09);
+        if (tbId("tb-wm-op-val")) tbId("tb-wm-op-val").textContent = `${Math.round((m.watermarkOpacity || 0.09) * 100)}%`;
+        if (tbId("tb-footer-link")) tbId("tb-footer-link").value = m.footerLink || "";
+        if (tbId("tb-footer-contact")) tbId("tb-footer-contact").value = m.footerContact || "";
+
+        tbAssets.logoSrc = m.logoSrc || "";
+        tbAssets.watermarkImgSrc = m.watermarkImgSrc || "";
+        tbAssets.topBannerSrc = m.topBannerSrc || "";
+        tbAssets.bottomBannerSrc = m.bottomBannerSrc || "";
+        tbAssets.footerPicSrc = m.footerPicSrc || "";
+
+        if (tbId("tb-logo-url")) tbId("tb-logo-url").value = /^data:/i.test(tbAssets.logoSrc) ? "" : tbAssets.logoSrc;
+        if (tbId("tb-top-banner-url")) tbId("tb-top-banner-url").value = /^data:/i.test(tbAssets.topBannerSrc) ? "" : tbAssets.topBannerSrc;
+        if (tbId("tb-bottom-banner-url")) tbId("tb-bottom-banner-url").value = /^data:/i.test(tbAssets.bottomBannerSrc) ? "" : tbAssets.bottomBannerSrc;
+
+        setTbThumb("tb-logo-thumb", tbAssets.logoSrc, "Logo");
+        setTbThumb("tb-top-banner-thumb", tbAssets.topBannerSrc, "None");
+        setTbThumb("tb-bottom-banner-thumb", tbAssets.bottomBannerSrc, "None");
+        setTbThumb("tb-footer-pic-thumb", tbAssets.footerPicSrc, "No Pic");
+
+        tbMediaImages = Array.isArray(mediaArr) ? mediaArr.slice() : [];
+        renderTbMediaChips();
+    }
+
+    function collectTbMeta() {
+        return {
+            instituteName: tbId("note-meta-institute") ? (tbId("note-meta-institute").value.trim() || "दिव्य ज्योति कोचिंग सेंटर") : "दिव्य ज्योति कोचिंग सेंटर",
+            subjectLabel: tbId("note-meta-subject") ? tbId("note-meta-subject").value.trim() : "",
+            classLabel: tbId("note-meta-class") ? tbId("note-meta-class").value.trim() : "",
+            chapterNo: tbId("note-meta-chapter") ? (tbId("note-meta-chapter").value.trim() || "01") : "01",
+            chapterTitle: tbId("note-title") ? tbId("note-title").value.trim() : "",
+            columns: (tbId("note-meta-columns") && Number(tbId("note-meta-columns").value) === 1) ? 1 : 2,
+            headingStyle: tbId("note-meta-heading-style") ? tbId("note-meta-heading-style").value : "3d-gold",
+            fontFamily: tbId("note-meta-font") ? tbId("note-meta-font").value : "noto",
+            textSize: tbId("note-meta-size") ? tbId("note-meta-size").value : "sm",
+            showLogo: tbId("note-meta-show-logo") ? tbId("note-meta-show-logo").checked : true,
+            logoSrc: tbAssets.logoSrc || "",
+            showWatermark: tbId("note-meta-watermark") ? tbId("note-meta-watermark").checked : true,
+            watermarkText: tbId("tb-wm-text") ? tbId("tb-wm-text").value.trim() : "",
+            watermarkUseLogo: tbId("tb-wm-use-logo") ? tbId("tb-wm-use-logo").checked : true,
+            watermarkImgSrc: tbAssets.watermarkImgSrc || "",
+            watermarkOpacity: tbId("tb-wm-opacity") ? Number(tbId("tb-wm-opacity").value) : 0.09,
+            watermarkAngle: tbId("tb-wm-angle") ? Number(tbId("tb-wm-angle").value) : -28,
+            topBannerSrc: tbAssets.topBannerSrc || "",
+            bottomBannerSrc: tbAssets.bottomBannerSrc || "",
+            footerLink: tbId("tb-footer-link") ? tbId("tb-footer-link").value.trim() : "",
+            footerContact: tbId("tb-footer-contact") ? tbId("tb-footer-contact").value.trim() : "",
+            footerPicSrc: tbAssets.footerPicSrc || ""
+        };
+    }
+
+    function bindTbAsset(cfg) {
+        const fEl = tbId(cfg.fileId);
+        const uEl = cfg.urlId ? tbId(cfg.urlId) : null;
+        const cEl = cfg.clearId ? tbId(cfg.clearId) : null;
+        if (fEl && NR && NR.compressImageFile) {
+            fEl.addEventListener("change", async () => {
+                const file = fEl.files && fEl.files[0];
+                if (!file) return;
+                try {
+                    const res = await NR.compressImageFile(file, {
+                        maxWidth: cfg.maxW, maxHeight: cfg.maxH, quality: cfg.q, keepPng: Boolean(cfg.png)
+                    });
+                    tbAssets[cfg.key] = res.dataUrl;
+                    if (uEl) uEl.value = "";
+                    if (cfg.thumbId) setTbThumb(cfg.thumbId, res.dataUrl, cfg.empty);
+                    if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+                    showToast(`${cfg.label} ready (${res.approxKb} KB)!`);
+                } catch (err) {
+                    showToast("Invalid image file.", true);
+                } finally {
+                    fEl.value = "";
+                }
+            });
+        }
+        if (uEl) {
+            uEl.addEventListener("input", () => {
+                tbAssets[cfg.key] = uEl.value.trim();
+                if (cfg.thumbId) setTbThumb(cfg.thumbId, tbAssets[cfg.key], cfg.empty);
+                if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+            });
+        }
+        if (cEl) {
+            cEl.addEventListener("click", () => {
+                tbAssets[cfg.key] = "";
+                if (uEl) uEl.value = "";
+                if (fEl) fEl.value = "";
+                if (cfg.thumbId) setTbThumb(cfg.thumbId, "", cfg.empty);
+                if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+            });
+        }
+    }
 
     function buildDraftNoteForPreview() {
         const cls = window.DJCCData.findClass(data, document.getElementById("note-class").value);
         const subj = window.DJCCData.findSubject(data, document.getElementById("note-class").value, document.getElementById("note-subject").value);
         const brId = document.getElementById("note-branch").value || "";
         const br = brId ? window.DJCCData.findBranch(data, document.getElementById("note-class").value, document.getElementById("note-subject").value, brId) : null;
+        const m = collectTbMeta();
+        if (!m.subjectLabel) m.subjectLabel = br ? br.name : (subj ? subj.name : "Notes");
+        if (!m.classLabel) m.classLabel = cls ? `Class - ${cls.id}th` : "Class - 10th";
+        if (!m.chapterTitle) m.chapterTitle = "अध्याय का शीर्षक";
         return {
-            title: document.getElementById("note-title").value.trim() || "अध्याय का शीर्षक",
-            contentText: noteTextArea.value,
-            meta: {
-                instituteName: document.getElementById("note-meta-institute").value.trim() || "दिव्य ज्योति कोचिंग सेंटर",
-                subjectLabel: document.getElementById("note-meta-subject").value.trim() || (br ? br.name : (subj ? subj.name : "Notes")),
-                classLabel: document.getElementById("note-meta-class").value.trim() || (cls ? `Class - ${cls.id}th` : "Class - 10th"),
-                chapterNo: document.getElementById("note-meta-chapter").value.trim() || "01",
-                chapterTitle: document.getElementById("note-title").value.trim() || "अध्याय का शीर्षक",
-                columns: Number(document.getElementById("note-meta-columns").value) === 1 ? 1 : 2,
-                showWatermark: document.getElementById("note-meta-watermark").checked
-            }
+            title: m.chapterTitle,
+            contentText: noteTextArea ? noteTextArea.value : "",
+            meta: m,
+            mediaImages: tbMediaImages.slice()
         };
     }
 
     function refreshInlineTextbookPreview() {
-        if (!window.DJCCNoteRenderer || !tbInlinePreviewContent) return;
-        tbInlinePreviewContent.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(buildDraftNoteForPreview());
+        if (!NR || !tbInlinePreviewContent) return;
+        tbInlinePreviewContent.innerHTML = NR.buildTextbookHtml(buildDraftNoteForPreview(), data.noteBranding);
+    }
+
+    populateTbSelects();
+    applyTbMetaAndMedia(null, []);
+
+    bindTbAsset({ fileId: "tb-logo-file", urlId: "tb-logo-url", clearId: "tb-logo-clear", thumbId: "tb-logo-thumb", key: "logoSrc", empty: "Logo", label: "Logo", maxW: 220, maxH: 220, q: 0.82, png: true });
+    bindTbAsset({ fileId: "tb-wm-file", clearId: "tb-wm-clear", key: "watermarkImgSrc", label: "Watermark Image", maxW: 320, maxH: 320, q: 0.72, png: true });
+    bindTbAsset({ fileId: "tb-top-banner-file", urlId: "tb-top-banner-url", clearId: "tb-top-banner-clear", thumbId: "tb-top-banner-thumb", key: "topBannerSrc", empty: "None", label: "Top Banner", maxW: 960, maxH: 340, q: 0.74 });
+    bindTbAsset({ fileId: "tb-bottom-banner-file", urlId: "tb-bottom-banner-url", clearId: "tb-bottom-banner-clear", thumbId: "tb-bottom-banner-thumb", key: "bottomBannerSrc", empty: "None", label: "Bottom Banner", maxW: 960, maxH: 340, q: 0.74 });
+    bindTbAsset({ fileId: "tb-footer-pic-file", clearId: "tb-footer-pic-clear", thumbId: "tb-footer-pic-thumb", key: "footerPicSrc", empty: "No Pic", label: "Footer Pic", maxW: 180, maxH: 180, q: 0.78, png: true });
+
+    if (tbId("tb-wm-opacity")) {
+        tbId("tb-wm-opacity").addEventListener("input", () => {
+            if (tbId("tb-wm-op-val")) tbId("tb-wm-op-val").textContent = `${Math.round(Number(tbId("tb-wm-opacity").value) * 100)}%`;
+            if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+        });
+    }
+
+    if (tbId("tb-insert-img-btn")) {
+        tbId("tb-insert-img-btn").addEventListener("click", async () => {
+            const fEl = tbId("tb-topic-img-file");
+            const uEl = tbId("tb-topic-img-url");
+            const cEl = tbId("tb-topic-img-caption");
+            const lEl = tbId("tb-topic-img-layout");
+            const layout = lEl ? lEl.value : "below";
+            const caption = cEl ? cEl.value.trim() : "";
+            let src = "";
+            if (fEl && fEl.files && fEl.files[0] && NR && NR.compressImageFile) {
+                try {
+                    const comp = await NR.compressImageFile(fEl.files[0], { maxWidth: 640, maxHeight: 640, quality: 0.72 });
+                    src = comp.dataUrl;
+                    showToast(`Topic pic compressed (${comp.approxKb} KB) & inserted!`);
+                } catch (err) {
+                    showToast("Invalid image file.", true);
+                    return;
+                }
+            } else if (uEl && uEl.value.trim()) {
+                src = uEl.value.trim();
+            } else {
+                showToast("कृपया पहले Topic image चुनें या URL डालें।", true);
+                return;
+            }
+            const imgId = `img${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 4)}`;
+            tbMediaImages.push({ id: imgId, src, caption, layout });
+            renderTbMediaChips();
+            const tok = `\n[[IMG:${imgId}|${layout}|${caption}]]\n`;
+            if (noteTextArea) {
+                const start = noteTextArea.selectionStart || noteTextArea.value.length;
+                noteTextArea.value = noteTextArea.value.slice(0, start) + tok + noteTextArea.value.slice(start);
+                noteTextArea.focus();
+            }
+            if (fEl) fEl.value = "";
+            if (uEl) uEl.value = "";
+            if (cEl) cEl.value = "";
+            if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+        });
+    }
+
+    if (tbId("tb-save-default-branding-btn")) {
+        tbId("tb-save-default-branding-btn").addEventListener("click", () => {
+            data.noteBranding = collectTbMeta();
+            if (persist()) {
+                showToast("Default Branding saved for all future Notes!");
+            }
+        });
     }
 
     const tbLivePreviewBtn = document.getElementById("tb-live-preview-btn");
@@ -3405,7 +3655,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const tbLoadSampleBtn = document.getElementById("tb-load-sample-btn");
     if (tbLoadSampleBtn) {
         tbLoadSampleBtn.addEventListener("click", () => {
-            if (window.DJCCNoteRenderer) {
+            if (NR) {
                 if (!document.getElementById("note-title").value.trim()) {
                     document.getElementById("note-title").value = "यूरोप में राष्ट्रवाद";
                 }
@@ -3415,7 +3665,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!document.getElementById("note-meta-class").value.trim()) {
                     document.getElementById("note-meta-class").value = "Class - 10th";
                 }
-                noteTextArea.value = window.DJCCNoteRenderer.SAMPLE_CHAPTER_TEXT;
+                noteTextArea.value = NR.SAMPLE_CHAPTER_TEXT;
                 tbInlinePreviewWrap.style.display = "block";
                 refreshInlineTextbookPreview();
                 showToast("Sample textbook chapter loaded!");
@@ -3444,14 +3694,18 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    [noteTextArea, document.getElementById("note-title"), document.getElementById("note-meta-institute"),
-        document.getElementById("note-meta-subject"), document.getElementById("note-meta-class"),
-        document.getElementById("note-meta-chapter"), document.getElementById("note-meta-columns"),
-        document.getElementById("note-meta-watermark")].forEach(el => {
+    [noteTextArea, tbId("note-title"), tbId("note-meta-institute"),
+        tbId("note-meta-subject"), tbId("note-meta-class"),
+        tbId("note-meta-chapter"), tbId("note-meta-columns"),
+        tbId("note-meta-heading-style"), tbId("note-meta-font"),
+        tbId("note-meta-size"), tbId("note-meta-watermark"),
+        tbId("note-meta-show-logo"), tbId("tb-wm-text"),
+        tbId("tb-wm-use-logo"), tbId("tb-wm-angle"),
+        tbId("tb-footer-link"), tbId("tb-footer-contact")].forEach(el => {
         if (!el) return;
         const ev = (el.tagName === "SELECT" || el.type === "checkbox") ? "change" : "input";
         el.addEventListener(ev, () => {
-            if (tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
+            if (tbInlinePreviewWrap && tbInlinePreviewWrap.style.display === "block") refreshInlineTextbookPreview();
         });
     });
 

@@ -10,13 +10,13 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Hind:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Rozha+One&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
 
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Textbook Print Stylesheet -->
-    <link rel="stylesheet" href="css/note-book.css?v=20261231">
+    <link rel="stylesheet" href="css/note-book.css?v=20261231b">
 
     <style>
         body {
@@ -115,11 +115,17 @@
             </div>
         </div>
         <div class="rt-actions">
+            <div style="display:flex;align-items:center;gap:4px;background:rgba(255,255,255,0.1);padding:3px 6px;border-radius:8px;">
+                <button type="button" class="rt-btn" id="rt-size-dec" style="background:rgba(255,255,255,0.16);color:#fff;padding:4px 8px;" title="Smaller Text">A-</button>
+                <span id="rt-size-label" style="font-size:0.74rem;font-weight:800;min-width:44px;text-align:center;">13px</span>
+                <button type="button" class="rt-btn" id="rt-size-inc" style="background:rgba(255,255,255,0.16);color:#fff;padding:4px 8px;" title="Larger Text">A+</button>
+            </div>
+            <select id="rt-font-select" style="border:none;border-radius:8px;padding:7px 8px;font-size:0.8rem;font-weight:700;background:#1e293b;color:#fff;font-family:inherit;cursor:pointer;"></select>
             <button type="button" class="rt-btn rt-btn-print" id="rt-print-btn">
                 <i class="fas fa-print"></i> Print / Save PDF
             </button>
             <button type="button" class="rt-btn rt-btn-dl" id="rt-dl-btn">
-                <i class="fas fa-download"></i> Download .txt
+                <i class="fas fa-download"></i> .txt
             </button>
             <a href="index.html#notes-hub" class="rt-btn rt-btn-back">
                 <i class="fas fa-arrow-left"></i> Back
@@ -136,7 +142,7 @@
     </main>
 
     <script src="js/data.js?v=20261231"></script>
-    <script src="js/note-renderer.js?v=20261231"></script>
+    <script src="js/note-renderer.js?v=20261231b"></script>
     <script>
         (async function () {
             var params = new URLSearchParams(window.location.search);
@@ -165,7 +171,41 @@
             titleEl.textContent = note.title;
             subEl.textContent = hier;
 
-            root.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(note);
+            var NR = window.DJCCNoteRenderer;
+            var merged = NR.mergeMeta ? NR.mergeMeta(data.noteBranding, note.meta) : (note.meta || {});
+            var sizes = NR.SIZE_OPTIONS || [{ id: 'sm', px: 13 }];
+            var fonts = NR.FONT_OPTIONS || [{ id: 'noto', label: 'Noto Sans Hindi' }];
+            var sizeIdx = 1;
+            for (var si = 0; si < sizes.length; si++) {
+                if (sizes[si].id === merged.textSize) { sizeIdx = si; break; }
+            }
+            var activeFont = merged.fontFamily || 'noto';
+
+            var fontSel = document.getElementById('rt-font-select');
+            fontSel.innerHTML = fonts.map(function (f) {
+                return '<option value="' + f.id + '"' + (f.id === activeFont ? ' selected' : '') + '>' + f.label + '</option>';
+            }).join('');
+
+            function renderCurrent() {
+                var sz = sizes[sizeIdx] || sizes[0];
+                document.getElementById('rt-size-label').textContent = sz.px + 'px';
+                root.innerHTML = NR.buildTextbookHtml(note, data.noteBranding, {
+                    textSize: sz.id,
+                    fontFamily: activeFont
+                });
+            }
+            renderCurrent();
+
+            document.getElementById('rt-size-dec').addEventListener('click', function () {
+                if (sizeIdx > 0) { sizeIdx--; renderCurrent(); }
+            });
+            document.getElementById('rt-size-inc').addEventListener('click', function () {
+                if (sizeIdx < sizes.length - 1) { sizeIdx++; renderCurrent(); }
+            });
+            fontSel.addEventListener('change', function () {
+                activeFont = fontSel.value;
+                renderCurrent();
+            });
 
             document.getElementById('rt-print-btn').addEventListener('click', function () {
                 window.print();

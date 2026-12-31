@@ -10,14 +10,14 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Hind:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Rozha+One&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
 
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Admin Stylesheet -->
-    <link rel="stylesheet" href="css/admin.css?v=20261231">
-    <link rel="stylesheet" href="css/note-book.css?v=20261231">
+    <link rel="stylesheet" href="css/admin.css?v=20261231b">
+    <link rel="stylesheet" href="css/note-book.css?v=20261231b">
 </head>
 
 <body>
@@ -345,9 +345,123 @@
                                     </div>
                                 </div>
 
+                                <div class="form-grid-3" style="margin-top:6px;">
+                                    <div class="form-field">
+                                        <label for="note-meta-heading-style">3D Institute Heading Style</label>
+                                        <select id="note-meta-heading-style"></select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="note-meta-font">Note Font (फ़ॉन्ट)</label>
+                                        <select id="note-meta-font"></select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="note-meta-size">Text Size (छोटा–बड़ा)</label>
+                                        <select id="note-meta-size"></select>
+                                    </div>
+                                </div>
+
                                 <label class="check-pill" style="align-self:flex-start;">
-                                    <input type="checkbox" id="note-meta-watermark" checked> Show Coaching Logo Watermark behind every page
+                                    <input type="checkbox" id="note-meta-watermark" checked> Show Coaching Logo / Text Watermark behind every page
                                 </label>
+
+                                <!-- Collapsible Branding Studio (Logo, Watermark, Top/Bottom Banners, Footer Pic & Link) -->
+                                <details class="tb-brand-details" id="tb-brand-details">
+                                    <summary>
+                                        <span><i class="fas fa-wand-magic-sparkles"></i> Logo, Watermark, First/Last Page Banners &amp; Footer Branding</span>
+                                        <small>Click to open/close</small>
+                                    </summary>
+                                    <div class="tb-brand-body">
+                                        <div class="form-grid-2">
+                                            <div class="tb-brand-card">
+                                                <div class="tb-brand-title"><i class="fas fa-image text-primary"></i> Institute Logo (Header)</div>
+                                                <label class="check-pill" style="margin-bottom:6px;">
+                                                    <input type="checkbox" id="note-meta-show-logo" checked> Header में Logo दिखाएँ
+                                                </label>
+                                                <div class="tb-asset-row">
+                                                    <div class="tb-asset-thumb" id="tb-logo-thumb">Logo</div>
+                                                    <div style="flex:1;min-width:150px;">
+                                                        <input type="file" id="tb-logo-file" accept="image/*" style="width:100%;font-size:0.76rem;margin-bottom:4px;">
+                                                        <div class="input-with-btn">
+                                                            <input type="text" id="tb-logo-url" placeholder="Logo path / URL" style="font-size:0.76rem;">
+                                                            <button type="button" class="btn btn-outline btn-sm" id="tb-logo-clear">Clear</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="tb-brand-card">
+                                                <div class="tb-brand-title"><i class="fas fa-shield-halved text-primary"></i> Watermark Controls</div>
+                                                <div class="form-grid-2 compact">
+                                                    <input type="text" id="tb-wm-text" placeholder="Watermark Text">
+                                                    <select id="tb-wm-angle">
+                                                        <option value="-28">Diagonal (-28°)</option>
+                                                        <option value="0">Straight (0°)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="tb-asset-row" style="margin-top:6px;">
+                                                    <label class="check-pill"><input type="checkbox" id="tb-wm-use-logo" checked> Logo use करें</label>
+                                                    <label style="font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:5px;">
+                                                        Opacity: <input type="range" id="tb-wm-opacity" min="0.04" max="0.25" step="0.01" value="0.09" style="width:85px;">
+                                                        <span id="tb-wm-op-val">9%</span>
+                                                    </label>
+                                                </div>
+                                                <div class="input-with-btn" style="margin-top:6px;">
+                                                    <input type="file" id="tb-wm-file" accept="image/*" style="font-size:0.75rem;">
+                                                    <button type="button" class="btn btn-outline btn-sm" id="tb-wm-clear" style="white-space:nowrap;">Clear Img</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-grid-2">
+                                            <div class="tb-brand-card">
+                                                <div class="tb-brand-title"><i class="fas fa-panorama text-primary"></i> First Page Top Banner</div>
+                                                <div class="tb-asset-row">
+                                                    <div class="tb-asset-thumb banner" id="tb-top-banner-thumb">None</div>
+                                                    <div style="flex:1;min-width:150px;">
+                                                        <input type="file" id="tb-top-banner-file" accept="image/*" style="width:100%;font-size:0.76rem;margin-bottom:4px;">
+                                                        <div class="input-with-btn">
+                                                            <input type="text" id="tb-top-banner-url" placeholder="Banner URL" style="font-size:0.76rem;">
+                                                            <button type="button" class="btn btn-outline btn-sm" id="tb-top-banner-clear">Clear</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="tb-brand-card">
+                                                <div class="tb-brand-title"><i class="fas fa-panorama text-primary"></i> Last Page Bottom Banner</div>
+                                                <div class="tb-asset-row">
+                                                    <div class="tb-asset-thumb banner" id="tb-bottom-banner-thumb">None</div>
+                                                    <div style="flex:1;min-width:150px;">
+                                                        <input type="file" id="tb-bottom-banner-file" accept="image/*" style="width:100%;font-size:0.76rem;margin-bottom:4px;">
+                                                        <div class="input-with-btn">
+                                                            <input type="text" id="tb-bottom-banner-url" placeholder="Banner URL" style="font-size:0.76rem;">
+                                                            <button type="button" class="btn btn-outline btn-sm" id="tb-bottom-banner-clear">Clear</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="tb-brand-card">
+                                            <div class="tb-brand-title"><i class="fas fa-shoe-prints text-primary"></i> Footer Branding (Website Link, Contact &amp; Footer Pic)</div>
+                                            <div class="form-grid-3">
+                                                <input type="text" id="tb-footer-link" placeholder="https://divyajyoticoaching.com">
+                                                <input type="text" id="tb-footer-contact" placeholder="9931922883 / 7856094083">
+                                                <div class="tb-asset-row">
+                                                    <div class="tb-asset-thumb" id="tb-footer-pic-thumb">No Pic</div>
+                                                    <div style="flex:1;min-width:120px;">
+                                                        <input type="file" id="tb-footer-pic-file" accept="image/*" style="width:100%;font-size:0.74rem;margin-bottom:3px;">
+                                                        <button type="button" class="btn btn-outline btn-sm" id="tb-footer-pic-clear">Clear Pic</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                            <button type="button" class="btn btn-outline btn-sm" id="tb-save-default-branding-btn">
+                                                <i class="fas fa-floppy-disk"></i> Save as Default Branding (सभी नए Notes के लिए)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </details>
 
                                 <!-- Quick Formatting Toolbar -->
                                 <div class="tb-toolbar" id="tb-toolbar">
@@ -363,8 +477,29 @@
                                 <label for="note-content-text">Full Note Content (Text Format — Hindi/English) *</label>
                                 <textarea id="note-content-text" rows="12" placeholder="# यूरोप एवं राष्ट्रवाद का अर्थ :-&#10;- यूरोप :- यूरोप एक महादेश है...&#10;- 1789 ई० की फ्रांसीसी क्रांति...&#10;&#10;---page---&#10;&#10;भाग 2 :- महत्वपूर्ण वस्तुनिष्ठ प्रश्न&#10;इटली एवं जर्मनी किस महादेश में आते हैं? [2019]&#10;उत्तर:- यूरोप"></textarea>
                                 <small class="field-help">
-                                    Shortcut Guide: <code># Heading</code> = Colored Pill | <code>- Key :- text</code> = Orange arrow + Yellow Key Pill | <code>★ Box</code> = Dark Subheading | <code>&gt; Quote</code> = Yellow Box | <code>| a | b |</code> = Table | <code>---page---</code> = Next A4 Page | <code>10^8, H2O, sqrt(2)</code> = Auto Science Format!
+                                    Shortcut Guide: <code># Heading</code> = Colored Pill | <code>- Key :- text</code> = Orange arrow + Yellow Key Pill | <code>★ Box</code> = Dark Subheading | <code>&gt; Quote</code> = Yellow Box | <code>| a | b |</code> = Table | <code>---page---</code> = Next A4 Page | <code>[[IMG:id|below|caption]]</code> = Topic Pic | <code>10^8, H2O, sqrt(2)</code> = Auto Science Format!
                                 </small>
+
+                                <!-- Topic Image Inserter (Below / Right / Left of Topic) -->
+                                <div class="tb-img-inserter">
+                                    <div class="tb-brand-title" style="color:#0369a1;"><i class="fas fa-images"></i> Topic Image जोड़ें (Topic के नीचे या दाएँ/बाएँ बगल में Pic लगाएँ)</div>
+                                    <div class="form-grid-3">
+                                        <input type="file" id="tb-topic-img-file" accept="image/*" style="font-size:0.78rem;">
+                                        <input type="url" id="tb-topic-img-url" placeholder="या Image URL (https://...)">
+                                        <select id="tb-topic-img-layout">
+                                            <option value="below">Topic के नीचे (Below / Full)</option>
+                                            <option value="right">Topic के दाएँ बगल में (Side Right)</option>
+                                            <option value="left">Topic के बाएँ बगल में (Side Left)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-grid-2" style="margin-top:8px;align-items:center;">
+                                        <input type="text" id="tb-topic-img-caption" placeholder="Caption (उदा. चित्र 1: प्रकाश का परावर्तन)">
+                                        <button type="button" class="btn btn-primary btn-sm" id="tb-insert-img-btn">
+                                            <i class="fas fa-plus"></i> Insert Pic into Note
+                                        </button>
+                                    </div>
+                                    <div class="tb-media-chips" id="tb-media-chips"></div>
+                                </div>
 
                                 <!-- Inline Live Preview Area -->
                                 <div id="tb-inline-preview-wrap" class="tb-inline-preview-wrap" style="display:none;">
@@ -1166,8 +1301,8 @@
 
     <!-- Shared Data & Admin Script (cache-busted for mobile browsers) -->
     <script src="js/data.js?v=20261231"></script>
-    <script src="js/note-renderer.js?v=20261231"></script>
-    <script src="js/admin.js?v=20261231"></script>
+    <script src="js/note-renderer.js?v=20261231b"></script>
+    <script src="js/admin.js?v=20261231b"></script>
 </body>
 
 </html>

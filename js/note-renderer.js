@@ -63,7 +63,106 @@
         return `<table class="tb-table"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`;
     }
 
-    function renderPageContentHtml(pageText, startColorIndex) {
+    const FONT_OPTIONS = [
+        { id: 'noto', label: 'Noto Sans Hindi (Modern)' },
+        { id: 'hind', label: 'Hind (Clean Textbook)' },
+        { id: 'tiro', label: 'Tiro Devanagari (Classic Book)' },
+        { id: 'baloo', label: 'Baloo 2 (Bold Stylish)' },
+        { id: 'poppins', label: 'Poppins (English / Bilingual)' },
+        { id: 'serif', label: 'Georgia Serif (Print Classic)' }
+    ];
+
+    const SIZE_OPTIONS = [
+        { id: 'xs', label: 'Small (11.5px)', px: 11.5 },
+        { id: 'sm', label: 'Normal (13px)', px: 13 },
+        { id: 'md', label: 'Medium (14.8px)', px: 14.8 },
+        { id: 'lg', label: 'Large (17px)', px: 17 },
+        { id: 'xl', label: 'Largest (19.5px)', px: 19.5 }
+    ];
+
+    const HEADING_STYLES = [
+        { id: 'yellow-pill', label: 'Yellow Pill (Classic)' },
+        { id: '3d-gold', label: '3D Gold Royal' },
+        { id: '3d-ember', label: '3D Saffron Glow' },
+        { id: '3d-royal', label: '3D Blue Metallic' },
+        { id: '3d-emerald', label: '3D Emerald' },
+        { id: '3d-classic', label: '3D Classic Shadow' },
+        { id: 'clean', label: 'Clean Flat White' }
+    ];
+
+    const DEFAULT_BRANDING = {
+        instituteName: 'दिव्य ज्योति कोचिंग सेंटर',
+        headingStyle: '3d-gold',
+        fontFamily: 'noto',
+        textSize: 'sm',
+        logoSrc: 'images/djcc-logo.jpg',
+        showLogo: true,
+        showWatermark: true,
+        watermarkText: 'DIVYA JYOTI COACHING',
+        watermarkUseLogo: true,
+        watermarkImgSrc: '',
+        watermarkOpacity: 0.09,
+        watermarkAngle: -28,
+        topBannerSrc: '',
+        bottomBannerSrc: '',
+        footerLink: 'https://divyajyoticoaching.com',
+        footerContact: '9931922883 / 7856094083',
+        footerPicSrc: ''
+    };
+
+    function safeSrc(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^(https?:\/\/|data:image\/|images\/|\.\/images\/)/i.test(s)) return s;
+        return '';
+    }
+
+    function safeHref(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(s)) return 'https://' + s;
+        return '';
+    }
+
+    function mergeMeta(baseBranding, noteMeta, overrides) {
+        const out = Object.assign({}, DEFAULT_BRANDING);
+        if (baseBranding && typeof baseBranding === 'object') {
+            Object.keys(baseBranding).forEach(function (k) {
+                if (baseBranding[k] !== undefined && baseBranding[k] !== null) out[k] = baseBranding[k];
+            });
+        }
+        if (noteMeta && typeof noteMeta === 'object') {
+            Object.keys(noteMeta).forEach(function (k) {
+                if (noteMeta[k] !== undefined && noteMeta[k] !== null) out[k] = noteMeta[k];
+            });
+        }
+        if (overrides && typeof overrides === 'object') {
+            Object.keys(overrides).forEach(function (k) {
+                if (overrides[k] !== undefined && overrides[k] !== null) out[k] = overrides[k];
+            });
+        }
+        const op = Number(out.watermarkOpacity);
+        out.watermarkOpacity = isNaN(op) ? 0.09 : Math.max(0.03, Math.min(0.28, op));
+        const ang = Number(out.watermarkAngle);
+        out.watermarkAngle = isNaN(ang) ? -28 : ang;
+        return out;
+    }
+
+    function buildFigureHtml(imgObj, layoutOverride, captionOverride) {
+        if (!imgObj || !imgObj.src) return '';
+        const src = safeSrc(imgObj.src);
+        if (!src) return '';
+        let lay = String(layoutOverride || imgObj.layout || 'below').toLowerCase();
+        if (lay !== 'left' && lay !== 'right') lay = 'below';
+        const cap = captionOverride != null ? String(captionOverride).trim() : String(imgObj.caption || '').trim();
+        return `<figure class="tb-figure tb-fig-${lay}">` +
+            `<img src="${esc(src)}" alt="${esc(cap || 'Note Illustration')}">` +
+            (cap ? `<figcaption>${fmtRichInline(cap)}</figcaption>` : '') +
+            `</figure>`;
+    }
+
+    function renderPageContentHtml(pageText, startColorIndex, imgById, usedIds) {
         const lines = String(pageText || '').replace(/\r\n/g, '\n').split('\n');
         let html = '';
         let colorIdx = startColorIndex || 0;
@@ -75,6 +174,20 @@
             const trimmed = raw.trim();
 
             if (!trimmed) {
+                i++;
+                continue;
+            }
+
+            // Topic Image token: [[IMG:imgId|below|optional caption]]
+            const imgMatch = trimmed.match(/^\[\[IMG:([^|\]]+)(?:\|([^|\]]*))?(?:\|([^\]]*))?\]\]$/i);
+            if (imgMatch) {
+                const imgId = imgMatch[1].trim();
+                const lay = (imgMatch[2] || '').trim();
+                const cap = imgMatch[3] != null ? imgMatch[3].trim() : null;
+                if (imgById && imgById[imgId]) {
+                    if (usedIds) usedIds[imgId] = true;
+                    html += buildFigureHtml(imgById[imgId], lay || undefined, cap !== '' ? cap : undefined);
+                }
                 i++;
                 continue;
             }
@@ -162,31 +275,64 @@
 
     /**
      * Builds full multi-page textbook HTML from a note object.
-     * Supports note.meta: { instituteName, subjectLabel, classLabel, chapterNo, chapterTitle, columns, showWatermark }
+     * Backward-compatible with buildTextbookHtml(note) and supports optional baseBranding + overrides.
      */
-    function buildTextbookHtml(note) {
-        const meta = note.meta || {};
+    function buildTextbookHtml(note, baseBranding, overrides) {
+        const meta = mergeMeta(baseBranding, note && note.meta ? note.meta : null, overrides);
         const institute = meta.instituteName || 'दिव्य ज्योति कोचिंग सेंटर';
-        const subjectLabel = meta.subjectLabel || note.badge || 'Notes';
+        const subjectLabel = meta.subjectLabel || (note && note.badge) || 'Notes';
         const classLabel = meta.classLabel || 'Class - 10th';
         const chapterNo = String(meta.chapterNo || '').trim();
-        const chapterTitle = meta.chapterTitle || note.title || '';
-        const columns = meta.columns === 1 ? 'cols-1' : 'cols-2';
+        const chapterTitle = meta.chapterTitle || (note && note.title) || '';
+        const columns = Number(meta.columns) === 1 ? 'cols-1' : 'cols-2';
         const showWatermark = meta.showWatermark !== false;
+        const logoSrc = meta.showLogo !== false ? safeSrc(meta.logoSrc) : '';
+        const topBanner = safeSrc(meta.topBannerSrc);
+        const bottomBanner = safeSrc(meta.bottomBannerSrc);
+        const footerPic = safeSrc(meta.footerPicSrc);
+        const footerHref = safeHref(meta.footerLink);
+        const displayUrl = String(meta.footerLink || '').trim().replace(/^https?:\/\//i, '');
+        const headingCls = 'tb-hs-' + (meta.headingStyle || '3d-gold');
+        const fontCls = 'tb-font-' + (meta.fontFamily || 'noto');
+        const sizeCls = 'tb-size-' + (meta.textSize || 'sm');
 
-        // Split pages by explicit marker: ---page--- or ===PAGE=== or ---
-        const rawPages = String(note.contentText || '')
+        const mediaImgs = (note && Array.isArray(note.mediaImages)) ? note.mediaImages : [];
+        const imgById = {};
+        const usedIds = {};
+        mediaImgs.forEach(function (m) {
+            if (m && m.id) imgById[m.id] = m;
+        });
+
+        // Split pages by explicit marker: ---page--- or ===PAGE=== or [page]
+        const rawPages = String((note && note.contentText) || '')
             .split(/\n\s*(?:---page---|===page===|\[page\])\s*\n/i)
-            .map(p => p.trim())
+            .map(function (p) { return p.trim(); })
             .filter(Boolean);
 
         const pages = rawPages.length ? rawPages : [''];
         let runningColorIdx = 0;
 
-        const pagesHtml = pages.map((pageText, pIdx) => {
+        const pagesHtml = pages.map(function (pageText, pIdx) {
             const pageNum = pIdx + 1;
-            const rendered = renderPageContentHtml(pageText, runningColorIdx);
+            const rendered = renderPageContentHtml(pageText, runningColorIdx, imgById, usedIds);
             runningColorIdx = rendered.nextColorIndex;
+            let bodyContent = rendered.html;
+
+            // Append any unplaced uploaded topic images onto the last page so nothing is lost
+            if (pIdx === pages.length - 1) {
+                mediaImgs.forEach(function (m) {
+                    if (m && m.id && !usedIds[m.id] && m.src) {
+                        bodyContent += buildFigureHtml(m);
+                    }
+                });
+            }
+
+            const topBannerHtml = (pIdx === 0 && topBanner)
+                ? `<div class="tb-banner-strip tb-top-banner"><img src="${esc(topBanner)}" alt="First Page Top Banner"></div>`
+                : '';
+            const bottomBannerHtml = (pIdx === pages.length - 1 && bottomBanner)
+                ? `<div class="tb-banner-strip tb-bottom-banner"><img src="${esc(bottomBanner)}" alt="Last Page Bottom Banner"></div>`
+                : '';
 
             const bannerHtml = pIdx === 0 && chapterTitle ? `
                 <div class="tb-chapter-banner">
@@ -199,33 +345,101 @@
                 </div>
             ` : '';
 
-            const wmHtml = showWatermark ? `
-                <div class="tb-watermark">
-                    <img src="images/djcc-logo.jpg" alt="">
-                </div>
-            ` : '';
+            let wmHtml = '';
+            if (showWatermark) {
+                const wmImg = safeSrc(meta.watermarkImgSrc) || (meta.watermarkUseLogo !== false ? safeSrc(meta.logoSrc) : '');
+                const wmText = String(meta.watermarkText || '').trim();
+                if (wmImg || wmText) {
+                    wmHtml = `<div class="tb-watermark-custom">` +
+                        `<div class="tb-watermark-inner" style="opacity:${meta.watermarkOpacity};transform:rotate(${meta.watermarkAngle}deg);">` +
+                        (wmImg ? `<img src="${esc(wmImg)}" alt="">` : '') +
+                        (wmText ? `<span>${esc(wmText)}</span>` : '') +
+                        `</div></div>`;
+                }
+            }
 
             return `
                 <article class="tb-page">
                     ${wmHtml}
+                    ${topBannerHtml}
                     <div class="tb-page-header">
                         <div class="tb-header-left">${esc(subjectLabel)}</div>
-                        <div class="tb-header-center">${esc(institute)}</div>
+                        <div class="tb-header-center-wrap">
+                            ${logoSrc ? `<img class="tb-header-logo" src="${esc(logoSrc)}" alt="Logo">` : ''}
+                            <div class="tb-header-center ${esc(headingCls)}">${esc(institute)}</div>
+                        </div>
                         <div class="tb-header-right">${esc(classLabel)}</div>
                     </div>
                     ${bannerHtml}
                     <div class="tb-page-body ${columns}">
-                        ${rendered.html || '<p class="tb-para" style="color:#64748b;">यहाँ आपका नोट्स दिखाई देगा...</p>'}
+                        ${bodyContent || '<p class="tb-para" style="color:#64748b;">यहाँ आपका नोट्स दिखाई देगा...</p>'}
                     </div>
+                    ${bottomBannerHtml}
                     <div class="tb-page-footer">
-                        <span>${esc(institute)} • ${esc(classLabel)}</span>
-                        <span class="tb-footer-num">${pageNum}</span>
+                        <div class="tb-footer-brand">
+                            ${footerPic ? `<img class="tb-footer-pic" src="${esc(footerPic)}" alt="Institute Footer">` : ''}
+                            <div class="tb-footer-text">
+                                <span>${esc(institute)} • ${esc(classLabel)}</span>
+                                ${meta.footerContact ? `<span class="tb-footer-contact">${esc(meta.footerContact)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="tb-footer-right-group">
+                            ${footerHref ? `<a class="tb-footer-link" href="${esc(footerHref)}" target="_blank" rel="noopener noreferrer">🌐 ${esc(displayUrl || footerHref)}</a>` : ''}
+                            <span class="tb-footer-num">${pageNum}</span>
+                        </div>
                     </div>
                 </article>
             `;
         }).join('');
 
-        return `<div class="tb-pages-wrapper">${pagesHtml}</div>`;
+        return `<div class="tb-pages-wrapper ${esc(fontCls + ' ' + sizeCls)}">${pagesHtml}</div>`;
+    }
+
+    function compressImageFile(file, opts) {
+        const cfg = opts || {};
+        const maxWidth = Number(cfg.maxWidth || 720);
+        const maxHeight = Number(cfg.maxHeight || 720);
+        const quality = Number(cfg.quality || 0.72);
+        const keepPng = Boolean(cfg.keepPng && file && /png$/i.test(file.type || file.name || ''));
+
+        return new Promise(function (resolve, reject) {
+            if (!file) {
+                reject(new Error('No file selected'));
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const w = img.width || 1;
+                    const h = img.height || 1;
+                    const scale = Math.min(1, maxWidth / w, maxHeight / h);
+                    const tw = Math.max(1, Math.round(w * scale));
+                    const th = Math.max(1, Math.round(h * scale));
+                    const canvas = global.document.createElement('canvas');
+                    canvas.width = tw;
+                    canvas.height = th;
+                    const ctx = canvas.getContext('2d');
+                    if (!keepPng) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, tw, th);
+                    }
+                    ctx.drawImage(img, 0, 0, tw, th);
+                    const mime = keepPng ? 'image/png' : 'image/jpeg';
+                    const dataUrl = canvas.toDataURL(mime, quality);
+                    resolve({
+                        dataUrl: dataUrl,
+                        width: tw,
+                        height: th,
+                        approxKb: Math.round((dataUrl.length * 3) / 4 / 1024)
+                    });
+                };
+                img.onerror = function () { reject(new Error('Invalid image file')); };
+                img.src = ev.target.result;
+            };
+            reader.onerror = function () { reject(new Error('Could not read file')); };
+            reader.readAsDataURL(file);
+        });
     }
 
     const SAMPLE_CHAPTER_TEXT = `# यूरोप एवं राष्ट्रवाद का अर्थ :-
@@ -272,6 +486,12 @@
 उत्तर:- बिस्मार्क`;
 
     global.DJCCNoteRenderer = {
+        FONT_OPTIONS,
+        SIZE_OPTIONS,
+        HEADING_STYLES,
+        DEFAULT_BRANDING,
+        mergeMeta,
+        compressImageFile,
         buildTextbookHtml,
         SAMPLE_CHAPTER_TEXT
     };

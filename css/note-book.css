@@ -40,7 +40,10 @@
 /* Watermark behind page content */
 .tb-watermark {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -471,8 +474,319 @@
     .tb-part-tag,
     .tb-table th,
     .tb-page-footer,
-    .tb-footer-num {
+    .tb-footer-num,
+    .tb-top-banner,
+    .tb-bottom-banner,
+    .tb-figure {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
 }
+
+/* ==========================================================================
+   Enhanced Textbook Notes Designer v2:
+   3D Institute Heading Styles, Logo, Custom Watermark, Top/Bottom Banners,
+   Topic Images (Below/Right/Left), Branded Footer, Fonts & Small-Largest Size
+   ========================================================================== */
+
+/* Font Presets */
+.tb-pages-wrapper.tb-font-noto { font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif; }
+.tb-pages-wrapper.tb-font-hind { font-family: 'Hind', 'Noto Sans Devanagari', sans-serif; }
+.tb-pages-wrapper.tb-font-tiro { font-family: 'Tiro Devanagari Hindi', Georgia, serif; }
+.tb-pages-wrapper.tb-font-baloo { font-family: 'Baloo 2', 'Noto Sans Devanagari', sans-serif; }
+.tb-pages-wrapper.tb-font-poppins { font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif; }
+.tb-pages-wrapper.tb-font-serif { font-family: Georgia, 'Tiro Devanagari Hindi', serif; }
+
+.tb-pages-wrapper .tb-page-body,
+.tb-pages-wrapper .tb-para,
+.tb-pages-wrapper .tb-bullet,
+.tb-pages-wrapper .tb-qa-q,
+.tb-pages-wrapper .tb-qa-a,
+.tb-pages-wrapper .tb-table {
+    font-family: inherit;
+}
+
+/* Text Size Presets (Small -> Largest) */
+.tb-pages-wrapper.tb-size-xs .tb-page-body { font-size: 11.5px; line-height: 1.5; }
+.tb-pages-wrapper.tb-size-sm .tb-page-body { font-size: 13px; line-height: 1.56; }
+.tb-pages-wrapper.tb-size-md .tb-page-body { font-size: 14.8px; line-height: 1.62; }
+.tb-pages-wrapper.tb-size-lg .tb-page-body { font-size: 17px; line-height: 1.68; }
+.tb-pages-wrapper.tb-size-xl .tb-page-body { font-size: 19.5px; line-height: 1.72; }
+
+/* First-Page Top Banner & Last-Page Bottom Banner */
+.tb-banner-strip {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    line-height: 0;
+    background: #f8fafc;
+    overflow: hidden;
+}
+
+.tb-top-banner {
+    border-bottom: 2.5px solid #facc15;
+}
+
+.tb-bottom-banner {
+    border-top: 2.5px solid #facc15;
+}
+
+.tb-banner-strip img {
+    width: 100%;
+    max-height: 210px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Logo inside Navy Header */
+.tb-header-center-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.tb-header-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #facc15;
+    object-fit: contain;
+    padding: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* 3D Institute Name Heading Style Choices */
+.tb-header-center.tb-hs-yellow-pill {
+    /* preserves original 0bb6aac yellow pill style */
+}
+
+.tb-header-center.tb-hs-3d-gold,
+.tb-header-center.tb-hs-3d-ember,
+.tb-header-center.tb-hs-3d-royal,
+.tb-header-center.tb-hs-3d-emerald,
+.tb-header-center.tb-hs-3d-classic,
+.tb-header-center.tb-hs-clean {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 2px 6px !important;
+    font-family: 'Outfit', 'Rozha One', 'Baloo 2', 'Noto Sans Devanagari', sans-serif;
+    font-size: 1.28rem;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+}
+
+.tb-header-center.tb-hs-3d-gold {
+    color: #fde047 !important;
+    text-shadow:
+        0 1px 0 #b45309,
+        0 2px 0 #92400e,
+        0 3px 0 #78350f,
+        0 4px 0 #451a03,
+        0 6px 12px rgba(0, 0, 0, 0.55);
+}
+
+.tb-header-center.tb-hs-3d-ember {
+    color: #ffffff !important;
+    text-shadow:
+        0 1px 0 #fdba74,
+        0 2px 0 #fb923c,
+        0 3px 0 #ea580c,
+        0 4px 0 #9a3412,
+        0 6px 12px rgba(0, 0, 0, 0.6);
+}
+
+.tb-header-center.tb-hs-3d-royal {
+    color: #e0f2fe !important;
+    text-shadow:
+        0 1px 0 #7dd3fc,
+        0 2px 0 #38bdf8,
+        0 3px 0 #0284c7,
+        0 4px 0 #0369a1,
+        0 6px 12px rgba(0, 0, 0, 0.55);
+}
+
+.tb-header-center.tb-hs-3d-emerald {
+    color: #ecfdf5 !important;
+    text-shadow:
+        0 1px 0 #6ee7b7,
+        0 2px 0 #34d399,
+        0 3px 0 #059669,
+        0 4px 0 #047857,
+        0 6px 12px rgba(0, 0, 0, 0.55);
+}
+
+.tb-header-center.tb-hs-3d-classic {
+    color: #ffffff !important;
+    text-shadow:
+        1px 1px 0 rgba(0, 0, 0, 0.45),
+        2px 2px 0 rgba(0, 0, 0, 0.35),
+        3px 3px 7px rgba(0, 0, 0, 0.5);
+}
+
+.tb-header-center.tb-hs-clean {
+    color: #ffffff !important;
+    text-shadow: none;
+}
+
+/* Custom Watermark Overlay (supports Logo + Text + Opacity + Angle) */
+.tb-watermark-custom {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.tb-watermark-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    user-select: none;
+}
+
+.tb-watermark-inner img {
+    width: 240px;
+    height: 240px;
+    max-width: 60%;
+    object-fit: contain;
+    filter: grayscale(15%);
+}
+
+.tb-watermark-inner span {
+    font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: #0b1b40;
+    white-space: nowrap;
+}
+
+/* Topic Embedded Figures (Below / Right / Left of Topic) */
+.tb-figure {
+    margin: 8px auto;
+    padding: 5px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    text-align: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.tb-figure img {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 5px;
+    object-fit: contain;
+}
+
+.tb-figure figcaption {
+    margin-top: 4px;
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.3;
+}
+
+.tb-fig-below {
+    width: 100%;
+    clear: both;
+}
+
+.tb-fig-right {
+    float: right;
+    width: 46%;
+    max-width: 190px;
+    margin: 2px 0 8px 10px;
+}
+
+.tb-fig-left {
+    float: left;
+    width: 46%;
+    max-width: 190px;
+    margin: 2px 10px 8px 0;
+}
+
+/* Enhanced Footer (Pic + Institute Name + Contact + Website Link + Page #) */
+.tb-footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.tb-footer-pic {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid #facc15;
+    background: #fff;
+    flex-shrink: 0;
+}
+
+.tb-footer-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.tb-footer-contact {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+.tb-footer-right-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.tb-footer-link {
+    color: #fde047;
+    text-decoration: none;
+    font-size: 0.68rem;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+@media (max-width: 720px) {
+    .tb-fig-right,
+    .tb-fig-left {
+        float: none;
+        width: 100%;
+        max-width: 100%;
+        margin: 8px auto;
+    }
+    .tb-page-footer {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 10px;
+    }
+    .tb-watermark-inner span {
+        font-size: 1.25rem;
+    }
+}
+

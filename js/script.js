@@ -867,7 +867,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (badgeLabel === "Text Note" && window.DJCCNoteRenderer) {
             notePreviewBody.classList.add("text-mode");
-            notePreviewBody.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(item);
+            notePreviewBody.innerHTML = window.DJCCNoteRenderer.buildTextbookHtml(item, data.noteBranding);
         } else {
             notePreviewBody.classList.add("text-mode");
             notePreviewBody.innerHTML = `<div class="text-reader-content">${formatReadableText(item.contentText || "")}</div>`;

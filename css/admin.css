@@ -1794,3 +1794,121 @@ h1, h2, h3, h4 {
     overflow-y: auto;
     padding: 10px;
 }
+
+.tb-brand-details {
+    background: #fffaf5;
+    border: 1.5px solid #fed7aa;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.tb-brand-details summary {
+    padding: 10px 14px;
+    background: #fff7ed;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #9a3412;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid #fed7aa;
+}
+
+.tb-brand-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.tb-brand-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tb-brand-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.tb-brand-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #0b132b;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tb-asset-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tb-asset-thumb {
+    width: 52px;
+    height: 38px;
+    border-radius: 6px;
+    border: 1.5px dashed #cbd5e1;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #94a3b8;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.tb-asset-thumb.banner {
+    width: 96px;
+}
+
+.tb-asset-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.tb-img-inserter {
+    margin-top: 8px;
+    background: #f0f9ff;
+    border: 1.5px dashed #7dd3fc;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.tb-media-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tb-media-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #fff;
+    border: 1px solid #bae6fd;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 0.74rem;
+}
+
+.tb-media-chip img {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
