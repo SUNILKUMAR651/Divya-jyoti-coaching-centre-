@@ -4798,3 +4798,85 @@ html, body {
     }
 }
 
+/* ==========================================================================
+   Ambient Blurred Dual-Layer Backdrop for Portrait & Ultra-Wide Photos
+   (Keeps heads & people 100% uncropped with a stylish glowing background!)
+   ========================================================================== */
+.hero-slide::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: radial-gradient(circle at center, rgba(11, 19, 43, 0.08) 38%, rgba(11, 19, 43, 0.58) 100%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.gallery-item-ambient {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0b132b 0%, #1c2541 55%, #3a1f0d 100%);
+    padding: 8px;
+}
+
+.gallery-item-ambient .gallery-bg {
+    position: absolute;
+    top: -18px;
+    right: -18px;
+    bottom: -18px;
+    left: -18px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: blur(18px) brightness(0.56) saturate(1.28);
+    transform: scale(1.12);
+    z-index: 0;
+    transition: transform 0.5s ease;
+}
+
+.gallery-item-ambient::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: linear-gradient(160deg, rgba(11, 19, 43, 0.35) 0%, rgba(255, 107, 0, 0.16) 50%, rgba(11, 19, 43, 0.45) 100%);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.gallery-item-ambient > img {
+    position: relative;
+    z-index: 2;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain !important;
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+}
+
+.gallery-item-ambient:hover > img {
+    transform: scale(1.04);
+}
+
+.gallery-item-ambient:hover .gallery-bg {
+    transform: scale(1.18);
+}
+
+.gallery-item-ambient .gallery-overlay {
+    z-index: 3;
+}
+
+.gallery-item-face > img {
+    object-position: center 18%;
+}
+
+
