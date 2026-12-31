@@ -22,10 +22,172 @@
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    /**
+     * Finds the matching closing brace `}` starting at index `openPos` (where str[openPos] === '{').
+     */
+    function findMatchingBrace(str, openPos) {
+        let depth = 0;
+        for (let i = openPos; i < str.length; i++) {
+            if (str[i] === '{') depth++;
+            else if (str[i] === '}') {
+                depth--;
+                if (depth === 0) return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Converts LaTeX math/text expressions (including Hindi inside \text{}) into clean,
+     * print-ready textbook HTML with stacked fractions, square roots, powers, and symbols.
+     */
+    function renderLatexExpr(rawLatex) {
+        let s = String(rawLatex || '').trim();
+
+        const cmdMap = {
+            '\\times': '×', '\\div': '÷', '\\cdot': '·', '\\pm': '±', '\\mp': '∓',
+            '\\neq': '≠', '\\ne': '≠', '\\leq': '≤', '\\le': '≤', '\\geq': '≥', '\\ge': '≥',
+            '\\approx': '≈', '\\equiv': '≡', '\\propto': '∝', '\\infty': '∞',
+            '\\rightarrow': '→', '\\to': '→', '\\leftarrow': '←', '\\Rightarrow': '⇒',
+            '\\Leftrightarrow': '⇔', '\\rightleftharpoons': '⇌',
+            '\\circ': '°', '\\degree': '°', '\\angle': '∠', '\\triangle': '△',
+            '\\perp': '⊥', '\\parallel': '∥', '\\therefore': '∴', '\\because': '∵',
+            '\\pi': 'π', '\\theta': 'θ', '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ',
+            '\\delta': 'δ', '\\Delta': 'Δ', '\\lambda': 'λ', '\\mu': 'μ', '\\omega': 'ω',
+            '\\Omega': 'Ω', '\\sigma': 'σ', '\\phi': 'φ', '\\rho': 'ρ', '\\eta': 'η',
+            '\\sum': '∑', '\\int': '∫', '\\partial': '∂',
+            '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\cot': 'cot',
+            '\\sec': 'sec', '\\csc': 'csc', '\\log': 'log', '\\ln': 'ln',
+            '\\left': '', '\\right': '', '\\quad': ' &nbsp; ', '\\qquad': ' &nbsp;&nbsp; ',
+            '\\,': ' ', '\\;': ' ', '\\!': ''
+        };
+
+        s = esc(s);
+
+        function processStructured(input) {
+            let out = '';
+            let i = 0;
+            while (i < input.length) {
+                if (input.startsWith('\\frac{', i) || input.startsWith('\\dfrac{', i) || input.startsWith('\\tfrac{', i)) {
+                    const brace1 = input.indexOf('{', i);
+                    const end1 = findMatchingBrace(input, brace1);
+                    if (end1 !== -1 && input[end1 + 1] === '{') {
+                        const brace2 = end1 + 1;
+                        const end2 = findMatchingBrace(input, brace2);
+                        if (end2 !== -1) {
+                            const num = processStructured(input.slice(brace1 + 1, end1));
+                            const den = processStructured(input.slice(brace2 + 1, end2));
+                            out += `<span class="tb-frac"><span class="tb-frac-num">${num}</span><span class="tb-frac-den">${den}</span></span>`;
+                            i = end2 + 1;
+                            continue;
+                        }
+                    }
+                }
+                if (input.startsWith('\\sqrt[', i)) {
+                    const brEnd = input.indexOf(']', i + 6);
+                    if (brEnd !== -1 && input[brEnd + 1] === '{') {
+                        const brace = brEnd + 1;
+                        const end = findMatchingBrace(input, brace);
+                        if (end !== -1) {
+                            const rootIdx = processStructured(input.slice(i + 6, brEnd));
+                            const body = processStructured(input.slice(brace + 1, end));
+                            out += `<span class="tb-sqrt"><sup class="tb-sqrt-idx">${rootIdx}</sup><span class="tb-sqrt-rad">√</span><span class="tb-sqrt-body">${body}</span></span>`;
+                            i = end + 1;
+                            continue;
+                        }
+                    }
+                }
+                if (input.startsWith('\\sqrt{', i)) {
+                    const brace = input.indexOf('{', i);
+                    const end = findMatchingBrace(input, brace);
+                    if (end !== -1) {
+                        const body = processStructured(input.slice(brace + 1, end));
+                        out += `<span class="tb-sqrt"><span class="tb-sqrt-rad">√</span><span class="tb-sqrt-body">${body}</span></span>`;
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                if (input.startsWith('\\text{', i) || input.startsWith('\\mathrm{', i) || input.startsWith('\\operatorname{', i)) {
+                    const brace = input.indexOf('{', i);
+                    const end = findMatchingBrace(input, brace);
+                    if (end !== -1) {
+                        const inner = processStructured(input.slice(brace + 1, end));
+                        out += `<span class="tb-math-text">${inner}</span>`;
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                if (input.startsWith('\\textbf{', i) || input.startsWith('\\mathbf{', i)) {
+                    const brace = input.indexOf('{', i);
+                    const end = findMatchingBrace(input, brace);
+                    if (end !== -1) {
+                        const inner = processStructured(input.slice(brace + 1, end));
+                        out += `<strong>${inner}</strong>`;
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                if ((input[i] === '^' || input[i] === '_') && input[i + 1] === '{') {
+                    const tag = input[i] === '^' ? 'sup' : 'sub';
+                    const end = findMatchingBrace(input, i + 1);
+                    if (end !== -1) {
+                        const inner = processStructured(input.slice(i + 2, end));
+                        out += `<${tag}>${inner}</${tag}>`;
+                        i = end + 1;
+                        continue;
+                    }
+                }
+                out += input[i];
+                i++;
+            }
+            return out;
+        }
+
+        s = processStructured(s);
+
+        const keys = Object.keys(cmdMap).sort((a, b) => b.length - a.length);
+        for (let k = 0; k < keys.length; k++) {
+            const cmd = keys[k];
+            if (s.includes(cmd)) {
+                s = s.split(cmd).join(cmdMap[cmd]);
+            }
+        }
+
+        s = s.replace(/\^(-?[a-zA-Z0-9°]+)/g, '<sup>$1</sup>');
+        s = s.replace(/_([a-zA-Z0-9]+)/g, '<sub>$1</sub>');
+        s = s.replace(/\\%/g, '%').replace(/\\\$/g, '$');
+
+        return s;
+    }
+
     function fmtRichInline(rawText) {
+        const str = String(rawText == null ? '' : rawText);
+
+        // Extract $$...$$ and $...$ math segments into safe placeholders (NO underscores/letters that formatScienceText touches!)
+        const mathTokens = [];
+        let withTokens = str.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+            const id = mathTokens.length;
+            mathTokens.push(`<span class="tb-formula-inline">${renderLatexExpr(expr)}</span>`);
+            return `\uE000${id}\uE001`;
+        });
+        withTokens = withTokens.replace(/\$([^$\n]+?)\$/g, (_, expr) => {
+            const id = mathTokens.length;
+            mathTokens.push(`<span class="tb-formula-inline">${renderLatexExpr(expr)}</span>`);
+            return `\uE000${id}\uE001`;
+        });
+
+        // Also render naked LaTeX commands (e.g. \frac{...}{...}, \sqrt{...}, \text{...}) if pasted without $
+        if (/\\(?:frac|dfrac|tfrac|sqrt|text|mathbf|mathrm|textbf)\{/.test(withTokens)) {
+            withTokens = withTokens.replace(/([^$\uE000\uE001]*\\(?:frac|dfrac|tfrac|sqrt|text|mathbf|mathrm|textbf)\{[^\n]*)/g, (expr) => {
+                const id = mathTokens.length;
+                mathTokens.push(`<span class="tb-formula-inline">${renderLatexExpr(expr)}</span>`);
+                return `\uE000${id}\uE001`;
+            });
+        }
+
         let html = global.DJCCData && global.DJCCData.formatScienceText
-            ? global.DJCCData.formatScienceText(rawText)
-            : esc(rawText);
+            ? global.DJCCData.formatScienceText(withTokens)
+            : esc(withTokens);
 
         // Bold: **text**
         html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -41,6 +203,9 @@
             const isAns = /^(?:उत्तर|ans(?:wer)?)\s*:/i.test(lbl.trim());
             return `<span class="tb-key-label${isAns ? ' ans-label' : ''}">${lbl}</span> `;
         });
+
+        // Restore rendered math HTML placeholders
+        html = html.replace(/\uE000(\d+)\uE001/g, (_, idx) => mathTokens[Number(idx)] || '');
 
         return html;
     }
@@ -175,6 +340,28 @@
 
             if (!trimmed) {
                 i++;
+                continue;
+            }
+
+            // Standalone Display Formula Box: $$...$$ (single line or multi-line!)
+            if (trimmed.startsWith('$$')) {
+                let formulaRaw = '';
+                if (trimmed.endsWith('$$') && trimmed.length > 4) {
+                    formulaRaw = trimmed.slice(2, -2);
+                    i++;
+                } else {
+                    formulaRaw = trimmed.slice(2) + '\n';
+                    i++;
+                    while (i < lines.length && !lines[i].trim().endsWith('$$')) {
+                        formulaRaw += lines[i] + '\n';
+                        i++;
+                    }
+                    if (i < lines.length) {
+                        formulaRaw += lines[i].trim().slice(0, -2);
+                        i++;
+                    }
+                }
+                html += `<div class="tb-formula-box">${renderLatexExpr(formulaRaw)}</div>`;
                 continue;
             }
 

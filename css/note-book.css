@@ -790,3 +790,102 @@
     }
 }
 
+
+/* ==========================================================================
+   Formula Boxes, Stacked Fractions, Square Roots & High-Contrast Star Box
+   ========================================================================== */
+.tb-formula-box {
+    margin: 9px 0 10px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    border: 1.5px solid #93c5fd;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #0b1b40;
+    line-height: 1.55;
+    overflow-x: auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.08);
+}
+
+.tb-formula-inline {
+    display: inline-block;
+    font-weight: 700;
+    color: #0b1b40;
+    vertical-align: middle;
+    padding: 0 2px;
+}
+
+.tb-math-text {
+    font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+    font-style: normal;
+}
+
+.tb-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    line-height: 1.25;
+    font-size: 0.92em;
+}
+
+.tb-frac-num {
+    display: block;
+    padding: 0 6px 2px;
+    border-bottom: 1.8px solid #0b1b40;
+    text-align: center;
+    width: 100%;
+}
+
+.tb-frac-den {
+    display: block;
+    padding: 2px 6px 0;
+    text-align: center;
+    width: 100%;
+}
+
+.tb-sqrt {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+    margin: 0 2px;
+}
+
+.tb-sqrt-idx {
+    font-size: 0.65em;
+    margin-right: -3px;
+    line-height: 1;
+}
+
+.tb-sqrt-rad {
+    font-size: 1.15em;
+    line-height: 1;
+    font-weight: 800;
+    margin-right: 1px;
+    align-self: flex-start;
+}
+
+.tb-sqrt-body {
+    border-top: 1.6px solid currentColor;
+    padding: 1px 4px 0 2px;
+    line-height: 1.2;
+}
+
+.tb-star-box .tb-year-hl {
+    color: #fde047 !important;
+}
+
+@media print {
+    .tb-formula-box,
+    .tb-frac-num,
+    .tb-sqrt-body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}
