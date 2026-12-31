@@ -889,3 +889,111 @@
         print-color-adjust: exact !important;
     }
 }
+
+/* ==========================================================================
+   Multicolor Textbook Theme: Topics, Key Terms, Questions, Answers & Solutions
+   ========================================================================== */
+
+/* Richer gradient Topic Heading Pills */
+.tb-heading-pill {
+    letter-spacing: 0.1px;
+    border-left: 4px solid rgba(255, 255, 255, 0.55);
+}
+.tb-color-0 { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; }
+.tb-color-1 { background: linear-gradient(135deg, #7c3aed, #5b21b6) !important; }
+.tb-color-2 { background: linear-gradient(135deg, #dc2626, #b91c1c) !important; }
+.tb-color-3 { background: linear-gradient(135deg, #db2777, #be185d) !important; }
+.tb-color-4 { background: linear-gradient(135deg, #0d9488, #0f766e) !important; }
+.tb-color-5 { background: linear-gradient(135deg, #ea580c, #c2410c) !important; }
+
+/* Multicolor Key-Term Pills */
+.tb-key-label.kl-purple {
+    background: #ede9fe;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+}
+.tb-key-label.kl-blue {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+.tb-key-label.kl-green {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+.tb-key-label.kl-pink {
+    background: #fce7f3;
+    color: #9d174d;
+    border: 1px solid #fbcfe8;
+}
+
+/* Vibrant Answer & Solution Pill Badges */
+.tb-key-label.ans-label {
+    background: linear-gradient(135deg, #16a34a, #15803d) !important;
+    color: #ffffff !important;
+    padding: 1px 8px;
+    border-radius: 5px;
+    font-weight: 800;
+}
+
+.tb-key-label.sol-label {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    padding: 1px 8px;
+    border-radius: 5px;
+    font-weight: 800;
+}
+
+/* Multicolor Question Cards (6 rotating colors!) */
+.tb-qa-q {
+    margin: 9px 0 3px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    border-left: 4px solid #2563eb;
+    font-weight: 800;
+    line-height: 1.45;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+.tb-qa-q.tb-q-0 { background: #eff6ff; border-left-color: #2563eb; color: #1e3a8a; }
+.tb-qa-q.tb-q-1 { background: #f5f3ff; border-left-color: #7c3aed; color: #4c1d95; }
+.tb-qa-q.tb-q-2 { background: #fef2f2; border-left-color: #dc2626; color: #7f1d1d; }
+.tb-qa-q.tb-q-3 { background: #ecfeff; border-left-color: #0891b2; color: #164e63; }
+.tb-qa-q.tb-q-4 { background: #fff7ed; border-left-color: #ea580c; color: #7c2d12; }
+.tb-qa-q.tb-q-5 { background: #fdf2f8; border-left-color: #db2777; color: #831843; }
+
+/* Styled Answer Block (Emerald Green) */
+.tb-qa-a {
+    margin: 0 0 8px;
+    padding: 5px 9px;
+    background: #f0fdf4;
+    border-left: 3.5px solid #16a34a;
+    border-radius: 5px;
+    color: #14532d;
+    font-weight: 600;
+    break-inside: avoid;
+}
+
+/* Styled Solution / Explanation Block (Royal Blue) */
+.tb-sol-a {
+    margin: 0 0 8px;
+    padding: 5px 9px;
+    background: #eff6ff;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 5px;
+    color: #1e3a8a;
+    font-weight: 600;
+    break-inside: avoid;
+}
+
+@media print {
+    .tb-qa-q,
+    .tb-qa-a,
+    .tb-sol-a,
+    .tb-key-label,
+    .tb-heading-pill {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}

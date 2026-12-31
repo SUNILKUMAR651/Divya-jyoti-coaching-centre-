@@ -198,10 +198,28 @@
         // Highlight dates/years like "1789 ई०", "1815 ई.", "25 जुलाई 1830"
         html = html.replace(/\b((?:1[5-9]|20)\d{2}\s*(?:ई०|ई\.|ईस्वी)?)/g, '<span class="tb-year-hl">$1</span>');
 
-        // Highlight key leading label like "यूरोप :-", "परिणाम :-", "नोट :-", "उत्तर:-"
+        // Highlight key leading label like "यूरोप :-", "परिणाम :-", "नोट :-", "उत्तर:-", "हल:-"
         html = html.replace(/^([^<:\-]{2,28}?\s*:\-?)\s*/, function (full, lbl) {
-            const isAns = /^(?:उत्तर|ans(?:wer)?)\s*:/i.test(lbl.trim());
-            return `<span class="tb-key-label${isAns ? ' ans-label' : ''}">${lbl}</span> `;
+            const cleanLbl = lbl.trim();
+            if (/^(?:उत्तर|ans(?:wer)?)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label ans-label">${lbl}</span> `;
+            }
+            if (/^(?:हल|sol(?:ution)?|व्याख्या|exp(?:lanation)?)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label sol-label">${lbl}</span> `;
+            }
+            if (/^(?:सूत्र|formula|परिभाषा|definition)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label kl-purple">${lbl}</span> `;
+            }
+            if (/^(?:उदाहरण|example|e\.g\.)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label kl-blue">${lbl}</span> `;
+            }
+            if (/^(?:परिणाम|निष्कर्ष|result|लाभ|विशेषता|प्रभाव)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label kl-green">${lbl}</span> `;
+            }
+            if (/^(?:नोट|note|महत्वपूर्ण|vvi|कारण)\s*:/i.test(cleanLbl)) {
+                return `<span class="tb-key-label kl-pink">${lbl}</span> `;
+            }
+            return `<span class="tb-key-label">${lbl}</span> `;
         });
 
         // Restore rendered math HTML placeholders
@@ -331,6 +349,7 @@
         const lines = String(pageText || '').replace(/\r\n/g, '\n').split('\n');
         let html = '';
         let colorIdx = startColorIndex || 0;
+        let qaIdx = 0;
         let headingCount = 0;
         let i = 0;
 
@@ -428,18 +447,25 @@
                 continue;
             }
 
-            // Answer line: "उत्तर:- ..." or "Ans: ..."
+            // Answer / Solution line: "उत्तर:- ...", "Ans: ...", "हल:- ...", "Solution: ...", "व्याख्या:- ..."
+            if (/^(?:हल|Sol(?:ution)?|व्याख्या|Exp(?:lanation)?)\s*[:\-]/i.test(trimmed)) {
+                html += `<div class="tb-sol-a">${fmtRichInline(trimmed)}</div>`;
+                i++;
+                continue;
+            }
             if (/^(?:उत्तर|Ans(?:wer)?)\s*[:\-]/i.test(trimmed)) {
                 html += `<div class="tb-qa-a">${fmtRichInline(trimmed)}</div>`;
                 i++;
                 continue;
             }
 
-            // Question line in Q&A section: "Q1. ..." or ends with "?" and next line starts with उत्तर/Ans
+            // Question line in Q&A section: "Q1. ...", "8. ...?", or ends with "?" followed by उत्तर/Ans/हल/Solution
             const nextTrimmed = (i + 1 < lines.length) ? lines[i + 1].trim() : '';
             if (/^(?:Q\s*\d+|प्रश्न\s*\d+)\s*[.):\-]/i.test(trimmed) ||
-                (/\?\s*(?:\[[\d,\s]+\])?$/.test(trimmed) && /^(?:उत्तर|Ans(?:wer)?)\s*[:\-]/i.test(nextTrimmed))) {
-                html += `<div class="tb-qa-q">${fmtRichInline(trimmed)}</div>`;
+                (/^\d+\s*[.):\-]\s+/.test(trimmed) && /^(?:उत्तर|Ans(?:wer)?|हल|Sol(?:ution)?)\s*[:\-]/i.test(nextTrimmed)) ||
+                (/\?\s*(?:\[[\d,\s]+\])?$/.test(trimmed) && /^(?:उत्तर|Ans(?:wer)?|हल|Sol(?:ution)?)\s*[:\-]/i.test(nextTrimmed))) {
+                html += `<div class="tb-qa-q tb-q-${qaIdx % 6}">${fmtRichInline(trimmed)}</div>`;
+                qaIdx++;
                 i++;
                 continue;
             }
