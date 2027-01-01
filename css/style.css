@@ -4948,3 +4948,86 @@ html, body {
     font-size: 0.7rem;
     font-weight: 900;
 }
+
+/* ==========================================================================
+   Desktop / Laptop / Large Monitor / Digital Board Responsive Polish
+   ========================================================================== */
+@media (min-width: 1024px) {
+    .top-bar .container.top-bar-content {
+        width: 96%;
+        max-width: 1480px;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .top-ticker-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .top-ticker-viewport {
+        flex: 1 1 auto;
+        min-width: 0;
+        mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    }
+
+    .top-bar-right {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        gap: 14px;
+        padding-left: 14px;
+        border-left: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .top-bar-right a,
+    .top-bar-phones {
+        white-space: nowrap;
+    }
+
+    .container {
+        width: 94%;
+        max-width: 1360px;
+    }
+
+    .navbar .nav-container {
+        width: 96%;
+        max-width: 1480px;
+    }
+
+    .hero-slider-container {
+        height: clamp(420px, 60vh, 620px) !important;
+    }
+
+    .hero-slide-img {
+        border-radius: 8px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .stats-grid {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+}
+
+@media (min-width: 1440px) {
+    .hero-slider-container {
+        height: clamp(500px, 62vh, 680px) !important;
+    }
+    .stats-grid {
+        max-width: 1320px;
+    }
+}
+
+/* Clean click focus styling on navbar links */
+.nav-link:focus {
+    outline: none;
+}
+.nav-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
