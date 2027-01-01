@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Enterprise Custom Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261231d">
+    <link rel="stylesheet" href="css/style.css?v=20270101e">
     <link rel="stylesheet" href="css/note-book.css?v=20261231d">
 </head>
 
@@ -30,9 +30,13 @@
          ========================================== -->
     <div class="top-bar">
         <div class="container top-bar-content">
-            <div class="top-bar-left">
-                <span class="badge-pulse"><i class="fas fa-bullhorn"></i> New Batch</span>
-                <span>सत्र 2027-28 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>
+            <div class="top-bar-left top-ticker-wrap">
+                <span class="badge-pulse" id="top-bar-badge"><i class="fas fa-bullhorn"></i> New Batch</span>
+                <div class="top-ticker-viewport">
+                    <div class="top-ticker-track" id="top-ticker-track">
+                        <span>सत्र 2027-28 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>
+                    </div>
+                </div>
             </div>
             <div class="top-bar-right">
                 <span class="top-bar-phones">
@@ -1207,7 +1211,7 @@
     <!-- Shared Study Data & Interactive Scripts (cache-busted for mobile browsers) -->
     <script src="js/data.js?v=20261231e"></script>
     <script src="js/note-renderer.js?v=20261231d"></script>
-    <script src="js/script.js?v=20261231c"></script>
+    <script src="js/script.js?v=20270101e"></script>
 </body>
 
 </html>

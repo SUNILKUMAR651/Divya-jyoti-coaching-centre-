@@ -1830,6 +1830,31 @@ document.addEventListener("DOMContentLoaded", function () {
             result: "Test Result", notice: "Notice", urgent: "Urgent", schedule: "Schedule", holiday: "Holiday"
         };
         const notices = await window.DJCCData.fetchNotices({ includeDrafts: false });
+
+        // Update Top Scrolling Announcement Bar with ONLY published Results
+        const tickerTrack = document.getElementById("top-ticker-track");
+        const topBadge = document.getElementById("top-bar-badge");
+        if (tickerTrack) {
+            const publishedResults = notices.filter(n =>
+                (n.status || "published") !== "draft" &&
+                (n.category === "result" || Boolean(n.resultText))
+            );
+            if (publishedResults.length > 0) {
+                if (topBadge) topBadge.innerHTML = `<i class="fas fa-trophy"></i> Result Out`;
+                const itemsHtml = publishedResults.map(r => {
+                    const clsTxt = r.classLabel ? ` (${esc(r.classLabel)})` : "";
+                    return `<a href="result.html?id=${encodeURIComponent(r.id)}" class="ticker-result-link"><span class="tk-tag">NEW</span> 🏆 ${esc(r.title)}${clsTxt} — Check Result →</a>`;
+                }).join("");
+                const batchNote = `<span><i class="fas fa-bullhorn"></i> सत्र 2027-28 के लिए नया नामांकन प्रारंभ!</span>`;
+                tickerTrack.innerHTML = itemsHtml + batchNote;
+                tickerTrack.classList.add("is-scrolling");
+            } else {
+                if (topBadge) topBadge.innerHTML = `<i class="fas fa-bullhorn"></i> New Batch`;
+                tickerTrack.innerHTML = `<span>सत्र 2027-28 के लिए नया नामांकन प्रारंभ! सीमित सीटें उपलब्ध।</span>`;
+                tickerTrack.classList.remove("is-scrolling");
+            }
+        }
+
         if (!notices.length) {
             noticesListEl.innerHTML = `
                 <div class="notices-empty">

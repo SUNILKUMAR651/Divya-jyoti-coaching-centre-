@@ -4880,3 +4880,71 @@ html, body {
 }
 
 
+
+/* ==========================================================================
+   Live Published Result Scrolling Ticker (Top Announcement Bar)
+   ========================================================================== */
+.top-ticker-wrap {
+    flex: 1 1 320px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap !important;
+}
+
+.top-ticker-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.top-ticker-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 28px;
+    white-space: nowrap;
+}
+
+.top-ticker-track.is-scrolling {
+    padding-left: 100%;
+    animation: djccTickerScroll 24s linear infinite;
+}
+
+.top-ticker-viewport:hover .top-ticker-track.is-scrolling {
+    animation-play-state: paused;
+}
+
+@keyframes djccTickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+.ticker-result-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #fff !important;
+    background: rgba(11, 19, 43, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    padding: 2px 11px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.ticker-result-link:hover {
+    background: rgba(11, 19, 43, 0.65);
+}
+
+.ticker-result-link .tk-tag {
+    background: #fde047;
+    color: #0b132b;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 900;
+}
