@@ -1152,6 +1152,32 @@ body {
     background: #dcfce7;
 }
 
+/* Responsive desktop/mobile label & column helpers */
+.lbl-mob,
+.mob-subline {
+    display: none;
+}
+
+.lbl-desk {
+    display: inline;
+}
+
+.rp-merit-row {
+    cursor: pointer;
+}
+
+.rp-merit-table .tot-val {
+    font-size: 0.98rem;
+    color: #0b132b;
+    white-space: nowrap;
+}
+
+.rp-merit-table .tot-max {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+}
+
 @media (max-width: 720px) {
     .rp-poster-cols {
         grid-template-columns: 1fr;
@@ -1159,6 +1185,194 @@ body {
     .rp-poster-inst { font-size: 1.2rem; }
     .rp-poster-cls { font-size: 1.05rem; }
     .rp-poster-title { font-size: 1.3rem; }
+}
+
+@media (max-width: 680px) {
+    .rp-container {
+        padding: 0 10px;
+    }
+
+    .rp-header-inner {
+        padding-top: 9px;
+        padding-bottom: 9px;
+        gap: 8px;
+    }
+
+    .rp-brand {
+        gap: 8px;
+    }
+
+    .rp-brand img {
+        width: 38px;
+        height: 38px;
+    }
+
+    .rp-brand h1 {
+        font-size: 0.95rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rp-nav-btn {
+        padding: 8px 11px;
+        font-size: 0.88rem;
+    }
+
+    .rp-search-card,
+    .rp-merit-card,
+    .rp-attachment-card {
+        padding: 14px 10px;
+        border-radius: 12px;
+    }
+
+    .rp-merit-head h3 {
+        font-size: 0.98rem;
+    }
+
+    .rp-merit-head p {
+        font-size: 0.78rem;
+    }
+
+    .rp-merit-toolbar {
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .rp-merit-toolbar input {
+        width: 100%;
+        min-width: 100%;
+    }
+
+    .rp-merit-toolbar select {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.78rem;
+        padding: 7px 6px;
+    }
+
+    /* Zero horizontal scroll on mobile merit list */
+    .rp-merit-table-wrap {
+        overflow-x: visible;
+    }
+
+    .rp-merit-table {
+        min-width: 0;
+        width: 100%;
+        font-size: 0.78rem;
+        table-layout: auto;
+    }
+
+    .rp-merit-table thead th {
+        font-size: 0.68rem;
+        padding: 7px 4px;
+        line-height: 1.15;
+        letter-spacing: 0.2px;
+    }
+
+    .rp-merit-table td {
+        padding: 8px 4px;
+        vertical-align: middle;
+        line-height: 1.25;
+    }
+
+    .rp-merit-table .col-rank {
+        width: 34px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+        padding-left: 5px;
+        padding-right: 2px;
+    }
+
+    .rp-merit-table .col-name {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        padding-left: 5px;
+        padding-right: 4px;
+    }
+
+    .rp-merit-table .col-num {
+        width: 38px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .rp-merit-table .col-total {
+        width: 56px;
+        white-space: nowrap;
+    }
+
+    .rp-merit-table .tot-val {
+        font-size: 0.86rem;
+    }
+
+    .rp-merit-table .tot-max {
+        font-size: 0.68rem;
+    }
+
+    .rp-merit-table .col-act {
+        width: 36px;
+        padding-left: 2px;
+        padding-right: 4px;
+    }
+
+    .col-hide-mobile,
+    .lbl-desk {
+        display: none !important;
+    }
+
+    .lbl-mob {
+        display: inline;
+    }
+
+    .mob-subline {
+        display: block;
+        font-size: 0.66rem;
+        font-weight: 600;
+        color: #475569;
+        margin-top: 2px;
+        line-height: 1.2;
+    }
+
+    .mob-st.pass {
+        color: #15803d;
+        font-weight: 800;
+    }
+
+    .mob-st.fail {
+        color: #b91c1c;
+        font-weight: 800;
+    }
+
+    .rp-mini-btn {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Compact individual marksheet on phones */
+    .ms-border-inner {
+        padding: 12px 8px;
+    }
+
+    .ms-table {
+        min-width: 0;
+        font-size: 0.72rem;
+    }
+
+    .ms-table th,
+    .ms-table td {
+        padding: 6px 4px;
+    }
+
+    .ms-table thead th {
+        font-size: 0.66rem;
+    }
 }
 
 @media print {
@@ -1179,5 +1393,14 @@ body {
     .rp-p-row.tier-white {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+    }
+    /* Ensure full desktop columns print cleanly even from a mobile phone */
+    .col-hide-mobile,
+    .lbl-desk {
+        display: revert !important;
+    }
+    .lbl-mob,
+    .mob-subline {
+        display: none !important;
     }
 }

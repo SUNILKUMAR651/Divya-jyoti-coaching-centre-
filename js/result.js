@@ -166,29 +166,45 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
         var objSubj = isObjSubjMode(activeNotice);
+        var hasAnyObj = false;
+        var hasAnySubj = false;
+        if (objSubj) {
+            for (var hi = 0; hi < activeParsed.students.length; hi++) {
+                var hs = activeParsed.students[hi];
+                if (hs && hs.objective !== null && hs.objective !== undefined) hasAnyObj = true;
+                if (hs && hs.subjective !== null && hs.subjective !== undefined) hasAnySubj = true;
+                if (hasAnyObj && hasAnySubj) break;
+            }
+        }
+        var showObjCol = objSubj && hasAnyObj;
+        var showSubjCol = objSubj && hasAnySubj;
+        var showFormulaCol = showObjCol && showSubjCol;
+        var nObjMaxHead = activeNotice && activeNotice.objMax ? Number(activeNotice.objMax) : 0;
+        var nSubjMaxHead = activeNotice && activeNotice.subjMax ? Number(activeNotice.subjMax) : 0;
+
         var theadEl = document.getElementById("rp-merit-thead");
         if (theadEl) {
             if (objSubj) {
                 theadEl.innerHTML =
                     '<tr>' +
-                        '<th>Rank</th>' +
-                        '<th class="left">Student Name</th>' +
-                        '<th>Objective</th>' +
-                        '<th>Subjective</th>' +
-                        '<th>Formula</th>' +
-                        '<th>Total</th>' +
-                        '<th class="no-print">Action</th>' +
+                        '<th class="col-rank">Rank</th>' +
+                        '<th class="left col-name"><span class="lbl-desk">Student Name</span><span class="lbl-mob">Name</span></th>' +
+                        (showObjCol ? ('<th class="col-num"><span class="lbl-desk">Objective</span><span class="lbl-mob">Obj' + (nObjMaxHead > 0 ? '<br><small>/' + fmtNum(nObjMaxHead) + '</small>' : '') + '</span></th>') : '') +
+                        (showSubjCol ? ('<th class="col-num"><span class="lbl-desk">Subjective</span><span class="lbl-mob">Subj' + (nSubjMaxHead > 0 ? '<br><small>/' + fmtNum(nSubjMaxHead) + '</small>' : '') + '</span></th>') : '') +
+                        (showFormulaCol ? '<th class="col-hide-mobile">Formula</th>' : '') +
+                        '<th class="col-total">Total</th>' +
+                        '<th class="no-print col-act"><span class="lbl-desk">Action</span><span class="lbl-mob">Card</span></th>' +
                     '</tr>';
             } else {
                 theadEl.innerHTML =
                     '<tr>' +
-                        '<th>Rank</th>' +
-                        '<th>Roll No.</th>' +
-                        '<th class="left">Student Name</th>' +
-                        '<th>Marks</th>' +
-                        '<th>Percent</th>' +
-                        '<th>Grade / Status</th>' +
-                        '<th class="no-print">Action</th>' +
+                        '<th class="col-rank">Rank</th>' +
+                        '<th class="col-hide-mobile">Roll No.</th>' +
+                        '<th class="left col-name"><span class="lbl-desk">Student Name</span><span class="lbl-mob">Student</span></th>' +
+                        '<th class="col-total"><span class="lbl-desk">Marks</span><span class="lbl-mob">Marks</span></th>' +
+                        '<th class="col-hide-mobile">Percent</th>' +
+                        '<th class="col-hide-mobile">Grade / Status</th>' +
+                        '<th class="no-print col-act"><span class="lbl-desk">Action</span><span class="lbl-mob">Card</span></th>' +
                     '</tr>';
             }
         }
@@ -235,49 +251,71 @@ document.addEventListener("DOMContentLoaded", async function () {
         var slice = list.slice(0, limit);
 
         if (objSubj) {
-            var nObjMax = activeNotice && activeNotice.objMax ? Number(activeNotice.objMax) : 0;
-            var nSubjMax = activeNotice && activeNotice.subjMax ? Number(activeNotice.subjMax) : 0;
+            var nObjMax = nObjMaxHead;
+            var nSubjMax = nSubjMaxHead;
             var nTotMax = (nObjMax > 0 && nSubjMax > 0) ? (nObjMax + nSubjMax) : (activeNotice && activeNotice.defaultMaxMarks ? Number(activeNotice.defaultMaxMarks) : 80);
+            var osColSpan = 4 + (showObjCol ? 1 : 0) + (showSubjCol ? 1 : 0) + (showFormulaCol ? 1 : 0);
             meritTbody.innerHTML = slice.length ? slice.map(function (s, idx) {
                 var displayRank = s.rank || (idx + 1);
-                var objVal = (s.objective !== null && s.objective !== undefined) ? (nObjMax > 0 ? (fmtNum(s.objective) + "/" + fmtNum(nObjMax)) : fmtNum(s.objective)) : "—";
-                var subjVal = (s.subjective !== null && s.subjective !== undefined) ? (nSubjMax > 0 ? (fmtNum(s.subjective) + "/" + fmtNum(nSubjMax)) : fmtNum(s.subjective)) : "—";
+                var objFull = (s.objective !== null && s.objective !== undefined) ? (nObjMax > 0 ? (fmtNum(s.objective) + "/" + fmtNum(nObjMax)) : fmtNum(s.objective)) : "—";
+                var objShort = (s.objective !== null && s.objective !== undefined) ? fmtNum(s.objective) : "—";
+                var subjFull = (s.subjective !== null && s.subjective !== undefined) ? (nSubjMax > 0 ? (fmtNum(s.subjective) + "/" + fmtNum(nSubjMax)) : fmtNum(s.subjective)) : "—";
+                var subjShort = (s.subjective !== null && s.subjective !== undefined) ? fmtNum(s.subjective) : "—";
                 var formula = (s.hasObjSubj && s.objective !== null && s.subjective !== null)
                     ? (fmtNum(s.objective) + " + " + fmtNum(s.subjective) + " = " + fmtNum(s.totalObtained))
                     : fmtNum(s.totalObtained);
                 var tierCls = displayRank <= 3 ? "os-row-gold" : (displayRank <= 10 ? "os-row-green" : "");
+                var statusCls = s.passed ? "pass" : "fail";
                 return (
-                    '<tr class="' + tierCls + '">' +
-                        '<td><strong>' + (displayRank <= 3 ? ('★ ' + displayRank) : displayRank) + '</strong></td>' +
-                        '<td class="left"><strong>' + esc(s.name) + '</strong></td>' +
-                        '<td>' + esc(objVal) + '</td>' +
-                        '<td>' + esc(subjVal) + '</td>' +
-                        '<td style="font-weight:700;color:#1e3a8a;">' + esc(formula) + '</td>' +
-                        '<td><strong style="font-size:1.02rem;color:#0b132b;">' + fmtNum(s.totalObtained) + '/' + fmtNum(nTotMax) + '</strong></td>' +
-                        '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
+                    '<tr class="rp-merit-row ' + tierCls + '" data-roll="' + esc(s.roll) + '">' +
+                        '<td class="col-rank"><strong>' + (displayRank <= 3 ? ('★' + displayRank) : displayRank) + '</strong></td>' +
+                        '<td class="left col-name"><strong>' + esc(s.name) + '</strong>' +
+                            '<span class="mob-subline">' +
+                                (s.roll ? ('Roll ' + esc(s.roll) + ' • ') : '') +
+                                esc(s.percent) + '% • <span class="mob-st ' + statusCls + '">' + (s.passed ? 'PASS' : 'FAIL') + '</span>' +
+                            '</span>' +
+                        '</td>' +
+                        (showObjCol ? ('<td class="col-num"><span class="lbl-desk">' + esc(objFull) + '</span><span class="lbl-mob">' + esc(objShort) + '</span></td>') : '') +
+                        (showSubjCol ? ('<td class="col-num"><span class="lbl-desk">' + esc(subjFull) + '</span><span class="lbl-mob">' + esc(subjShort) + '</span></td>') : '') +
+                        (showFormulaCol ? ('<td class="col-hide-mobile" style="font-weight:700;color:#1e3a8a;">' + esc(formula) + '</td>') : '') +
+                        '<td class="col-total"><strong class="tot-val">' + fmtNum(s.totalObtained) + '<span class="tot-max">/' + fmtNum(nTotMax) + '</span></strong></td>' +
+                        '<td class="no-print col-act"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '" title="View Marksheet"><span class="lbl-desk">View Card</span><i class="fas fa-id-card lbl-mob"></i></button></td>' +
                     '</tr>'
                 );
-            }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
+            }).join("") : '<tr><td colspan="' + osColSpan + '" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
         } else {
             meritTbody.innerHTML = slice.length ? slice.map(function (s) {
                 var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
+                var statusCls = s.passed ? "pass" : "fail";
                 return (
-                    '<tr class="' + (isSel ? 'is-selected' : '') + '">' +
-                        '<td><strong>' + medalHtml(s.rank) + '</strong></td>' +
-                        '<td>' + esc(s.roll) + '</td>' +
-                        '<td class="left"><strong>' + esc(s.name) + '</strong>' + (s.father ? ' <small style="color:#64748b;">(S/O ' + esc(s.father) + ')</small>' : '') + '</td>' +
-                        '<td><strong>' + fmtNum(s.totalObtained) + '</strong> / ' + fmtNum(s.totalMax) + '</td>' +
-                        '<td><strong>' + s.percent + '%</strong></td>' +
-                        '<td><span class="ms-pill ' + (s.passed ? 'pass' : 'fail') + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
-                        '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
+                    '<tr class="rp-merit-row ' + (isSel ? 'is-selected' : '') + '" data-roll="' + esc(s.roll) + '">' +
+                        '<td class="col-rank"><strong>' + medalHtml(s.rank) + '</strong></td>' +
+                        '<td class="col-hide-mobile">' + esc(s.roll) + '</td>' +
+                        '<td class="left col-name"><strong>' + esc(s.name) + '</strong>' +
+                            (s.father ? ' <small class="lbl-desk" style="color:#64748b;">(S/O ' + esc(s.father) + ')</small>' : '') +
+                            '<span class="mob-subline">Roll ' + esc(s.roll) + ' • ' + esc(s.percent) + '% • <span class="mob-st ' + statusCls + '">' + esc(s.grade) + ' ' + (s.passed ? 'PASS' : 'FAIL') + '</span></span>' +
+                        '</td>' +
+                        '<td class="col-total"><strong class="tot-val">' + fmtNum(s.totalObtained) + '<span class="tot-max">/' + fmtNum(s.totalMax) + '</span></strong></td>' +
+                        '<td class="col-hide-mobile"><strong>' + s.percent + '%</strong></td>' +
+                        '<td class="col-hide-mobile"><span class="ms-pill ' + statusCls + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
+                        '<td class="no-print col-act"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '" title="View Marksheet"><span class="lbl-desk">View Card</span><i class="fas fa-id-card lbl-mob"></i></button></td>' +
                     '</tr>'
                 );
             }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
         }
 
         meritTbody.querySelectorAll(".rp-mini-btn").forEach(function (btn) {
-            btn.addEventListener("click", function () {
+            btn.addEventListener("click", function (ev) {
+                ev.stopPropagation();
                 var r = btn.getAttribute("data-roll");
+                rollInput.value = r;
+                lookupAndRender(r, true);
+            });
+        });
+        meritTbody.querySelectorAll(".rp-merit-row").forEach(function (row) {
+            row.addEventListener("click", function () {
+                var r = row.getAttribute("data-roll");
+                if (!r) return;
                 rollInput.value = r;
                 lookupAndRender(r, true);
             });
