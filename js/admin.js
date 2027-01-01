@@ -3157,7 +3157,8 @@ document.addEventListener("DOMContentLoaded", function () {
             className: (document.getElementById("notice-class-label") || {}).value || "",
             defaultSubject: (document.getElementById("notice-default-subj") || {}).value || "Total Marks",
             defaultMaxMarks: Number((document.getElementById("notice-default-max") || {}).value || 100),
-            passingPercent: Number((document.getElementById("notice-pass-pct") || {}).value || 33)
+            passingPercent: Number((document.getElementById("notice-pass-pct") || {}).value || 33),
+            displayMode: (document.getElementById("notice-display-mode") || {}).value || "obj-subj"
         });
         if (!parsed.totalStudents) {
             noticeParsePreview.innerHTML = `<span style="color:#b91c1c;"><i class="fas fa-circle-exclamation"></i> कोई वैध छात्र रिकॉर्ड नहीं मिला। कृपया Format देखें (Roll, Name, Marks...)</span>`;
@@ -3185,6 +3186,35 @@ document.addEventListener("DOMContentLoaded", function () {
         ["notice-default-subj", "notice-default-max", "notice-pass-pct"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener("input", updateNoticeResultPreview);
+        });
+    }
+
+    const sampleObjSubjBtn = document.getElementById("btn-sample-obj-subj");
+    if (sampleObjSubjBtn && noticeResultText) {
+        sampleObjSubjBtn.addEventListener("click", () => {
+            const dm = document.getElementById("notice-display-mode");
+            const bt = document.getElementById("notice-by-teacher");
+            const titleEl = document.getElementById("notice-title");
+            const clsEl = document.getElementById("notice-class-label");
+            if (dm) dm.value = "obj-subj";
+            if (bt && !bt.value.trim()) bt.value = "By Bhola Sir";
+            if (titleEl && !titleEl.value.trim()) titleEl.value = "PHYSICS TEST RESULT";
+            if (clsEl && !clsEl.value.trim()) clsEl.value = "10th CLASS";
+            noticeResultText.value = [
+                "1. Malkit Kumar 39+28=67",
+                "2. Ranjan Kumar 39+28=67",
+                "3. Irfan 39+23=62",
+                "4. Shivani Kumari 40+21=61",
+                "5. Riya Kumari 33+24=57",
+                "6. Priti Kumari 32+22=54",
+                "7. Saniya 33+20=53",
+                "8. Gunja Kumari 30+23=53",
+                "9. Raushani 31+22=53",
+                "10. Gautam 25+26=51",
+                "11. Sitaram 36+15=51",
+                "12. Nusrat 28+22=50"
+            ].join("\n");
+            updateNoticeResultPreview();
         });
     }
 
@@ -3324,6 +3354,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("notice-default-subj").value = n.defaultSubject || "Total Marks";
                 document.getElementById("notice-default-max").value = n.defaultMaxMarks || 100;
                 document.getElementById("notice-pass-pct").value = n.passingPercent || 33;
+                const dmEl = document.getElementById("notice-display-mode");
+                const btEl = document.getElementById("notice-by-teacher");
+                if (dmEl) dmEl.value = n.displayMode || "marksheet";
+                if (btEl) btEl.value = n.byTeacher || "";
                 if (noticeResultText) noticeResultText.value = n.resultText || "";
                 if (noticeAttType) noticeAttType.value = n.attachmentType || "pdf";
                 if (noticeAttUrl) noticeAttUrl.value = n.attachmentUrl || "";
@@ -3376,8 +3410,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const defaultSubject = document.getElementById("notice-default-subj").value.trim() || "Total Marks";
             const defaultMaxMarks = Math.max(1, Number(document.getElementById("notice-default-max").value) || 100);
             const passingPercent = Math.min(100, Math.max(1, Number(document.getElementById("notice-pass-pct").value) || 33));
+            const displayMode = (document.getElementById("notice-display-mode") || {}).value || "obj-subj";
+            const byTeacher = ((document.getElementById("notice-by-teacher") || {}).value || "").trim();
             const resultData = rawText
-                ? window.DJCCData.parsePublishedResultsText(rawText, { className: classLabel, defaultSubject, defaultMaxMarks, passingPercent })
+                ? window.DJCCData.parsePublishedResultsText(rawText, { className: classLabel, defaultSubject, defaultMaxMarks, passingPercent, displayMode })
                 : null;
 
             const existing = editId ? adminNotices.find(x => x.id === editId) : null;
@@ -3391,6 +3427,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 externalUrl: document.getElementById("notice-external-url").value.trim(),
                 description: document.getElementById("notice-description").value.trim(),
                 pinned: document.getElementById("notice-pinned").checked,
+                displayMode,
+                byTeacher,
                 defaultSubject,
                 defaultMaxMarks,
                 passingPercent,

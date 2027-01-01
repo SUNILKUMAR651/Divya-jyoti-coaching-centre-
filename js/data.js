@@ -2555,7 +2555,88 @@
         }
 
         for (var r = startIdx; r < nonEmpty.length; r++) {
-            var cols = splitResultLine(nonEmpty[r], delim);
+            var lineRaw = nonEmpty[r];
+
+            // Direct Objective + Subjective = Total poster-style line:
+            // e.g. "1. Malkit Kumar 39+28=67", "★ 1. Malkit Kumar 39 + 28 = 67", "71. Maushani 9"
+            if (opts.displayMode === 'obj-subj' && !hasHeader) {
+                var cleanPosterLine = lineRaw.replace(/^[★⭐]\s*/, '').trim();
+                var pMatch = cleanPosterLine.match(/^(\d+)\s*[.,|)\-\t]\s*([A-Za-z\u0900-\u097F.\s]+?)\s*(?:[|,;\t]\s*|\s+)(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)(?:\s*=\s*(\d+(?:\.\d+)?))?$/);
+                if (pMatch) {
+                    var pObj = Number(pMatch[3]);
+                    var pSubj = Number(pMatch[4]);
+                    var pTot = pMatch[5] !== undefined ? Number(pMatch[5]) : (pObj + pSubj);
+                    students.push({
+                        roll: pMatch[1].trim(),
+                        rollKey: normalizeRollKey(pMatch[1]),
+                        name: pMatch[2].trim(),
+                        father: '', mother: '', className: String(opts.className || '').trim(),
+                        remarks: '', attendance: '',
+                        objective: pObj,
+                        subjective: pSubj,
+                        hasObjSubj: true,
+                        subjects: [
+                            { name: 'Objective', obtained: pObj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' },
+                            { name: 'Subjective', obtained: pSubj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                        ],
+                        totalObtained: pTot,
+                        totalMax: defaultMax,
+                        percent: defaultMax > 0 ? Math.round((pTot / defaultMax) * 1000) / 10 : 0,
+                        grade: '', division: '', passed: true
+                    });
+                    continue;
+                }
+                // Comma/pipe form: "1, Malkit Kumar, 39, 28" or "71. Maushani 9"
+                var csvP = splitResultLine(cleanPosterLine, delim);
+                if (csvP.length >= 4 && /^\d+(?:\.\d+)?$/.test(csvP[2]) && /^\d+(?:\.\d+)?$/.test(csvP[3])) {
+                    var cObj = Number(csvP[2]);
+                    var cSubj = Number(csvP[3]);
+                    var cTot = (csvP[4] !== undefined && /^\d+(?:\.\d+)?$/.test(csvP[4])) ? Number(csvP[4]) : (cObj + cSubj);
+                    students.push({
+                        roll: csvP[0].trim(),
+                        rollKey: normalizeRollKey(csvP[0]),
+                        name: csvP[1].trim(),
+                        father: '', mother: '', className: String(opts.className || '').trim(),
+                        remarks: '', attendance: '',
+                        objective: cObj,
+                        subjective: cSubj,
+                        hasObjSubj: true,
+                        subjects: [
+                            { name: 'Objective', obtained: cObj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' },
+                            { name: 'Subjective', obtained: cSubj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                        ],
+                        totalObtained: cTot,
+                        totalMax: defaultMax,
+                        percent: defaultMax > 0 ? Math.round((cTot / defaultMax) * 1000) / 10 : 0,
+                        grade: '', division: '', passed: true
+                    });
+                    continue;
+                }
+                var singlePosterM = cleanPosterLine.match(/^(\d+)\s*[.,|)\-\t]\s*([A-Za-z\u0900-\u097F.\s]+?)\s*(?:[|,;\t]\s*|\s+)(\d+(?:\.\d+)?)$/);
+                if (singlePosterM) {
+                    var sVal = Number(singlePosterM[3]);
+                    students.push({
+                        roll: singlePosterM[1].trim(),
+                        rollKey: normalizeRollKey(singlePosterM[1]),
+                        name: singlePosterM[2].trim(),
+                        father: '', mother: '', className: String(opts.className || '').trim(),
+                        remarks: '', attendance: '',
+                        objective: sVal,
+                        subjective: null,
+                        hasObjSubj: false,
+                        subjects: [
+                            { name: 'Total', obtained: sVal, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                        ],
+                        totalObtained: sVal,
+                        totalMax: defaultMax,
+                        percent: defaultMax > 0 ? Math.round((sVal / defaultMax) * 1000) / 10 : 0,
+                        grade: '', division: '', passed: true
+                    });
+                    continue;
+                }
+            }
+
+            var cols = splitResultLine(lineRaw, delim);
             if (cols.length < 2) continue;
 
             var roll = '';
@@ -2680,12 +2761,21 @@
             var totalObt = 0;
             var totalMax = 0;
             var allSubjectsPassed = true;
+            var studentObj = null;
+            var studentSubj = null;
+            var hasObjSubjFlag = false;
 
             if (subjects.length) {
                 for (var sb = 0; sb < subjects.length; sb++) {
+                    var snLower = String(subjects[sb].name || '').toLowerCase();
+                    if (/^(?:obj|objective|वस्तुनिष्ठ)/.test(snLower)) studentObj = Number(subjects[sb].obtained || 0);
+                    if (/^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/.test(snLower)) studentSubj = Number(subjects[sb].obtained || 0);
                     totalObt += Number(subjects[sb].obtained || 0);
                     totalMax += Number(subjects[sb].maxMarks || 0);
                     if (subjects[sb].status === 'FAIL') allSubjectsPassed = false;
+                }
+                if (studentObj !== null && studentSubj !== null) {
+                    hasObjSubjFlag = true;
                 }
             } else if (rowObtained !== null) {
                 totalObt = Number(rowObtained || 0);
@@ -2721,6 +2811,9 @@
                 className: className,
                 attendance: attendance,
                 remarks: remarks,
+                objective: studentObj,
+                subjective: studentSubj,
+                hasObjSubj: hasObjSubjFlag,
                 subjects: subjects,
                 totalObtained: totalObt,
                 totalMax: totalMax,
@@ -2735,8 +2828,12 @@
 
         // Compute tie-aware Rank & Percentile across all students
         var ranked = students.slice().sort(function (a, b) {
-            if (b.percent !== a.percent) return b.percent - a.percent;
-            if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+            if (opts.displayMode === 'obj-subj') {
+                if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+            } else {
+                if (b.percent !== a.percent) return b.percent - a.percent;
+                if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+            }
             return String(a.name || '').localeCompare(String(b.name || ''));
         });
 

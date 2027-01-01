@@ -148,10 +148,93 @@ document.addEventListener("DOMContentLoaded", async function () {
         attachmentCard.style.display = "block";
     }
 
+    function isObjSubjMode(notice) {
+        return Boolean(notice && notice.displayMode === "obj-subj");
+    }
+
+    function renderResultPoster(notice, parsed) {
+        var posterWrap = document.getElementById("rp-poster-wrap");
+        var posterRoot = document.getElementById("rp-poster-root");
+        if (!posterWrap || !posterRoot) return;
+        if (!isObjSubjMode(notice) || !parsed || !parsed.students || !parsed.students.length) {
+            posterWrap.style.display = "none";
+            posterRoot.innerHTML = "";
+            return;
+        }
+        var students = parsed.students.slice().sort(function (a, b) {
+            if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
+            return String(a.name || "").localeCompare(String(b.name || ""));
+        });
+        var half = Math.ceil(students.length / 2);
+        var leftList = students.slice(0, half);
+        var rightList = students.slice(half);
+
+        function buildRow(s, idx) {
+            var num = idx + 1;
+            var tierCls = num <= 3 ? "tier-gold" : (num <= 10 ? "tier-green" : "tier-white");
+            var star = num <= 3 ? "★ " : "";
+            var scoreText = (s.hasObjSubj && s.objective !== null && s.subjective !== null)
+                ? (fmtNum(s.objective) + "+" + fmtNum(s.subjective) + "=" + fmtNum(s.totalObtained))
+                : fmtNum(s.totalObtained);
+            return (
+                '<div class="rp-p-row ' + tierCls + '">' +
+                    '<span class="rp-p-name">' + star + num + '. ' + esc(s.name) + '</span>' +
+                    '<span class="rp-p-score">' + esc(scoreText) + '</span>' +
+                '</div>'
+            );
+        }
+
+        var leftHtml = leftList.map(function (s, i) { return buildRow(s, i); }).join("");
+        var rightHtml = rightList.map(function (s, i) { return buildRow(s, i + half); }).join("");
+        var byLine = (notice.byTeacher ? (esc(notice.byTeacher) + "  |  ") : "") + "Objective + Subjective = Total";
+
+        posterRoot.innerHTML =
+            '<article class="rp-poster">' +
+                '<div class="rp-poster-head">' +
+                    '<div class="rp-poster-inst">DIVYA JYOTI COACHING</div>' +
+                    (notice.classLabel ? '<div class="rp-poster-cls">' + esc(notice.classLabel) + '</div>' : '') +
+                    '<div class="rp-poster-title">' + esc(notice.title) + '</div>' +
+                    '<div class="rp-poster-sub">' + byLine + '</div>' +
+                '</div>' +
+                '<div class="rp-poster-cols">' +
+                    '<div class="rp-poster-col">' + leftHtml + '</div>' +
+                    '<div class="rp-poster-col">' + rightHtml + '</div>' +
+                '</div>' +
+            '</article>';
+
+        posterWrap.style.display = "block";
+    }
+
     function renderMeritList() {
         if (!activeParsed || !activeParsed.students || !activeParsed.students.length) {
             meritCard.style.display = "none";
             return;
+        }
+        var objSubj = isObjSubjMode(activeNotice);
+        var theadEl = document.getElementById("rp-merit-thead");
+        if (theadEl) {
+            if (objSubj) {
+                theadEl.innerHTML =
+                    '<tr>' +
+                        '<th>Rank</th>' +
+                        '<th class="left">Student Name</th>' +
+                        '<th>Objective</th>' +
+                        '<th>Subjective</th>' +
+                        '<th>Formula</th>' +
+                        '<th>Total</th>' +
+                    '</tr>';
+            } else {
+                theadEl.innerHTML =
+                    '<tr>' +
+                        '<th>Rank</th>' +
+                        '<th>Roll No.</th>' +
+                        '<th class="left">Student Name</th>' +
+                        '<th>Marks</th>' +
+                        '<th>Percent</th>' +
+                        '<th>Grade / Status</th>' +
+                        '<th class="no-print">Action</th>' +
+                    '</tr>';
+            }
         }
         var total = activeParsed.students.length;
         var q = meritSearchInput ? meritSearchInput.value.trim().toLowerCase() : "";
@@ -195,20 +278,42 @@ document.addEventListener("DOMContentLoaded", async function () {
         var limit = meritShowAll ? list.length : Math.min(10, list.length);
         var slice = list.slice(0, limit);
 
-        meritTbody.innerHTML = slice.length ? slice.map(function (s) {
-            var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
-            return (
-                '<tr class="' + (isSel ? 'is-selected' : '') + '">' +
-                    '<td><strong>' + medalHtml(s.rank) + '</strong></td>' +
-                    '<td>' + esc(s.roll) + '</td>' +
-                    '<td class="left"><strong>' + esc(s.name) + '</strong>' + (s.father ? ' <small style="color:#64748b;">(S/O ' + esc(s.father) + ')</small>' : '') + '</td>' +
-                    '<td><strong>' + fmtNum(s.totalObtained) + '</strong> / ' + fmtNum(s.totalMax) + '</td>' +
-                    '<td><strong>' + s.percent + '%</strong></td>' +
-                    '<td><span class="ms-pill ' + (s.passed ? 'pass' : 'fail') + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
-                    '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
-                '</tr>'
-            );
-        }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
+        if (objSubj) {
+            meritTbody.innerHTML = slice.length ? slice.map(function (s, idx) {
+                var displayRank = s.rank || (idx + 1);
+                var objVal = (s.objective !== null && s.objective !== undefined) ? fmtNum(s.objective) : "—";
+                var subjVal = (s.subjective !== null && s.subjective !== undefined) ? fmtNum(s.subjective) : "—";
+                var formula = (s.hasObjSubj && s.objective !== null && s.subjective !== null)
+                    ? (fmtNum(s.objective) + " + " + fmtNum(s.subjective) + " = " + fmtNum(s.totalObtained))
+                    : fmtNum(s.totalObtained);
+                var tierCls = displayRank <= 3 ? "os-row-gold" : (displayRank <= 10 ? "os-row-green" : "");
+                return (
+                    '<tr class="' + tierCls + '">' +
+                        '<td><strong>' + (displayRank <= 3 ? ('★ ' + displayRank) : displayRank) + '</strong></td>' +
+                        '<td class="left"><strong>' + esc(s.name) + '</strong></td>' +
+                        '<td>' + esc(objVal) + '</td>' +
+                        '<td>' + esc(subjVal) + '</td>' +
+                        '<td style="font-weight:700;color:#1e3a8a;">' + esc(formula) + '</td>' +
+                        '<td><strong style="font-size:1.02rem;color:#0b132b;">' + fmtNum(s.totalObtained) + '</strong></td>' +
+                    '</tr>'
+                );
+            }).join("") : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
+        } else {
+            meritTbody.innerHTML = slice.length ? slice.map(function (s) {
+                var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
+                return (
+                    '<tr class="' + (isSel ? 'is-selected' : '') + '">' +
+                        '<td><strong>' + medalHtml(s.rank) + '</strong></td>' +
+                        '<td>' + esc(s.roll) + '</td>' +
+                        '<td class="left"><strong>' + esc(s.name) + '</strong>' + (s.father ? ' <small style="color:#64748b;">(S/O ' + esc(s.father) + ')</small>' : '') + '</td>' +
+                        '<td><strong>' + fmtNum(s.totalObtained) + '</strong> / ' + fmtNum(s.totalMax) + '</td>' +
+                        '<td><strong>' + s.percent + '%</strong></td>' +
+                        '<td><span class="ms-pill ' + (s.passed ? 'pass' : 'fail') + '">' + esc(s.grade) + ' • ' + (s.passed ? 'PASS' : 'FAIL') + '</span></td>' +
+                        '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
+                    '</tr>'
+                );
+            }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
+        }
 
         meritTbody.querySelectorAll(".rp-mini-btn").forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -365,17 +470,27 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("rp-exam-sub").textContent = notice.description || "अपना Roll Number (या नाम) दर्ज करके आधिकारिक अंक-पत्र (Marksheet) देखें व प्रिंट करें।";
 
         if (activeParsed && activeParsed.totalStudents > 0) {
-            searchForm.style.display = "flex";
+            var objSubj = isObjSubjMode(notice);
+            searchForm.style.display = objSubj ? "none" : "flex";
             statsStrip.style.display = "flex";
-            statsStrip.innerHTML =
-                '<span class="rp-stat-chip"><i class="fas fa-users"></i> ' + activeParsed.totalStudents + ' Students</span>' +
-                '<span class="rp-stat-chip ok"><i class="fas fa-circle-check"></i> Pass Rate: ' + activeParsed.passRate + '%</span>' +
-                '<span class="rp-stat-chip"><i class="fas fa-chart-line"></i> Avg: ' + activeParsed.averagePercent + '%</span>' +
-                (activeParsed.topper ? '<span class="rp-stat-chip top"><i class="fas fa-trophy"></i> Topper: ' + esc(activeParsed.topper.name) + ' (' + activeParsed.topper.percent + '%)</span>' : '');
+            if (objSubj) {
+                statsStrip.innerHTML =
+                    '<span class="rp-stat-chip"><i class="fas fa-users"></i> ' + activeParsed.totalStudents + ' Students</span>' +
+                    '<span class="rp-stat-chip top"><i class="fas fa-trophy"></i> Top Score: ' + (activeParsed.topper ? (esc(activeParsed.topper.name) + ' (' + fmtNum(activeParsed.topper.totalObtained) + ')') : '—') + '</span>';
+            } else {
+                statsStrip.innerHTML =
+                    '<span class="rp-stat-chip"><i class="fas fa-users"></i> ' + activeParsed.totalStudents + ' Students</span>' +
+                    '<span class="rp-stat-chip ok"><i class="fas fa-circle-check"></i> Pass Rate: ' + activeParsed.passRate + '%</span>' +
+                    '<span class="rp-stat-chip"><i class="fas fa-chart-line"></i> Avg: ' + activeParsed.averagePercent + '%</span>' +
+                    (activeParsed.topper ? '<span class="rp-stat-chip top"><i class="fas fa-trophy"></i> Topper: ' + esc(activeParsed.topper.name) + ' (' + activeParsed.topper.percent + '%)</span>' : '');
+            }
+            if (meritFilterSelect) meritFilterSelect.style.display = objSubj ? "none" : "";
+            renderResultPoster(notice, activeParsed);
             renderMeritList();
         } else {
             searchForm.style.display = "none";
             statsStrip.style.display = "none";
+            renderResultPoster(null, null);
             meritCard.style.display = "none";
         }
 
@@ -451,6 +566,21 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (meritSearchInput) meritSearchInput.addEventListener("input", renderMeritList);
     if (meritFilterSelect) meritFilterSelect.addEventListener("change", renderMeritList);
     if (meritSortSelect) meritSortSelect.addEventListener("change", renderMeritList);
+
+    var posterPrintBtn = document.getElementById("rp-poster-print-btn");
+    if (posterPrintBtn) {
+        posterPrintBtn.addEventListener("click", function () {
+            document.body.classList.add("print-poster");
+            window.print();
+            setTimeout(function () {
+                document.body.classList.remove("print-poster");
+            }, 300);
+        });
+    }
+    var posterTableBtn = document.getElementById("rp-poster-table-btn");
+    if (posterTableBtn) {
+        posterTableBtn.addEventListener("click", jumpToAllResults);
+    }
 
     if (meritPrintBtn) {
         meritPrintBtn.addEventListener("click", function () {

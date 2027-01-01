@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Result Portal Stylesheet -->
-    <link rel="stylesheet" href="css/result.css?v=20261229d">
+    <link rel="stylesheet" href="css/result.css?v=20270101">
 </head>
 
 <body>
@@ -202,6 +202,19 @@
             <div class="rp-att-preview" id="rp-att-preview"></div>
         </section>
 
+        <!-- Classic 2-Column Coaching Result Poster (Obj + Subj = Total, NO Grade/A+) -->
+        <section id="rp-poster-wrap" style="display: none;">
+            <div class="rp-marksheet-actions no-print">
+                <button type="button" class="rp-action-btn print" id="rp-poster-print-btn">
+                    <i class="fas fa-print"></i> Print / Save Poster PDF
+                </button>
+                <button type="button" class="rp-action-btn secondary" id="rp-poster-table-btn">
+                    <i class="fas fa-table"></i> Jump to Table (Obj | Subj | Total)
+                </button>
+            </div>
+            <div id="rp-poster-root"></div>
+        </section>
+
         <!-- All Students Result Sheet / Merit List -->
         <section class="rp-merit-card" id="rp-merit-card" style="display: none;">
             <div class="rp-merit-print-head" id="rp-merit-print-head">
@@ -244,7 +257,7 @@
 
             <div class="rp-merit-table-wrap" id="rp-merit-table-wrap">
                 <table class="rp-merit-table">
-                    <thead>
+                    <thead id="rp-merit-thead">
                         <tr>
                             <th>Rank</th>
                             <th>Roll No.</th>
@@ -266,8 +279,8 @@
     </footer>
 
     <!-- Shared Data & Result Portal Logic -->
-    <script src="js/data.js?v=20261231e"></script>
-    <script src="js/result.js?v=20261229d"></script>
+    <script src="js/data.js?v=20270101"></script>
+    <script src="js/result.js?v=20270101"></script>
 </body>
 
 </html>

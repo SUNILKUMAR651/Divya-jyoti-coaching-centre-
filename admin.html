@@ -903,10 +903,24 @@
                             <!-- Structured Roll-No Result Text Input -->
                             <div class="panel-sub-box" id="notice-result-text-box" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:14px;margin:10px 0 14px;">
                                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-                                    <strong><i class="fas fa-table-list text-primary"></i> Roll-No Wise Result Data (Text / CSV / Pipe Format)</strong>
+                                    <strong><i class="fas fa-table-list text-primary"></i> Roll-No Wise Result Data (Text / CSV / Pipe / Obj+Subj=Total)</strong>
                                     <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                        <button type="button" class="btn btn-primary btn-sm" id="btn-sample-obj-subj">Sample (Obj + Subj = Total)</button>
                                         <button type="button" class="btn btn-outline btn-sm" id="btn-sample-multi-res">Sample (Multi-Subject)</button>
                                         <button type="button" class="btn btn-outline btn-sm" id="btn-sample-single-res">Sample (1 Subject)</button>
+                                    </div>
+                                </div>
+                                <div class="form-grid-2" style="margin-bottom:8px;">
+                                    <div class="form-field">
+                                        <label for="notice-display-mode">Result Display Format</label>
+                                        <select id="notice-display-mode">
+                                            <option value="obj-subj">Objective + Subjective = Total (Poster Style, No Grade/A+)</option>
+                                            <option value="marksheet">Standard Marksheet (Grade / Pass / Fail)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="notice-by-teacher">Published By / Teacher Line (Optional)</label>
+                                        <input type="text" id="notice-by-teacher" placeholder="उदा. By Bhola Sir">
                                     </div>
                                 </div>
                                 <div class="form-grid-3" style="margin-bottom:8px;">
@@ -923,7 +937,7 @@
                                         <input type="number" id="notice-pass-pct" min="1" max="100" value="33">
                                     </div>
                                 </div>
-                                <textarea id="notice-result-text" rows="6" style="width:100%;font-family:monospace;font-size:0.84rem;padding:10px;border:1px solid #cbd5e1;border-radius:8px;" placeholder="Roll, Name, Father, Hindi, Maths, Science, SST, English&#10;101, राहुल कुमार, रमेश प्रसाद, 88, 95, 91, 86, 84&#10;102, प्रिया कुमारी, सुरेश यादव, 92, 90, 94, 89, 88"></textarea>
+                                <textarea id="notice-result-text" rows="6" style="width:100%;font-family:monospace;font-size:0.84rem;padding:10px;border:1px solid #cbd5e1;border-radius:8px;" placeholder="1. Malkit Kumar 39+28=67&#10;2. Ranjan Kumar 39+28=67&#10;3. Irfan 39+23=62&#10;ya: Roll, Name, Objective, Subjective&#10;1, Malkit Kumar, 39, 28"></textarea>
                                 <div id="notice-parse-preview" style="margin-top:8px;font-size:0.82rem;color:#475569;"></div>
                             </div>
 
