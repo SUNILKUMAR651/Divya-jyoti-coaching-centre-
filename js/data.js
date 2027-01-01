@@ -803,20 +803,84 @@
         quizzes: []
     };
 
-    const CLOUD_UPDATED_KEY = 'djcc_cloud_updated_at_v3';
+    const CLOUD_UPDATED_KEY = 'djcc_cloud_updated_at_v4';
     const ATTEMPTS_KEY = 'djcc_attempts_v1';
     const STUDENT_PROFILE_KEY = 'djcc_student_profile_v1';
     const ATTEMPT_PREFIX = 'att-';
+    const NOTE_PREFIX = 'nt-';
+    const IDB_NAME = 'djcc_cache_db';
+    const IDB_STORE = 'kv';
+    const IDB_MAIN_KEY = 'main_v3';
 
     let _memData = null;
     let _inflightSync = null;
     let _memAttempts = null;
+    let _pushInFlight = false;
+    let _pendingPushData = null;
+    let _pushWaiters = [];
+    let _lastLsSaveOk = false;
 
     function safeLsGet(key) {
         try { return localStorage.getItem(key); } catch (e) { return null; }
     }
     function safeLsSet(key, val) {
         try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
+    function safeLsRemove(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function openCacheDb() {
+        return new Promise(function (resolve) {
+            try {
+                if (typeof indexedDB === 'undefined' || !indexedDB) { resolve(null); return; }
+                var req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = function (ev) {
+                    var db = ev.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = function (ev) { resolve(ev.target.result); };
+                req.onerror = function () { resolve(null); };
+            } catch (e) {
+                resolve(null);
+            }
+        });
+    }
+
+    function idbGetMain() {
+        return openCacheDb().then(function (db) {
+            if (!db) return null;
+            return new Promise(function (resolve) {
+                try {
+                    var tx = db.transaction(IDB_STORE, 'readonly');
+                    var store = tx.objectStore(IDB_STORE);
+                    var req = store.get(IDB_MAIN_KEY);
+                    req.onsuccess = function () { resolve(req.result || null); };
+                    req.onerror = function () { resolve(null); };
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        });
+    }
+
+    function idbSetMain(data, updatedAt) {
+        return openCacheDb().then(function (db) {
+            if (!db) return false;
+            return new Promise(function (resolve) {
+                try {
+                    var tx = db.transaction(IDB_STORE, 'readwrite');
+                    var store = tx.objectStore(IDB_STORE);
+                    var req = store.put({ data: data, updated_at: updatedAt || '' }, IDB_MAIN_KEY);
+                    req.onsuccess = function () { resolve(true); };
+                    req.onerror = function () { resolve(false); };
+                } catch (e) {
+                    resolve(false);
+                }
+            });
+        });
     }
 
     function deepClone(obj) {
@@ -1064,8 +1128,223 @@
         return h;
     }
 
-    async function pushToCloud(data) {
-        if (typeof fetch !== 'function') return false;
+    function saveLocalMain(data, updatedIso) {
+        _memData = data;
+        var lsOk = false;
+        try {
+            lsOk = safeLsSet(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+            lsOk = false;
+        }
+        _lastLsSaveOk = lsOk;
+        if (lsOk) {
+            if (updatedIso) safeLsSet(CLOUD_UPDATED_KEY, updatedIso);
+        } else {
+            // CRITICAL: Never keep a stale CLOUD_UPDATED_KEY pointing at a smaller old localStorage snapshot!
+            safeLsRemove(CLOUD_UPDATED_KEY);
+        }
+        idbSetMain(data, updatedIso || '');
+        return lsOk;
+    }
+
+    function mergeNotesList(mainNotes, atomicRows) {
+        var list = Array.isArray(mainNotes) ? mainNotes.slice() : [];
+        if (!Array.isArray(atomicRows) || atomicRows.length === 0) return list;
+
+        var byId = {};
+        var order = [];
+        for (var i = 0; i < list.length; i++) {
+            var n = list[i];
+            if (!n || !n.id) continue;
+            byId[n.id] = n;
+            order.push(n.id);
+        }
+
+        var newlyAdded = [];
+        for (var j = 0; j < atomicRows.length; j++) {
+            var row = atomicRows[j];
+            if (!row || !row.payload) continue;
+            var rec = row.payload;
+            var nid = rec.id || (String(row.id || '').indexOf(NOTE_PREFIX) === 0 ? String(row.id).slice(NOTE_PREFIX.length) : '');
+            if (!nid) continue;
+            var rowTs = String(rec.updatedAt || row.updated_at || '');
+            var existing = byId[nid];
+            var existingTs = existing ? String(existing.updatedAt || '') : '';
+
+            if (rec.deleted) {
+                if (!existing || !existingTs || rowTs >= existingTs) {
+                    delete byId[nid];
+                }
+                continue;
+            }
+
+            if (!existing) {
+                var fresh = Object.assign({}, rec, { id: nid, updatedAt: rowTs || rec.updatedAt || '' });
+                byId[nid] = fresh;
+                newlyAdded.push(fresh);
+            } else if (!existingTs || rowTs >= existingTs) {
+                byId[nid] = Object.assign({}, existing, rec, { id: nid, updatedAt: rowTs || existing.updatedAt || '' });
+            }
+        }
+
+        var out = [];
+        // Keep newest atomic notes at the front (sorted by updatedAt desc)
+        newlyAdded.sort(function (a, b) {
+            return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+        });
+        for (var k = 0; k < newlyAdded.length; k++) {
+            var addItem = byId[newlyAdded[k].id];
+            if (addItem) {
+                out.push(addItem);
+                delete byId[newlyAdded[k].id];
+            }
+        }
+        for (var m = 0; m < order.length; m++) {
+            var oid = order[m];
+            if (byId[oid]) {
+                out.push(byId[oid]);
+                delete byId[oid];
+            }
+        }
+        return out;
+    }
+
+    async function fetchAtomicNotes() {
+        if (typeof fetch !== 'function') return [];
+        try {
+            var url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=like.' + NOTE_PREFIX + '*&select=id,payload,updated_at&order=updated_at.desc';
+            var res = await fetchWithTimeout(url, {
+                method: 'GET',
+                headers: supabaseHeaders({ Accept: 'application/json' }),
+                cache: 'no-store'
+            }, 20000);
+            if (!res.ok) return [];
+            var rows = await res.json();
+            return Array.isArray(rows) ? rows : [];
+        } catch (e) {
+            console.warn('Atomic notes fetch skipped:', e);
+            return [];
+        }
+    }
+
+    async function saveNoteAtomic(note) {
+        if (!note || !note.id || typeof fetch !== 'function') return false;
+        var nowIso = note.updatedAt || new Date().toISOString();
+        var rowPayload = Object.assign({}, note, {
+            id: note.id,
+            updatedAt: nowIso,
+            deleted: false
+        });
+        try {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+                method: 'POST',
+                headers: supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    id: NOTE_PREFIX + note.id,
+                    payload: rowPayload,
+                    updated_at: nowIso
+                })
+            }, 25000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return true;
+        } catch (err) {
+            console.warn('Atomic note save failed:', err);
+            return false;
+        }
+    }
+
+    async function deleteNoteAtomic(noteId) {
+        if (!noteId || typeof fetch !== 'function') return false;
+        var nowIso = new Date().toISOString();
+        try {
+            var res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+                method: 'POST',
+                headers: supabaseHeaders({
+                    'Content-Type': 'application/json',
+                    Prefer: 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    id: NOTE_PREFIX + noteId,
+                    payload: { id: noteId, deleted: true, updatedAt: nowIso },
+                    updated_at: nowIso
+                })
+            }, 25000);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return true;
+        } catch (err) {
+            console.warn('Atomic note delete tombstone failed:', err);
+            return false;
+        }
+    }
+
+    async function fetchNoteById(noteId) {
+        if (!noteId) return { note: null, data: loadData() };
+        var local = loadData();
+        var i;
+        var found = null;
+        for (i = 0; i < (local.notes || []).length; i++) {
+            if (local.notes[i] && local.notes[i].id === noteId) {
+                found = local.notes[i];
+                break;
+            }
+        }
+        if (found) return { note: found, data: local };
+
+        // 1) Check IndexedDB cache (handles >5MB payloads instantly without network!)
+        try {
+            var idbEntry = await idbGetMain();
+            if (idbEntry && idbEntry.data && Array.isArray(idbEntry.data.notes)) {
+                for (i = 0; i < idbEntry.data.notes.length; i++) {
+                    if (idbEntry.data.notes[i] && idbEntry.data.notes[i].id === noteId) {
+                        ensureDefaultSubjects(idbEntry.data);
+                        _memData = idbEntry.data;
+                        return { note: idbEntry.data.notes[i], data: idbEntry.data };
+                    }
+                }
+            }
+        } catch (e) {}
+
+        // 2) Fetch ONLY the single tiny atomic note row (~30-90 KB instead of 6.5 MB!)
+        if (typeof fetch === 'function') {
+            try {
+                var url = SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=eq.' + encodeURIComponent(NOTE_PREFIX + noteId) + '&select=id,payload,updated_at';
+                var res = await fetchWithTimeout(url, {
+                    method: 'GET',
+                    headers: supabaseHeaders({ Accept: 'application/json' }),
+                    cache: 'no-store'
+                }, 15000);
+                if (res.ok) {
+                    var rows = await res.json();
+                    if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+                        var rec = rows[0].payload;
+                        if (!rec.deleted) {
+                            var noteObj = Object.assign({}, rec, { id: rec.id || noteId });
+                            return { note: noteObj, data: local };
+                        }
+                        return { note: null, data: local };
+                    }
+                }
+            } catch (e2) {
+                console.warn('Atomic note fetch failed:', e2);
+            }
+        }
+
+        // 3) Fallback: full cloud sync for legacy notes without an nt-* row yet
+        var full = await syncFromCloud();
+        var fallbackFound = null;
+        for (i = 0; i < (full.notes || []).length; i++) {
+            if (full.notes[i] && full.notes[i].id === noteId) {
+                fallbackFound = full.notes[i];
+                break;
+            }
+        }
+        return { note: fallbackFound, data: full };
+    }
+
+    async function performPushRequest(snapshot) {
         dispatchSyncStatus('saving', 'Syncing to Supabase...');
         var nowIso = new Date().toISOString();
         try {
@@ -1077,19 +1356,61 @@
                 }),
                 body: JSON.stringify({
                     id: CLOUD_DOC_ID,
-                    payload: data,
+                    payload: snapshot,
                     updated_at: nowIso
                 })
-            }, 15000);
+            }, 60000);
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            safeLsSet(CLOUD_UPDATED_KEY, nowIso);
+            if (_lastLsSaveOk) {
+                safeLsSet(CLOUD_UPDATED_KEY, nowIso);
+            } else {
+                safeLsRemove(CLOUD_UPDATED_KEY);
+            }
+            idbSetMain(snapshot, nowIso);
             dispatchSyncStatus('synced', 'Cloud Synced');
             return true;
         } catch (err) {
-            console.warn('Supabase push failed (saved locally):', err);
-            dispatchSyncStatus('error', 'Local Only (Offline)');
+            console.warn('Supabase push failed (queued/local):', err);
+            dispatchSyncStatus('error', 'Cloud Sync Pending (Retry)');
             return false;
         }
+    }
+
+    function drainPushQueue() {
+        if (_pushInFlight) return;
+        if (!_pendingPushData) {
+            var waiters = _pushWaiters.slice();
+            _pushWaiters = [];
+            waiters.forEach(function (w) { w.resolve(true); });
+            return;
+        }
+        _pushInFlight = true;
+        var nextData = _pendingPushData;
+        var currentWaiters = _pushWaiters.slice();
+        _pendingPushData = null;
+        _pushWaiters = [];
+
+        performPushRequest(nextData).then(function (ok) {
+            _pushInFlight = false;
+            currentWaiters.forEach(function (w) { w.resolve(ok); });
+            if (_pendingPushData) {
+                drainPushQueue();
+            }
+        });
+    }
+
+    function pushToCloud(data) {
+        if (typeof fetch !== 'function') return Promise.resolve(false);
+        try {
+            // Snapshot to avoid mutation while an earlier request is still uploading
+            _pendingPushData = deepClone(data);
+        } catch (e) {
+            _pendingPushData = data;
+        }
+        return new Promise(function (resolve) {
+            _pushWaiters.push({ resolve: resolve });
+            drainPushQueue();
+        });
     }
 
     async function syncFromCloud(options) {
@@ -1101,21 +1422,72 @@
             var local = loadData();
             var localUpdated = safeLsGet(CLOUD_UPDATED_KEY) || '';
             var localHasContent = (local.notes || []).length > 0 || (local.quizzes || []).length > 0;
+            var cachedIdbEntry = null;
+
+            // Warm-paint instantly from IndexedDB when localStorage couldn't fit the >5MB payload
+            if (!force && !localUpdated) {
+                try {
+                    cachedIdbEntry = await idbGetMain();
+                    if (cachedIdbEntry && cachedIdbEntry.data && Array.isArray(cachedIdbEntry.data.classes)) {
+                        ensureDefaultSubjects(cachedIdbEntry.data);
+                        _memData = cachedIdbEntry.data;
+                        local = cachedIdbEntry.data;
+                        localHasContent = (local.notes || []).length > 0 || (local.quizzes || []).length > 0;
+                        try {
+                            window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cachedIdbEntry.data }));
+                        } catch (e) {}
+                    }
+                } catch (e) {}
+            }
 
             try {
-                // Fast-path: check tiny updated_at timestamp first when local cache exists
-                if (!force && localUpdated && localHasContent) {
+                // Start tiny atomic notes fetch in parallel with main metadata check
+                var atomicPromise = fetchAtomicNotes();
+                var metaUpdated = '';
+
+                if (!force) {
                     var metaRes = await fetchWithTimeout(
                         SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=eq.' + encodeURIComponent(CLOUD_DOC_ID) + '&select=updated_at',
                         { method: 'GET', headers: supabaseHeaders({ Accept: 'application/json' }), cache: 'no-store' },
-                        6000
+                        8000
                     );
                     if (metaRes.ok) {
                         var metaRows = await metaRes.json();
-                        if (Array.isArray(metaRows) && metaRows.length > 0 && metaRows[0].updated_at === localUpdated) {
-                            dispatchSyncStatus('synced', 'Cloud Synced (Fast)');
-                            return local;
+                        if (Array.isArray(metaRows) && metaRows.length > 0) {
+                            metaUpdated = metaRows[0].updated_at || '';
                         }
+                    }
+                }
+
+                // Fast-path 1: localStorage holds the exact latest main snapshot
+                if (!force && metaUpdated && localUpdated && localUpdated === metaUpdated && localHasContent) {
+                    var fastAtomic = await atomicPromise;
+                    if (fastAtomic.length > 0) {
+                        var mergedFast = mergeNotesList(local.notes, fastAtomic);
+                        local.notes = mergedFast;
+                        saveLocalMain(local, metaUpdated);
+                        try {
+                            window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: local }));
+                        } catch (e) {}
+                    }
+                    dispatchSyncStatus('synced', 'Cloud Synced (Fast)');
+                    return local;
+                }
+
+                // Fast-path 2: IndexedDB holds the exact latest main snapshot (solves >5MB localStorage quota!)
+                if (!force && metaUpdated) {
+                    var idbEntry = cachedIdbEntry || (await idbGetMain());
+                    if (idbEntry && idbEntry.updated_at === metaUpdated && idbEntry.data && Array.isArray(idbEntry.data.classes)) {
+                        var idbData = idbEntry.data;
+                        var idbAtomic = await atomicPromise;
+                        idbData.notes = mergeNotesList(idbData.notes, idbAtomic);
+                        ensureDefaultSubjects(idbData);
+                        _memData = idbData;
+                        dispatchSyncStatus('synced', 'Cloud Synced (Fast)');
+                        try {
+                            window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: idbData }));
+                        } catch (e) {}
+                        return idbData;
                     }
                 }
 
@@ -1123,10 +1495,11 @@
                 var res = await fetchWithTimeout(
                     SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?id=eq.' + encodeURIComponent(CLOUD_DOC_ID) + '&select=payload,updated_at',
                     { method: 'GET', headers: supabaseHeaders({ Accept: 'application/json' }), cache: 'no-store' },
-                    12000
+                    45000
                 );
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 var rows = await res.json();
+                var atomicRows = await atomicPromise;
 
                 if (Array.isArray(rows) && rows.length > 0 && rows[0].payload && Array.isArray(rows[0].payload.classes)) {
                     var cloudData = rows[0].payload;
@@ -1134,14 +1507,15 @@
                     var cloudHasContent = (cloudData.notes || []).length > 0 || (cloudData.quizzes || []).length > 0;
 
                     if (!cloudHasContent && localHasContent) {
-                        await pushToCloud(local);
-                        return local;
+                        cloudData = local;
+                        cloudData.notes = mergeNotesList(cloudData.notes, atomicRows);
+                        await pushToCloud(cloudData);
+                        return cloudData;
                     }
 
+                    cloudData.notes = mergeNotesList(cloudData.notes, atomicRows);
                     ensureDefaultSubjects(cloudData);
-                    _memData = cloudData;
-                    safeLsSet(STORAGE_KEY, JSON.stringify(cloudData));
-                    safeLsSet(CLOUD_UPDATED_KEY, cloudUpdated);
+                    saveLocalMain(cloudData, cloudUpdated);
                     dispatchSyncStatus('synced', 'Cloud Synced');
                     try {
                         window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: cloudData }));
@@ -1152,7 +1526,19 @@
                     return local;
                 }
             } catch (err) {
-                console.warn('Supabase fetch failed (using local cache):', err);
+                console.warn('Supabase fetch failed (using cached copy):', err);
+                try {
+                    var fallbackIdb = await idbGetMain();
+                    if (fallbackIdb && fallbackIdb.data && Array.isArray(fallbackIdb.data.classes)) {
+                        ensureDefaultSubjects(fallbackIdb.data);
+                        _memData = fallbackIdb.data;
+                        dispatchSyncStatus('error', 'Offline (Cached)');
+                        try {
+                            window.dispatchEvent(new CustomEvent('djcc:data-updated', { detail: fallbackIdb.data }));
+                        } catch (e) {}
+                        return fallbackIdb.data;
+                    }
+                } catch (e2) {}
                 dispatchSyncStatus('error', 'Local Only (Offline)');
                 return loadData();
             } finally {
@@ -1165,12 +1551,12 @@
     }
 
     function saveData(data, options) {
-        _memData = data;
-        safeLsSet(STORAGE_KEY, JSON.stringify(data));
+        saveLocalMain(data, '');
         var skipCloud = options && options.skipCloud;
         if (!skipCloud) {
-            pushToCloud(data);
+            return pushToCloud(data);
         }
+        return Promise.resolve(true);
     }
 
     function resetData() {
@@ -2653,6 +3039,11 @@
         resetData: resetData,
         pushToCloud: pushToCloud,
         syncFromCloud: syncFromCloud,
+        saveNoteAtomic: saveNoteAtomic,
+        deleteNoteAtomic: deleteNoteAtomic,
+        fetchAtomicNotes: fetchAtomicNotes,
+        fetchNoteById: fetchNoteById,
+        mergeNotesList: mergeNotesList,
         recoverOldLocalItems: recoverOldLocalItems,
         getAdminPassword: getAdminPassword,
         setAdminPassword: setAdminPassword,

@@ -161,18 +161,34 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!item) return;
         const p = item.payload;
         if (item.kind === "note" && p && p.id) {
-            if (!data.notes.some(n => n.id === p.id)) data.notes.unshift(p);
+            const restored = { ...p, updatedAt: new Date().toISOString(), deleted: false };
+            const exIdx = data.notes.findIndex(n => n.id === restored.id);
+            if (exIdx !== -1) data.notes[exIdx] = restored;
+            else data.notes.unshift(restored);
+            const atomicOk = window.DJCCData.saveNoteAtomic ? await window.DJCCData.saveNoteAtomic(restored) : true;
             persist();
             renderNotesList();
             renderDashboard();
-            showToast(`Note restored: ${item.title}`);
+            showToast(atomicOk ? `✓ Note restored & synced: ${item.title}` : `Note restored locally (Cloud retry pending): ${item.title}`, !atomicOk);
         } else if (item.kind === "notes-batch" && Array.isArray(p)) {
+            const nowIso = new Date().toISOString();
             const ids = new Set(data.notes.map(n => n.id));
-            p.forEach(n => { if (n && n.id && !ids.has(n.id)) { data.notes.push(n); ids.add(n.id); } });
+            const restoredList = [];
+            p.forEach(n => {
+                if (n && n.id && !ids.has(n.id)) {
+                    const rn = { ...n, updatedAt: nowIso, deleted: false };
+                    data.notes.push(rn);
+                    ids.add(n.id);
+                    restoredList.push(rn);
+                }
+            });
+            if (window.DJCCData.saveNoteAtomic && restoredList.length) {
+                await Promise.all(restoredList.map(rn => window.DJCCData.saveNoteAtomic(rn)));
+            }
             persist();
             renderNotesList();
             renderDashboard();
-            showToast(`${p.length} Notes restored!`);
+            showToast(`${p.length} Notes restored & syncing!`);
         } else if (item.kind === "quiz" && p && p.id) {
             if (!data.quizzes.some(q => q.id === p.id)) data.quizzes.unshift(p);
             persist();
@@ -1000,8 +1016,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     meta: `Class ${item.classId}`,
                     payload: item
                 });
-                if (isNote) data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
-                else data.quizzes = data.quizzes.filter(q => q.id !== btn.dataset.id);
+                if (isNote) {
+                    data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
+                    if (window.DJCCData.deleteNoteAtomic) {
+                        window.DJCCData.deleteNoteAtomic(btn.dataset.id);
+                    }
+                } else {
+                    data.quizzes = data.quizzes.filter(q => q.id !== btn.dataset.id);
+                }
                 if (persist()) {
                     renderDashboard();
                     renderNotesList();
@@ -1108,7 +1130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (noteCancelEditBtn) noteCancelEditBtn.addEventListener("click", resetNoteForm);
     document.getElementById("note-reset-btn").addEventListener("click", () => setTimeout(resetNoteForm, 0));
 
-    noteForm.addEventListener("submit", (e) => {
+    noteForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const editId = document.getElementById("note-edit-id").value;
         const category = noteCategorySelect ? (noteCategorySelect.value || "unit") : "unit";
@@ -1144,6 +1166,7 @@ document.addEventListener("DOMContentLoaded", function () {
             showWatermark: document.getElementById("note-meta-watermark").checked
         };
 
+        const nowIso = new Date().toISOString();
         const payload = {
             id: editId || window.DJCCData.generateId("note"),
             classId: document.getElementById("note-class").value,
@@ -1161,21 +1184,54 @@ document.addEventListener("DOMContentLoaded", function () {
             meta,
             mediaImages: fmt === "text" ? (Array.isArray(tbMediaImages) ? tbMediaImages.slice() : []) : [],
             alsoShowIn: readShareCheckboxes("note"),
-            createdAt: new Date().toISOString().slice(0, 10)
+            createdAt: nowIso.slice(0, 10),
+            updatedAt: nowIso,
+            deleted: false
         };
 
-        if (editId) {
-            const idx = data.notes.findIndex(n => n.id === editId);
-            if (idx !== -1) data.notes[idx] = { ...data.notes[idx], ...payload };
-        } else {
-            data.notes.unshift(payload);
-        }
+        const submitBtn = noteForm.querySelector('button[type="submit"]');
+        const submitLabelEl = document.getElementById("note-submit-label");
+        const prevLabel = submitLabelEl ? submitLabelEl.textContent : "";
+        if (submitBtn) submitBtn.disabled = true;
+        if (submitLabelEl) submitLabelEl.textContent = "Saving to Cloud...";
 
-        if (persist()) {
-            showToast(editId ? "Note updated successfully!" : "Note published successfully!");
-            resetNoteForm();
+        try {
+            let finalNote = payload;
+            if (editId) {
+                const idx = data.notes.findIndex(n => n.id === editId);
+                if (idx !== -1) {
+                    finalNote = { ...data.notes[idx], ...payload, createdAt: data.notes[idx].createdAt || payload.createdAt };
+                    data.notes[idx] = finalNote;
+                } else {
+                    data.notes.unshift(finalNote);
+                }
+            } else {
+                data.notes.unshift(finalNote);
+            }
+
+            // Fast atomic note row (~30-90 KB) directly to Supabase — avoids 6.5MB single-blob timeouts!
+            let atomicOk = true;
+            if (window.DJCCData.saveNoteAtomic) {
+                atomicOk = await window.DJCCData.saveNoteAtomic(finalNote);
+            }
+
+            // Also update in-memory + IndexedDB + queue background main sync for full compatibility
+            persist();
             renderNotesList();
             renderDashboard();
+
+            if (atomicOk) {
+                showToast(editId ? "✓ Note updated & Cloud synced!" : "✓ Note saved & Cloud synced!");
+                resetNoteForm();
+            } else {
+                document.getElementById("note-edit-id").value = finalNote.id;
+                showToast("⚠️ Cloud save failed! Internet check karein — Note abhi safe hai, 'Sync to Cloud Now' dabakar retry karein.", true);
+            }
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+            if (submitLabelEl && submitLabelEl.textContent === "Saving to Cloud...") {
+                submitLabelEl.textContent = prevLabel || (editId ? "Update Note" : "Save & Publish Note");
+            }
         }
     });
 
@@ -1286,6 +1342,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     payload: note
                 });
                 data.notes = data.notes.filter(n => n.id !== btn.dataset.id);
+                if (window.DJCCData.deleteNoteAtomic) {
+                    window.DJCCData.deleteNoteAtomic(btn.dataset.id);
+                }
                 if (persist()) {
                     renderNotesList();
                     renderDashboard();
@@ -2335,7 +2394,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 meta: "One-click restore all notes",
                 payload: data.notes
             });
+            const deletedIds = data.notes.map(n => n && n.id).filter(Boolean);
             data.notes = [];
+            if (window.DJCCData.deleteNoteAtomic && deletedIds.length) {
+                Promise.all(deletedIds.map(nid => window.DJCCData.deleteNoteAtomic(nid)));
+            }
             if (persist()) {
                 renderNotesList();
                 renderDashboard();

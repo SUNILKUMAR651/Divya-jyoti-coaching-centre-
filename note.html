@@ -141,7 +141,7 @@
         </div>
     </main>
 
-    <script src="js/data.js?v=20261231"></script>
+    <script src="js/data.js?v=20261231e"></script>
     <script src="js/note-renderer.js?v=20261231d"></script>
     <script>
         (async function () {
@@ -152,11 +152,17 @@
             var subEl = document.getElementById('rt-sub');
 
             var data = window.DJCCData.loadData();
-            var note = (data.notes || []).find(function (n) { return n.id === noteId; });
-
-            if (!note && typeof window.DJCCData.syncFromCloud === 'function') {
-                data = await window.DJCCData.syncFromCloud();
+            var note = null;
+            if (typeof window.DJCCData.fetchNoteById === 'function') {
+                var fetched = await window.DJCCData.fetchNoteById(noteId);
+                note = fetched.note;
+                data = fetched.data || data;
+            } else {
                 note = (data.notes || []).find(function (n) { return n.id === noteId; });
+                if (!note && typeof window.DJCCData.syncFromCloud === 'function') {
+                    data = await window.DJCCData.syncFromCloud();
+                    note = (data.notes || []).find(function (n) { return n.id === noteId; });
+                }
             }
 
             if (!note) {
