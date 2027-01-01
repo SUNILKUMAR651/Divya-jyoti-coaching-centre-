@@ -421,32 +421,37 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("ms-subjects-tbody").innerHTML = subjects.map(function (sb, i) {
             var isPass = sb.status !== "FAIL";
             var passCell = hasObjAndSubj ? "—" : fmtNum(sb.passMarks);
-            var statusCell = hasObjAndSubj
+            var statusDesk = hasObjAndSubj
                 ? '<span style="color:#64748b;font-weight:600;">—</span>'
                 : '<span class="ms-pill ' + (isPass ? 'pass' : 'fail') + '">' + (isPass ? 'PASS' : 'FAIL') + '</span>';
+            var statusMob = hasObjAndSubj
+                ? '<span class="ms-pill grade">' + esc(sb.grade) + '</span>'
+                : ('<span class="ms-pill grade">' + esc(sb.grade) + '</span> <span class="ms-pill ' + (isPass ? 'pass' : 'fail') + '">' + (isPass ? 'PASS' : 'FAIL') + '</span>');
+            var passSubMob = hasObjAndSubj ? '' : ('<span class="mob-subline">Pass: ' + fmtNum(sb.passMarks) + '</span>');
             return (
                 '<tr>' +
-                    '<td>' + (i + 1) + '</td>' +
-                    '<td class="left"><strong>' + esc(sb.name) + '</strong></td>' +
-                    '<td>' + fmtNum(sb.maxMarks) + '</td>' +
-                    '<td>' + passCell + '</td>' +
-                    '<td><strong>' + fmtNum(sb.obtained) + '</strong></td>' +
-                    '<td>' + sb.percent + '%</td>' +
-                    '<td><span class="ms-pill grade">' + esc(sb.grade) + '</span></td>' +
-                    '<td>' + statusCell + '</td>' +
+                    '<td class="col-hide-mobile">' + (i + 1) + '</td>' +
+                    '<td class="left ms-col-subj"><strong>' + esc(sb.name) + '</strong>' + passSubMob + '</td>' +
+                    '<td class="ms-col-num">' + fmtNum(sb.maxMarks) + '</td>' +
+                    '<td class="col-hide-mobile">' + passCell + '</td>' +
+                    '<td class="ms-col-num"><strong>' + fmtNum(sb.obtained) + '</strong></td>' +
+                    '<td class="ms-col-pct">' + sb.percent + '%</td>' +
+                    '<td class="col-hide-mobile"><span class="ms-pill grade">' + esc(sb.grade) + '</span></td>' +
+                    '<td class="ms-col-res"><span class="lbl-desk">' + statusDesk + '</span><span class="lbl-mob ms-mob-res">' + statusMob + '</span></td>' +
                 '</tr>'
             );
         }).join("");
 
         document.getElementById("ms-subjects-tfoot").innerHTML = (
             '<tr>' +
-                '<td colspan="2" class="left">GRAND TOTAL (कुल योग)</td>' +
-                '<td>' + fmtNum(totMax) + '</td>' +
-                '<td>' + fmtNum(totPassMarks) + '</td>' +
-                '<td>' + fmtNum(totObt) + '</td>' +
-                '<td>' + totPct + '%</td>' +
-                '<td>' + esc(totGrade) + '</td>' +
-                '<td>' + (totPassed ? 'PASS' : 'FAIL') + '</td>' +
+                '<td class="col-hide-mobile"></td>' +
+                '<td class="left ms-col-subj"><span class="lbl-desk">GRAND TOTAL (कुल योग)</span><span class="lbl-mob">GRAND TOTAL</span><span class="mob-subline">Pass: ' + fmtNum(totPassMarks) + '</span></td>' +
+                '<td class="ms-col-num">' + fmtNum(totMax) + '</td>' +
+                '<td class="col-hide-mobile">' + fmtNum(totPassMarks) + '</td>' +
+                '<td class="ms-col-num">' + fmtNum(totObt) + '</td>' +
+                '<td class="ms-col-pct">' + totPct + '%</td>' +
+                '<td class="col-hide-mobile">' + esc(totGrade) + '</td>' +
+                '<td class="ms-col-res"><span class="lbl-desk">' + (totPassed ? 'PASS' : 'FAIL') + '</span><span class="lbl-mob ms-mob-res"><span class="ms-pill grade">' + esc(totGrade) + '</span> <span class="ms-pill ' + (totPassed ? 'pass' : 'fail') + '">' + (totPassed ? 'PASS' : 'FAIL') + '</span></span></td>' +
             '</tr>'
         );
 

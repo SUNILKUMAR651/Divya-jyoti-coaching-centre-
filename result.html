@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Result Portal Stylesheet -->
-    <link rel="stylesheet" href="css/result.css?v=20270101e">
+    <link rel="stylesheet" href="css/result.css?v=20270101f">
 </head>
 
 <body>
@@ -137,14 +137,14 @@
                         <table class="ms-table">
                             <thead>
                                 <tr>
-                                    <th>S.No.</th>
-                                    <th class="left">Subject / Paper (विषय)</th>
-                                    <th>Full Marks</th>
-                                    <th>Pass Marks</th>
-                                    <th>Obtained</th>
-                                    <th>Percent</th>
-                                    <th>Grade</th>
-                                    <th>Status</th>
+                                    <th class="col-hide-mobile">S.No.</th>
+                                    <th class="left ms-col-subj"><span class="lbl-desk">Subject / Paper (विषय)</span><span class="lbl-mob">Subject</span></th>
+                                    <th class="ms-col-num"><span class="lbl-desk">Full Marks</span><span class="lbl-mob">Full</span></th>
+                                    <th class="col-hide-mobile">Pass Marks</th>
+                                    <th class="ms-col-num"><span class="lbl-desk">Obtained</span><span class="lbl-mob">Obt.</span></th>
+                                    <th class="ms-col-pct"><span class="lbl-desk">Percent</span><span class="lbl-mob">%</span></th>
+                                    <th class="col-hide-mobile">Grade</th>
+                                    <th class="ms-col-res"><span class="lbl-desk">Status</span><span class="lbl-mob">Result</span></th>
                                 </tr>
                             </thead>
                             <tbody id="ms-subjects-tbody"></tbody>
@@ -280,7 +280,7 @@
 
     <!-- Shared Data & Result Portal Logic -->
     <script src="js/data.js?v=20270101d"></script>
-    <script src="js/result.js?v=20270101e"></script>
+    <script src="js/result.js?v=20270101f"></script>
 </body>
 
 </html>

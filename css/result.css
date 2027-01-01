@@ -1355,23 +1355,72 @@ body {
         justify-content: center;
     }
 
-    /* Compact individual marksheet on phones */
+    /* Compact individual marksheet on phones (zero horizontal scroll!) */
+    .marksheet {
+        padding: 5px;
+        border-width: 2px;
+    }
+
     .ms-border-inner {
-        padding: 12px 8px;
+        padding: 12px 7px;
+    }
+
+    .ms-table-wrap {
+        overflow-x: visible;
     }
 
     .ms-table {
         min-width: 0;
-        font-size: 0.72rem;
+        width: 100%;
+        font-size: 0.76rem;
+        table-layout: auto;
     }
 
     .ms-table th,
     .ms-table td {
-        padding: 6px 4px;
+        padding: 7px 4px;
+        line-height: 1.25;
+        vertical-align: middle;
     }
 
     .ms-table thead th {
-        font-size: 0.66rem;
+        font-size: 0.68rem;
+    }
+
+    .ms-table .ms-col-subj {
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        padding-left: 5px;
+    }
+
+    .ms-table .ms-col-num {
+        width: 38px;
+        white-space: nowrap;
+    }
+
+    .ms-table .ms-col-pct {
+        width: 44px;
+        white-space: nowrap;
+    }
+
+    .ms-table .ms-col-res {
+        width: 72px;
+        white-space: nowrap;
+        padding-left: 3px;
+        padding-right: 3px;
+    }
+
+    .ms-mob-res {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        flex-wrap: wrap;
+    }
+
+    .ms-pill {
+        font-size: 0.64rem;
+        padding: 2px 5px;
     }
 }
 
