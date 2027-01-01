@@ -339,6 +339,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         var cfgSubjPass = (notice.subjPass !== undefined && notice.subjPass !== null && notice.subjPass !== "") ? Number(notice.subjPass) : null;
 
         var rawSubjects = student.subjects || [];
+        var hasObjAndSubj = rawSubjects.some(function (s) { return /^(?:obj|objective|वस्तुनिष्ठ)/i.test(String(s.name || "")); }) &&
+                            rawSubjects.some(function (s) { return /^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/i.test(String(s.name || "")); });
         var allPass = true;
         var calcTotalObt = 0;
         var calcTotalMax = 0;
@@ -367,8 +369,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         var totObt = subjects.length ? Math.round(calcTotalObt * 100) / 100 : student.totalObtained;
         var totMax = subjects.length ? Math.round(calcTotalMax * 100) / 100 : student.totalMax;
+        var totPassMarks = Math.round((totMax * passPct) / 100);
         var totPct = totMax > 0 ? Math.round((totObt / totMax) * 1000) / 10 : student.percent;
-        var totPassed = allPass && totPct >= passPct;
+        // PASS/FAIL depends ONLY on Grand Total vs Passing Marks for Obj+Subj tests!
+        var totPassed = hasObjAndSubj ? (totObt >= totPassMarks) : (allPass && totPct >= passPct);
         var totGrade = totPct >= 90 ? "A+" : totPct >= 80 ? "A" : totPct >= 70 ? "B+" : totPct >= 60 ? "B" : totPct >= 45 ? "C" : totPct >= 30 ? "D" : "F";
         var totDiv = !totPassed ? "Fail (Need Practice)" : totPct >= 75 ? "1st Division (Distinction)" : totPct >= 60 ? "1st Division" : totPct >= 45 ? "2nd Division" : "3rd Division";
 
@@ -378,16 +382,20 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         document.getElementById("ms-subjects-tbody").innerHTML = subjects.map(function (sb, i) {
             var isPass = sb.status !== "FAIL";
+            var passCell = hasObjAndSubj ? "—" : fmtNum(sb.passMarks);
+            var statusCell = hasObjAndSubj
+                ? '<span style="color:#64748b;font-weight:600;">—</span>'
+                : '<span class="ms-pill ' + (isPass ? 'pass' : 'fail') + '">' + (isPass ? 'PASS' : 'FAIL') + '</span>';
             return (
                 '<tr>' +
                     '<td>' + (i + 1) + '</td>' +
                     '<td class="left"><strong>' + esc(sb.name) + '</strong></td>' +
                     '<td>' + fmtNum(sb.maxMarks) + '</td>' +
-                    '<td>' + fmtNum(sb.passMarks) + '</td>' +
+                    '<td>' + passCell + '</td>' +
                     '<td><strong>' + fmtNum(sb.obtained) + '</strong></td>' +
                     '<td>' + sb.percent + '%</td>' +
                     '<td><span class="ms-pill grade">' + esc(sb.grade) + '</span></td>' +
-                    '<td><span class="ms-pill ' + (isPass ? 'pass' : 'fail') + '">' + (isPass ? 'PASS' : 'FAIL') + '</span></td>' +
+                    '<td>' + statusCell + '</td>' +
                 '</tr>'
             );
         }).join("");
@@ -396,7 +404,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             '<tr>' +
                 '<td colspan="2" class="left">GRAND TOTAL (कुल योग)</td>' +
                 '<td>' + fmtNum(totMax) + '</td>' +
-                '<td>—</td>' +
+                '<td>' + fmtNum(totPassMarks) + '</td>' +
                 '<td>' + fmtNum(totObt) + '</td>' +
                 '<td>' + totPct + '%</td>' +
                 '<td>' + esc(totGrade) + '</td>' +

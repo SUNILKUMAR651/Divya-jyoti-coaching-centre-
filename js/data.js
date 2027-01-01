@@ -2836,7 +2836,8 @@
             totalObt = Math.round(totalObt * 100) / 100;
             totalMax = Math.round(totalMax * 100) / 100;
             var overallPct = totalMax > 0 ? Math.round((totalObt / totalMax) * 1000) / 10 : 0;
-            var passed = allSubjectsPassed && overallPct >= passPct;
+            // For Objective + Subjective tests, PASS/FAIL depends ONLY on Grand Total vs Passing Marks!
+            var passed = hasObjSubjFlag ? (overallPct >= passPct) : (allSubjectsPassed && overallPct >= passPct);
 
             students.push({
                 roll: roll,
