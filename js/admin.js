@@ -3153,15 +3153,42 @@ document.addEventListener("DOMContentLoaded", function () {
             noticeParsePreview.innerHTML = `<span style="color:#64748b;">Tip: CSV/Excel se copy karke paste karein ya upar diye <strong>Sample</strong> button par click karein. PDF/DOC ke saath ya bina PDF ke bhi kaam karta hai!</span>`;
             return;
         }
+        const dm = (document.getElementById("notice-display-mode") || {}).value || "obj-subj";
+        const objMax = Number((document.getElementById("notice-obj-max") || {}).value || 0);
+        const subjMax = Number((document.getElementById("notice-subj-max") || {}).value || 0);
         const parsed = window.DJCCData.parsePublishedResultsText(raw, {
             className: (document.getElementById("notice-class-label") || {}).value || "",
             defaultSubject: (document.getElementById("notice-default-subj") || {}).value || "Total Marks",
-            defaultMaxMarks: Number((document.getElementById("notice-default-max") || {}).value || 100),
+            defaultMaxMarks: Number((document.getElementById("notice-default-max") || {}).value || 80),
             passingPercent: Number((document.getElementById("notice-pass-pct") || {}).value || 33),
-            displayMode: (document.getElementById("notice-display-mode") || {}).value || "obj-subj"
+            displayMode: dm,
+            objMax: objMax,
+            subjMax: subjMax
         });
         if (!parsed.totalStudents) {
-            noticeParsePreview.innerHTML = `<span style="color:#b91c1c;"><i class="fas fa-circle-exclamation"></i> कोई वैध छात्र रिकॉर्ड नहीं मिला। कृपया Format देखें (Roll, Name, Marks...)</span>`;
+            noticeParsePreview.innerHTML = `<span style="color:#b91c1c;"><i class="fas fa-circle-exclamation"></i> कोई वैध छात्र रिकॉर्ड नहीं मिला। कृपया Format देखें (Roll, Name, Objective, Subjective...)</span>`;
+            return;
+        }
+        if (dm === "obj-subj") {
+            const totalMaxShown = (objMax > 0 && subjMax > 0) ? (objMax + subjMax) : (parsed.students[0] ? parsed.students[0].totalMax : 80);
+            const top = parsed.topper ? ` • Top Score: <strong>${esc(parsed.topper.name)} (${parsed.topper.totalObtained}/${totalMaxShown})</strong>` : "";
+            const sampleRows = parsed.students.slice(0, 5).map(s => {
+                const oTxt = s.objective !== null && s.objective !== undefined ? (objMax > 0 ? `${s.objective}/${objMax}` : s.objective) : "—";
+                const sbTxt = s.subjective !== null && s.subjective !== undefined ? (subjMax > 0 ? `${s.subjective}/${subjMax}` : s.subjective) : "—";
+                const fTxt = (s.hasObjSubj && s.objective !== null && s.subjective !== null) ? `${s.objective}+${s.subjective}=${s.totalObtained}` : s.totalObtained;
+                return `<tr><td>#${s.rank}</td><td>${esc(s.name)}</td><td>${oTxt}</td><td>${sbTxt}</td><td><strong>${fTxt}</strong></td><td><strong>${s.totalObtained}/${totalMaxShown}</strong></td></tr>`;
+            }).join("");
+            noticeParsePreview.innerHTML = `
+                <div style="color:#166534;font-weight:700;margin-bottom:6px;">
+                    <i class="fas fa-circle-check"></i> Parsed: ${parsed.totalStudents} Students • Obj: ${objMax || "-"} + Subj: ${subjMax || "-"} = Total: ${totalMaxShown}${top}
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:0.78rem;background:#fff;border:1px solid #cbd5e1;">
+                        <thead><tr style="background:#e2e8f0;"><th>Rank</th><th>Name</th><th>Objective</th><th>Subjective</th><th>Breakdown</th><th>Total</th></tr></thead>
+                        <tbody>${sampleRows}</tbody>
+                    </table>
+                </div>
+            `;
             return;
         }
         const top = parsed.topper ? ` • Topper: <strong>${esc(parsed.topper.name)} (${parsed.topper.percent}%)</strong>` : "";
@@ -3183,9 +3210,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (noticeResultText) {
         noticeResultText.addEventListener("input", updateNoticeResultPreview);
-        ["notice-default-subj", "notice-default-max", "notice-pass-pct"].forEach(id => {
+        ["notice-default-subj", "notice-default-max", "notice-pass-pct", "notice-obj-max", "notice-subj-max", "notice-display-mode"].forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener("input", updateNoticeResultPreview);
+            if (el) {
+                el.addEventListener("input", updateNoticeResultPreview);
+                el.addEventListener("change", updateNoticeResultPreview);
+            }
         });
     }
 
@@ -3358,6 +3388,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const btEl = document.getElementById("notice-by-teacher");
                 if (dmEl) dmEl.value = n.displayMode || "marksheet";
                 if (btEl) btEl.value = n.byTeacher || "";
+                const omEl = document.getElementById("notice-obj-max");
+                const smEl = document.getElementById("notice-subj-max");
+                if (omEl) omEl.value = n.objMax || 40;
+                if (smEl) smEl.value = n.subjMax || 40;
                 if (noticeResultText) noticeResultText.value = n.resultText || "";
                 if (noticeAttType) noticeAttType.value = n.attachmentType || "pdf";
                 if (noticeAttUrl) noticeAttUrl.value = n.attachmentUrl || "";
@@ -3412,8 +3446,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const passingPercent = Math.min(100, Math.max(1, Number(document.getElementById("notice-pass-pct").value) || 33));
             const displayMode = (document.getElementById("notice-display-mode") || {}).value || "obj-subj";
             const byTeacher = ((document.getElementById("notice-by-teacher") || {}).value || "").trim();
+            const objMax = Math.max(0, Number((document.getElementById("notice-obj-max") || {}).value) || 0);
+            const subjMax = Math.max(0, Number((document.getElementById("notice-subj-max") || {}).value) || 0);
             const resultData = rawText
-                ? window.DJCCData.parsePublishedResultsText(rawText, { className: classLabel, defaultSubject, defaultMaxMarks, passingPercent, displayMode })
+                ? window.DJCCData.parsePublishedResultsText(rawText, { className: classLabel, defaultSubject, defaultMaxMarks, passingPercent, displayMode, objMax, subjMax })
                 : null;
 
             const existing = editId ? adminNotices.find(x => x.id === editId) : null;
@@ -3429,6 +3465,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 pinned: document.getElementById("notice-pinned").checked,
                 displayMode,
                 byTeacher,
+                objMax,
+                subjMax,
                 defaultSubject,
                 defaultMaxMarks,
                 passingPercent,

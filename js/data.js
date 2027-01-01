@@ -2511,6 +2511,12 @@
         var defaultSubjName = String(opts.defaultSubject || 'Total Marks').trim() || 'Total Marks';
         var defaultMax = Math.max(1, Number(opts.defaultMaxMarks || 100));
         var passPct = Math.min(100, Math.max(1, Number(opts.passingPercent || 33)));
+        var isObjSubjMode = opts.displayMode === 'obj-subj';
+        var cfgObjMax = Number(opts.objMax || 0);
+        var cfgSubjMax = Number(opts.subjMax || 0);
+        var effectiveTotalMax = (isObjSubjMode && cfgObjMax > 0 && cfgSubjMax > 0)
+            ? (cfgObjMax + cfgSubjMax)
+            : defaultMax;
 
         var lines = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
         var nonEmpty = [];
@@ -2574,14 +2580,16 @@
                         remarks: '', attendance: '',
                         objective: pObj,
                         subjective: pSubj,
+                        objectiveMax: cfgObjMax || null,
+                        subjectiveMax: cfgSubjMax || null,
                         hasObjSubj: true,
                         subjects: [
-                            { name: 'Objective', obtained: pObj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' },
-                            { name: 'Subjective', obtained: pSubj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                            { name: 'Objective', obtained: pObj, maxMarks: cfgObjMax || 0, passMarks: 0, percent: 0, grade: '', status: '' },
+                            { name: 'Subjective', obtained: pSubj, maxMarks: cfgSubjMax || 0, passMarks: 0, percent: 0, grade: '', status: '' }
                         ],
                         totalObtained: pTot,
-                        totalMax: defaultMax,
-                        percent: defaultMax > 0 ? Math.round((pTot / defaultMax) * 1000) / 10 : 0,
+                        totalMax: effectiveTotalMax,
+                        percent: effectiveTotalMax > 0 ? Math.round((pTot / effectiveTotalMax) * 1000) / 10 : 0,
                         grade: '', division: '', passed: true
                     });
                     continue;
@@ -2600,14 +2608,16 @@
                         remarks: '', attendance: '',
                         objective: cObj,
                         subjective: cSubj,
+                        objectiveMax: cfgObjMax || null,
+                        subjectiveMax: cfgSubjMax || null,
                         hasObjSubj: true,
                         subjects: [
-                            { name: 'Objective', obtained: cObj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' },
-                            { name: 'Subjective', obtained: cSubj, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                            { name: 'Objective', obtained: cObj, maxMarks: cfgObjMax || 0, passMarks: 0, percent: 0, grade: '', status: '' },
+                            { name: 'Subjective', obtained: cSubj, maxMarks: cfgSubjMax || 0, passMarks: 0, percent: 0, grade: '', status: '' }
                         ],
                         totalObtained: cTot,
-                        totalMax: defaultMax,
-                        percent: defaultMax > 0 ? Math.round((cTot / defaultMax) * 1000) / 10 : 0,
+                        totalMax: effectiveTotalMax,
+                        percent: effectiveTotalMax > 0 ? Math.round((cTot / effectiveTotalMax) * 1000) / 10 : 0,
                         grade: '', division: '', passed: true
                     });
                     continue;
@@ -2623,13 +2633,15 @@
                         remarks: '', attendance: '',
                         objective: sVal,
                         subjective: null,
+                        objectiveMax: cfgObjMax || null,
+                        subjectiveMax: cfgSubjMax || null,
                         hasObjSubj: false,
                         subjects: [
-                            { name: 'Total', obtained: sVal, maxMarks: defaultMax, passMarks: 0, percent: 0, grade: '', status: '' }
+                            { name: 'Total', obtained: sVal, maxMarks: effectiveTotalMax, passMarks: 0, percent: 0, grade: '', status: '' }
                         ],
                         totalObtained: sVal,
-                        totalMax: defaultMax,
-                        percent: defaultMax > 0 ? Math.round((sVal / defaultMax) * 1000) / 10 : 0,
+                        totalMax: effectiveTotalMax,
+                        percent: effectiveTotalMax > 0 ? Math.round((sVal / effectiveTotalMax) * 1000) / 10 : 0,
                         grade: '', division: '', passed: true
                     });
                     continue;
@@ -2768,14 +2780,24 @@
             if (subjects.length) {
                 for (var sb = 0; sb < subjects.length; sb++) {
                     var snLower = String(subjects[sb].name || '').toLowerCase();
-                    if (/^(?:obj|objective|वस्तुनिष्ठ)/.test(snLower)) studentObj = Number(subjects[sb].obtained || 0);
-                    if (/^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/.test(snLower)) studentSubj = Number(subjects[sb].obtained || 0);
+                    if (/^(?:obj|objective|वस्तुनिष्ठ)/.test(snLower)) {
+                        studentObj = Number(subjects[sb].obtained || 0);
+                        if (isObjSubjMode && cfgObjMax > 0) subjects[sb].maxMarks = cfgObjMax;
+                    }
+                    if (/^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/.test(snLower)) {
+                        studentSubj = Number(subjects[sb].obtained || 0);
+                        if (isObjSubjMode && cfgSubjMax > 0) subjects[sb].maxMarks = cfgSubjMax;
+                    }
                     totalObt += Number(subjects[sb].obtained || 0);
                     totalMax += Number(subjects[sb].maxMarks || 0);
                     if (subjects[sb].status === 'FAIL') allSubjectsPassed = false;
                 }
                 if (studentObj !== null && studentSubj !== null) {
                     hasObjSubjFlag = true;
+                    if (isObjSubjMode) {
+                        totalObt = studentObj + studentSubj;
+                        totalMax = effectiveTotalMax;
+                    }
                 }
             } else if (rowObtained !== null) {
                 totalObt = Number(rowObtained || 0);
@@ -2813,6 +2835,8 @@
                 remarks: remarks,
                 objective: studentObj,
                 subjective: studentSubj,
+                objectiveMax: isObjSubjMode && cfgObjMax > 0 ? cfgObjMax : null,
+                subjectiveMax: isObjSubjMode && cfgSubjMax > 0 ? cfgSubjMax : null,
                 hasObjSubj: hasObjSubjFlag,
                 subjects: subjects,
                 totalObtained: totalObt,

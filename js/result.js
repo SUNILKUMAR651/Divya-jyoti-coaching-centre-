@@ -186,7 +186,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         var leftHtml = leftList.map(function (s, i) { return buildRow(s, i); }).join("");
         var rightHtml = rightList.map(function (s, i) { return buildRow(s, i + half); }).join("");
-        var byLine = (notice.byTeacher ? (esc(notice.byTeacher) + "  |  ") : "") + "Objective + Subjective = Total";
+        var objMaxHdr = notice.objMax ? (" (" + fmtNum(notice.objMax) + ")") : "";
+        var subjMaxHdr = notice.subjMax ? (" (" + fmtNum(notice.subjMax) + ")") : "";
+        var totMaxHdr = (notice.objMax && notice.subjMax) ? (" (" + fmtNum(Number(notice.objMax) + Number(notice.subjMax)) + ")") : "";
+        var byLine = (notice.byTeacher ? (esc(notice.byTeacher) + "  |  ") : "") + "Objective" + objMaxHdr + " + Subjective" + subjMaxHdr + " = Total" + totMaxHdr;
 
         posterRoot.innerHTML =
             '<article class="rp-poster">' +
@@ -279,10 +282,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         var slice = list.slice(0, limit);
 
         if (objSubj) {
+            var nObjMax = activeNotice && activeNotice.objMax ? Number(activeNotice.objMax) : 0;
+            var nSubjMax = activeNotice && activeNotice.subjMax ? Number(activeNotice.subjMax) : 0;
+            var nTotMax = (nObjMax > 0 && nSubjMax > 0) ? (nObjMax + nSubjMax) : (activeNotice && activeNotice.defaultMaxMarks ? Number(activeNotice.defaultMaxMarks) : 80);
             meritTbody.innerHTML = slice.length ? slice.map(function (s, idx) {
                 var displayRank = s.rank || (idx + 1);
-                var objVal = (s.objective !== null && s.objective !== undefined) ? fmtNum(s.objective) : "—";
-                var subjVal = (s.subjective !== null && s.subjective !== undefined) ? fmtNum(s.subjective) : "—";
+                var objVal = (s.objective !== null && s.objective !== undefined) ? (nObjMax > 0 ? (fmtNum(s.objective) + "/" + fmtNum(nObjMax)) : fmtNum(s.objective)) : "—";
+                var subjVal = (s.subjective !== null && s.subjective !== undefined) ? (nSubjMax > 0 ? (fmtNum(s.subjective) + "/" + fmtNum(nSubjMax)) : fmtNum(s.subjective)) : "—";
                 var formula = (s.hasObjSubj && s.objective !== null && s.subjective !== null)
                     ? (fmtNum(s.objective) + " + " + fmtNum(s.subjective) + " = " + fmtNum(s.totalObtained))
                     : fmtNum(s.totalObtained);
@@ -294,7 +300,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         '<td>' + esc(objVal) + '</td>' +
                         '<td>' + esc(subjVal) + '</td>' +
                         '<td style="font-weight:700;color:#1e3a8a;">' + esc(formula) + '</td>' +
-                        '<td><strong style="font-size:1.02rem;color:#0b132b;">' + fmtNum(s.totalObtained) + '</strong></td>' +
+                        '<td><strong style="font-size:1.02rem;color:#0b132b;">' + fmtNum(s.totalObtained) + '/' + fmtNum(nTotMax) + '</strong></td>' +
                     '</tr>'
                 );
             }).join("") : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
