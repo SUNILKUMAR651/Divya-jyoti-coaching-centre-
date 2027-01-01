@@ -331,8 +331,51 @@ document.addEventListener("DOMContentLoaded", async function () {
             return '<div class="ms-info-cell ' + c.cls + '"><span>' + esc(c.label) + '</span><strong>' + esc(c.value) + '</strong></div>';
         }).join("");
 
-        // Subject-wise Marks Table
-        var subjects = student.subjects || [];
+        // Recompute subject percent/passMarks/status dynamically so even older saved notices show accurate % and PASS/FAIL!
+        var passPct = Math.min(100, Math.max(1, Number(notice.passingPercent || 33)));
+        var cfgObjMax = Number(notice.objMax || 0);
+        var cfgSubjMax = Number(notice.subjMax || 0);
+        var cfgObjPass = (notice.objPass !== undefined && notice.objPass !== null && notice.objPass !== "") ? Number(notice.objPass) : null;
+        var cfgSubjPass = (notice.subjPass !== undefined && notice.subjPass !== null && notice.subjPass !== "") ? Number(notice.subjPass) : null;
+
+        var rawSubjects = student.subjects || [];
+        var allPass = true;
+        var calcTotalObt = 0;
+        var calcTotalMax = 0;
+        var subjects = rawSubjects.map(function (sb) {
+            var nm = String(sb.name || "").toLowerCase();
+            var mx = Number(sb.maxMarks || 100);
+            var obt = Number(sb.obtained || 0);
+            var pm = null;
+            if (/^(?:obj|objective|वस्तुनिष्ठ)/.test(nm)) {
+                if (cfgObjMax > 0) mx = cfgObjMax;
+                pm = cfgObjPass !== null ? cfgObjPass : Math.round((mx * passPct) / 100);
+            } else if (/^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/.test(nm)) {
+                if (cfgSubjMax > 0) mx = cfgSubjMax;
+                pm = cfgSubjPass !== null ? cfgSubjPass : Math.round((mx * passPct) / 100);
+            } else {
+                pm = Math.round((mx * passPct) / 100);
+            }
+            var sp = mx > 0 ? Math.round((obt / mx) * 1000) / 10 : 0;
+            var ok = obt >= pm;
+            if (!ok) allPass = false;
+            calcTotalObt += obt;
+            calcTotalMax += mx;
+            var grd = sp >= 90 ? "A+" : sp >= 80 ? "A" : sp >= 70 ? "B+" : sp >= 60 ? "B" : sp >= 45 ? "C" : sp >= 30 ? "D" : "F";
+            return { name: sb.name, maxMarks: mx, passMarks: pm, obtained: obt, percent: sp, grade: grd, status: ok ? "PASS" : "FAIL" };
+        });
+
+        var totObt = subjects.length ? Math.round(calcTotalObt * 100) / 100 : student.totalObtained;
+        var totMax = subjects.length ? Math.round(calcTotalMax * 100) / 100 : student.totalMax;
+        var totPct = totMax > 0 ? Math.round((totObt / totMax) * 1000) / 10 : student.percent;
+        var totPassed = allPass && totPct >= passPct;
+        var totGrade = totPct >= 90 ? "A+" : totPct >= 80 ? "A" : totPct >= 70 ? "B+" : totPct >= 60 ? "B" : totPct >= 45 ? "C" : totPct >= 30 ? "D" : "F";
+        var totDiv = !totPassed ? "Fail (Need Practice)" : totPct >= 75 ? "1st Division (Distinction)" : totPct >= 60 ? "1st Division" : totPct >= 45 ? "2nd Division" : "3rd Division";
+
+        var seal = document.getElementById("ms-status-seal");
+        seal.textContent = totPassed ? "PASS" : "FAIL";
+        seal.className = totPassed ? "ms-status-seal" : "ms-status-seal fail";
+
         document.getElementById("ms-subjects-tbody").innerHTML = subjects.map(function (sb, i) {
             var isPass = sb.status !== "FAIL";
             return (
@@ -352,21 +395,21 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("ms-subjects-tfoot").innerHTML = (
             '<tr>' +
                 '<td colspan="2" class="left">GRAND TOTAL (कुल योग)</td>' +
-                '<td>' + fmtNum(student.totalMax) + '</td>' +
+                '<td>' + fmtNum(totMax) + '</td>' +
                 '<td>—</td>' +
-                '<td>' + fmtNum(student.totalObtained) + '</td>' +
-                '<td>' + student.percent + '%</td>' +
-                '<td>' + esc(student.grade) + '</td>' +
-                '<td>' + (student.passed ? 'PASS' : 'FAIL') + '</td>' +
+                '<td>' + fmtNum(totObt) + '</td>' +
+                '<td>' + totPct + '%</td>' +
+                '<td>' + esc(totGrade) + '</td>' +
+                '<td>' + (totPassed ? 'PASS' : 'FAIL') + '</td>' +
             '</tr>'
         );
 
         // Summary KPI Strip
         document.getElementById("ms-summary-grid").innerHTML = (
-            '<div class="ms-kpi blue"><span>Total Obtained</span><strong>' + fmtNum(student.totalObtained) + ' / ' + fmtNum(student.totalMax) + '</strong></div>' +
-            '<div class="ms-kpi ' + (student.passed ? 'green' : 'red') + '"><span>Percentage</span><strong>' + student.percent + '%</strong></div>' +
-            '<div class="ms-kpi gold"><span>Division / Grade</span><strong>' + esc(student.division) + ' (' + esc(student.grade) + ')</strong></div>' +
-            '<div class="ms-kpi ' + (student.passed ? 'green' : 'red') + '"><span>Final Status</span><strong>' + (student.passed ? 'PASS 🎉' : 'FAIL') + '</strong></div>'
+            '<div class="ms-kpi blue"><span>Total Obtained</span><strong>' + fmtNum(totObt) + ' / ' + fmtNum(totMax) + '</strong></div>' +
+            '<div class="ms-kpi ' + (totPassed ? 'green' : 'red') + '"><span>Percentage</span><strong>' + totPct + '%</strong></div>' +
+            '<div class="ms-kpi gold"><span>Division / Grade</span><strong>' + esc(totDiv) + ' (' + esc(totGrade) + ')</strong></div>' +
+            '<div class="ms-kpi ' + (totPassed ? 'green' : 'red') + '"><span>Final Status</span><strong>' + (totPassed ? 'PASS 🎉' : 'FAIL') + '</strong></div>'
         );
 
         var remBar = document.getElementById("ms-remarks-bar");

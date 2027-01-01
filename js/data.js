@@ -2514,6 +2514,8 @@
         var isObjSubjMode = opts.displayMode === 'obj-subj';
         var cfgObjMax = Number(opts.objMax || 0);
         var cfgSubjMax = Number(opts.subjMax || 0);
+        var cfgObjPass = (opts.objPass !== undefined && opts.objPass !== null && opts.objPass !== '' && !isNaN(Number(opts.objPass))) ? Number(opts.objPass) : null;
+        var cfgSubjPass = (opts.subjPass !== undefined && opts.subjPass !== null && opts.subjPass !== '' && !isNaN(Number(opts.subjPass))) ? Number(opts.subjPass) : null;
         var effectiveTotalMax = (isObjSubjMode && cfgObjMax > 0 && cfgSubjMax > 0)
             ? (cfgObjMax + cfgSubjMax)
             : defaultMax;
@@ -2782,11 +2784,23 @@
                     var snLower = String(subjects[sb].name || '').toLowerCase();
                     if (/^(?:obj|objective|वस्तुनिष्ठ)/.test(snLower)) {
                         studentObj = Number(subjects[sb].obtained || 0);
-                        if (isObjSubjMode && cfgObjMax > 0) subjects[sb].maxMarks = cfgObjMax;
+                        if (cfgObjMax > 0) subjects[sb].maxMarks = cfgObjMax;
+                        var oPass = cfgObjPass !== null ? cfgObjPass : Math.round((subjects[sb].maxMarks * passPct) / 100);
+                        var oPct = subjects[sb].maxMarks > 0 ? Math.round((subjects[sb].obtained / subjects[sb].maxMarks) * 1000) / 10 : 0;
+                        subjects[sb].passMarks = oPass;
+                        subjects[sb].percent = oPct;
+                        subjects[sb].grade = getGradeFromPercent(oPct);
+                        subjects[sb].status = subjects[sb].obtained >= oPass ? 'PASS' : 'FAIL';
                     }
                     if (/^(?:subj|subjective|विषयनिष्ठ|सब्जेक्टिव)/.test(snLower)) {
                         studentSubj = Number(subjects[sb].obtained || 0);
-                        if (isObjSubjMode && cfgSubjMax > 0) subjects[sb].maxMarks = cfgSubjMax;
+                        if (cfgSubjMax > 0) subjects[sb].maxMarks = cfgSubjMax;
+                        var sPassNew = cfgSubjPass !== null ? cfgSubjPass : Math.round((subjects[sb].maxMarks * passPct) / 100);
+                        var sPctNew = subjects[sb].maxMarks > 0 ? Math.round((subjects[sb].obtained / subjects[sb].maxMarks) * 1000) / 10 : 0;
+                        subjects[sb].passMarks = sPassNew;
+                        subjects[sb].percent = sPctNew;
+                        subjects[sb].grade = getGradeFromPercent(sPctNew);
+                        subjects[sb].status = subjects[sb].obtained >= sPassNew ? 'PASS' : 'FAIL';
                     }
                     totalObt += Number(subjects[sb].obtained || 0);
                     totalMax += Number(subjects[sb].maxMarks || 0);
