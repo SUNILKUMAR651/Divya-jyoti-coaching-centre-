@@ -153,59 +153,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function renderResultPoster(notice, parsed) {
+        // Red/Gold poster hidden per user preference — keep Official Marksheet & Logo table layout
         var posterWrap = document.getElementById("rp-poster-wrap");
         var posterRoot = document.getElementById("rp-poster-root");
-        if (!posterWrap || !posterRoot) return;
-        if (!isObjSubjMode(notice) || !parsed || !parsed.students || !parsed.students.length) {
-            posterWrap.style.display = "none";
-            posterRoot.innerHTML = "";
-            return;
-        }
-        var students = parsed.students.slice().sort(function (a, b) {
-            if (b.totalObtained !== a.totalObtained) return b.totalObtained - a.totalObtained;
-            return String(a.name || "").localeCompare(String(b.name || ""));
-        });
-        var half = Math.ceil(students.length / 2);
-        var leftList = students.slice(0, half);
-        var rightList = students.slice(half);
-
-        function buildRow(s, idx) {
-            var num = idx + 1;
-            var tierCls = num <= 3 ? "tier-gold" : (num <= 10 ? "tier-green" : "tier-white");
-            var star = num <= 3 ? "★ " : "";
-            var scoreText = (s.hasObjSubj && s.objective !== null && s.subjective !== null)
-                ? (fmtNum(s.objective) + "+" + fmtNum(s.subjective) + "=" + fmtNum(s.totalObtained))
-                : fmtNum(s.totalObtained);
-            return (
-                '<div class="rp-p-row ' + tierCls + '">' +
-                    '<span class="rp-p-name">' + star + num + '. ' + esc(s.name) + '</span>' +
-                    '<span class="rp-p-score">' + esc(scoreText) + '</span>' +
-                '</div>'
-            );
-        }
-
-        var leftHtml = leftList.map(function (s, i) { return buildRow(s, i); }).join("");
-        var rightHtml = rightList.map(function (s, i) { return buildRow(s, i + half); }).join("");
-        var objMaxHdr = notice.objMax ? (" (" + fmtNum(notice.objMax) + ")") : "";
-        var subjMaxHdr = notice.subjMax ? (" (" + fmtNum(notice.subjMax) + ")") : "";
-        var totMaxHdr = (notice.objMax && notice.subjMax) ? (" (" + fmtNum(Number(notice.objMax) + Number(notice.subjMax)) + ")") : "";
-        var byLine = (notice.byTeacher ? (esc(notice.byTeacher) + "  |  ") : "") + "Objective" + objMaxHdr + " + Subjective" + subjMaxHdr + " = Total" + totMaxHdr;
-
-        posterRoot.innerHTML =
-            '<article class="rp-poster">' +
-                '<div class="rp-poster-head">' +
-                    '<div class="rp-poster-inst">DIVYA JYOTI COACHING</div>' +
-                    (notice.classLabel ? '<div class="rp-poster-cls">' + esc(notice.classLabel) + '</div>' : '') +
-                    '<div class="rp-poster-title">' + esc(notice.title) + '</div>' +
-                    '<div class="rp-poster-sub">' + byLine + '</div>' +
-                '</div>' +
-                '<div class="rp-poster-cols">' +
-                    '<div class="rp-poster-col">' + leftHtml + '</div>' +
-                    '<div class="rp-poster-col">' + rightHtml + '</div>' +
-                '</div>' +
-            '</article>';
-
-        posterWrap.style.display = "block";
+        if (posterWrap) posterWrap.style.display = "none";
+        if (posterRoot) posterRoot.innerHTML = "";
     }
 
     function renderMeritList() {
@@ -225,6 +177,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         '<th>Subjective</th>' +
                         '<th>Formula</th>' +
                         '<th>Total</th>' +
+                        '<th class="no-print">Action</th>' +
                     '</tr>';
             } else {
                 theadEl.innerHTML =
@@ -301,9 +254,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                         '<td>' + esc(subjVal) + '</td>' +
                         '<td style="font-weight:700;color:#1e3a8a;">' + esc(formula) + '</td>' +
                         '<td><strong style="font-size:1.02rem;color:#0b132b;">' + fmtNum(s.totalObtained) + '/' + fmtNum(nTotMax) + '</strong></td>' +
+                        '<td class="no-print"><button type="button" class="rp-mini-btn" data-roll="' + esc(s.roll) + '">View Card</button></td>' +
                     '</tr>'
                 );
-            }).join("") : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
+            }).join("") : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">इस फ़िल्टर से कोई छात्र नहीं मिला।</td></tr>';
         } else {
             meritTbody.innerHTML = slice.length ? slice.map(function (s) {
                 var isSel = activeStudent && activeStudent.rollKey === s.rollKey;
@@ -477,7 +431,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (activeParsed && activeParsed.totalStudents > 0) {
             var objSubj = isObjSubjMode(notice);
-            searchForm.style.display = objSubj ? "none" : "flex";
+            searchForm.style.display = "flex";
             statsStrip.style.display = "flex";
             if (objSubj) {
                 statsStrip.innerHTML =
