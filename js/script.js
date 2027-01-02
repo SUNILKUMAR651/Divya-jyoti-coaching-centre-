@@ -290,7 +290,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const raw = String(url || "").trim();
         const driveId = getDriveFileId(raw);
         if (driveId) {
-            return `https://drive.google.com/uc?export=download&id=${driveId}`;
+            return `https://drive.google.com/uc?export=download&confirm=t&id=${driveId}`;
         }
         return raw;
     }
@@ -629,9 +629,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 `;
                 specialContainer.querySelectorAll(".btn-dl-text-item").forEach(btn => {
                     btn.addEventListener("click", () => {
-                        const list = btn.dataset.kind === "quiz" ? data.quizzes : data.notes;
-                        const item = list.find(x => x.id === btn.dataset.id);
-                        if (item) downloadTextItem(item);
+                        const kind = btn.getAttribute("data-kind");
+                        const id = btn.getAttribute("data-id");
+                        const list = kind === "quiz" ? data.quizzes : data.notes;
+                        const item = list.find(x => x.id === id);
+                        if (item) downloadTextItem(item, btn);
                     });
                 });
                 if (isQuiz) {
@@ -790,9 +792,11 @@ document.addEventListener("DOMContentLoaded", function () {
         // Action listeners (MCQ Start, Text/PDF Preview, Download .txt)
         unitsContainerEl.querySelectorAll(".btn-dl-text-item").forEach(btn => {
             btn.addEventListener("click", () => {
-                const list = btn.dataset.kind === "quiz" ? data.quizzes : data.notes;
-                const item = list.find(x => x.id === btn.dataset.id);
-                if (item) downloadTextItem(item);
+                const kind = btn.getAttribute("data-kind");
+                const id = btn.getAttribute("data-id");
+                const list = kind === "quiz" ? data.quizzes : data.notes;
+                const item = list.find(x => x.id === id);
+                if (item) downloadTextItem(item, btn);
             });
         });
 
@@ -830,15 +834,43 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function downloadTextItem(item) {
-        const text = `${item.title}\n${"=".repeat(40)}\n${item.description || ""}\n\n${item.contentText || ""}`;
-        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${(item.title || "djcc-note").replace(/[\\/:*?"<>|]/g, "_")}.txt`;
-        a.click();
-        URL.revokeObjectURL(url);
+    function downloadTextItem(item, triggerBtn) {
+        if (!item) return;
+        let res = { ok: false };
+        if (window.DJCCData && typeof window.DJCCData.downloadTextNote === "function") {
+            res = window.DJCCData.downloadTextNote(item);
+        } else {
+            // Safe fallback if data.js helper unavailable
+            const text = "\uFEFF" + (item.title || "djcc-note") + "\n========================================\n" + (item.description || "") + "\n\n" + (item.contentText || "");
+            const safeName = String(item.title || "djcc-note").replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim() + ".txt";
+            const a = document.createElement("a");
+            a.style.display = "none";
+            if (typeof Blob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+                const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+                a.href = url;
+                a.setAttribute("download", safeName);
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () {
+                    if (a.parentNode) a.parentNode.removeChild(a);
+                    try { URL.revokeObjectURL(url); } catch (e) {}
+                }, 20000);
+            } else {
+                a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
+                a.setAttribute("download", safeName);
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+            }
+            res = { ok: true };
+        }
+        if (triggerBtn) {
+            const origHtml = triggerBtn.innerHTML;
+            if (res && res.ok) {
+                triggerBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+                setTimeout(function () { triggerBtn.innerHTML = origHtml; }, 1800);
+            }
+        }
     }
 
     function formatReadableText(raw) {
@@ -983,9 +1015,13 @@ document.addEventListener("DOMContentLoaded", function () {
     let quizSecondsLeft = 0;
     let quizTimerInterval = null;
 
+    function pad2(n) {
+        return n < 10 ? ("0" + n) : String(n);
+    }
+
     function formatTime(sec) {
-        const m = String(Math.floor(sec / 60)).padStart(2, "0");
-        const s = String(sec % 60).padStart(2, "0");
+        const m = pad2(Math.floor(sec / 60));
+        const s = pad2(sec % 60);
         return `${m}:${s}`;
     }
 
@@ -1219,7 +1255,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function fmtMSShort(sec) {
         const s = Math.max(0, Math.round(Number(sec || 0)));
-        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+        return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60);
     }
 
     async function openQuizLeaderboardModal(quizId) {

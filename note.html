@@ -141,7 +141,7 @@
         </div>
     </main>
 
-    <script src="js/data.js?v=20261231e"></script>
+    <script src="js/data.js?v=20270102a"></script>
     <script src="js/note-renderer.js?v=20261231d"></script>
     <script>
         (async function () {
@@ -218,14 +218,15 @@
             });
 
             document.getElementById('rt-dl-btn').addEventListener('click', function () {
-                var txt = note.title + '\n' + '========================================\n' + (note.description || '') + '\n\n' + (note.contentText || '');
-                var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = (note.title || 'djcc-note').replace(/[\\/:*?"<>|]/g, '_') + '.txt';
-                a.click();
-                URL.revokeObjectURL(url);
+                var btn = this;
+                var origHtml = btn.innerHTML;
+                var res = window.DJCCData.downloadTextNote(note);
+                if (res && res.ok) {
+                    btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+                    setTimeout(function () { btn.innerHTML = origHtml; }, 1800);
+                } else {
+                    alert('Download blocked on this browser. Please tap "Print / Save PDF".');
+                }
             });
         })();
     </script>

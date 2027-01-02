@@ -3166,6 +3166,69 @@
         return [];
     }
 
+    function downloadTextNote(item) {
+        if (!item) return { ok: false, method: 'none', filename: '' };
+        var title = String(item.title || 'djcc-note').trim();
+        var sep = '========================================';
+        var desc = item.description ? (String(item.description).trim() + '\n') : '';
+        // Prepend UTF-8 BOM (\uFEFF) so Hindi Devanagari opens cleanly on Windows/Smart Board Notepad apps
+        var text = '\uFEFF' + title + '\n' + sep + '\n' + desc + '\n' + String(item.contentText || '');
+        var safeName = title
+            .replace(/[\\/:*?"<>|\r\n]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!safeName) safeName = 'djcc-note';
+        if (safeName.length > 80) safeName = safeName.slice(0, 80).trim();
+        var filename = safeName + '.txt';
+
+        function triggerAnchor(href, revokeAfter) {
+            var a = document.createElement('a');
+            a.href = href;
+            a.download = filename;
+            a.setAttribute('download', filename);
+            a.style.position = 'fixed';
+            a.style.left = '-9999px';
+            a.style.top = '0';
+            a.style.opacity = '0';
+            document.body.appendChild(a);
+            try {
+                a.click();
+            } catch (clickErr) {
+                var evt = document.createEvent('MouseEvents');
+                evt.initEvent('click', true, true);
+                a.dispatchEvent(evt);
+            }
+            setTimeout(function () {
+                if (a.parentNode) a.parentNode.removeChild(a);
+                if (revokeAfter && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+                    try { URL.revokeObjectURL(href); } catch (e) {}
+                }
+            }, 20000);
+        }
+
+        // Primary: Blob URL kept alive for 20s (prevents premature abort on Digital Boards / Android WebView / Firefox)
+        try {
+            if (typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                var blobUrl = URL.createObjectURL(blob);
+                triggerAnchor(blobUrl, true);
+                return { ok: true, method: 'blob', filename: filename };
+            }
+        } catch (blobErr) {
+            console.warn('Blob download fallback to data URL:', blobErr);
+        }
+
+        // Fallback: direct UTF-8 data URL (works on strict Smart Board / legacy WebViews)
+        try {
+            var dataUrl = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+            triggerAnchor(dataUrl, false);
+            return { ok: true, method: 'data', filename: filename };
+        } catch (dataErr) {
+            console.warn('Data URL download failed:', dataErr);
+            return { ok: false, method: 'failed', filename: filename };
+        }
+    }
+
     global.DJCCData = {
         STORAGE_KEY: STORAGE_KEY,
         DEFAULT_DATA: DEFAULT_DATA,
@@ -3180,6 +3243,7 @@
         fetchAtomicNotes: fetchAtomicNotes,
         fetchNoteById: fetchNoteById,
         mergeNotesList: mergeNotesList,
+        downloadTextNote: downloadTextNote,
         recoverOldLocalItems: recoverOldLocalItems,
         getAdminPassword: getAdminPassword,
         setAdminPassword: setAdminPassword,
